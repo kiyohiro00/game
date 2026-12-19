@@ -20,13 +20,18 @@
     home: { x: -0.27, z: 0.17 },             // 取り出し口の上
     limit: { x0: -0.27, x1: 0.31, z0: -0.23, z1: 0.17 },
     board: { cx: 0.0, cz: -0.01, hx: 0.22, hz: 0.13, thick: 0.012, top: 0.46 },
-    stand: { cx: 0.0, cz: -0.01, hx: 0.17, hz: 0.11, top: 0.165 },
-    prize: { w: 0.22, h: 0.135, d: 0.13 },
-    chute: { x0: -0.355, x1: -0.19, z0: 0.04, z1: 0.275 },
+    stand: { cx: 0.05, cz: -0.01, hx: 0.15, hz: 0.10, top: 0.224 },
+    prize: { w: 0.168, h: 0.118, d: 0.112 },
+    chute: { x0: -0.355, x1: -0.075, z0: -0.14, z1: 0.275, sensorY: -0.135, floor: -0.46 },
   };
 
   // 本の第3章「100円入れる前に見る7つのところ」に合わせた設定の選択肢
   const OPTIONS = {
+    package: {
+      light: { mass: 0.105, friction: 0.23, bounce: 0.28 },
+      standard: { mass: 0.205, friction: 0.31, bounce: 0.17 },
+      heavy: { mass: 0.335, friction: 0.39, bounce: 0.10 },
+    },
     ringSize: { small: 0.040, mid: 0.048, big: 0.060 },         // 外径
     ringThick: { thin: 0.0024, mid: 0.0032, thick: 0.0048 },     // 線の半径
     ringWeight: { light: 0.012, mid: 0.025, heavy: 0.05 },
@@ -40,7 +45,7 @@
   };
 
   const DEFAULT_SETUP = {
-    prizePrice: 1500,
+    prizePrice: 1500, package: 'standard',
     ringSize: 'mid', ringThick: 'mid', ringWeight: 'mid',
     chainLen: 0.22, rootSwing: false,
     hookType: 'q', hookDir: 'left', hookYaw: 0, hookX: 0.03, hookZ: -0.01,
@@ -185,9 +190,110 @@
     return parts;
   }
 
+  // 右端を軸に開く網台と箱。奥行きはガイドに沿わせ、正面の平面内で
+  // 箱の四隅と網の端を解く。速さ・角度は描画コマ数に依存しない。
+  class Delivery {
+    constructor(setup) {
+      const S = WORLD.stand, box = WORLD.prize;
+      const spec = OPTIONS.package[setup.package] || OPTIONS.package.standard;
+      this.spec = spec;
+      this.w = box.w / 2; this.h = box.h / 2;
+      this.x = S.cx; this.y = S.top + this.h + 0.002; this.z = S.cz;
+      this.vx = this.vy = this.vz = this.angle = this.spin = 0;
+      this.invM = 1 / spec.mass;
+      this.invI = 3 * this.invM / (this.w ** 2 + this.h ** 2);
+      this.gate = this.rate = this.slide = this.age = this.pull = 0;
+      this.open = this.detected = this.landed = false;
+      this.lastHit = -1;
+    }
+    // 法線方向の反発とクーロン摩擦。動く網では接触点の相対速度を使う。
+    contact(m, rx, ry, nx, ny, depth, surface, ux = 0, uy = 0) {
+      if (depth < 0) return;
+      const arm = rx * ny - ry * nx;
+      const vn = (this.vx - ux) * nx + (this.vy - uy) * ny + arm * this.spin;
+      this.x += nx * depth * 0.55; this.y += ny * depth * 0.55;
+      if (vn >= 0) return;
+      const e = vn < -0.18 ? this.spec.bounce : 0;
+      const j = -(1 + e) * vn / (this.invM + arm * arm * this.invI);
+      this.vx += j * nx * this.invM; this.vy += j * ny * this.invM;
+      this.spin += j * arm * this.invI;
+      const at = rx * nx + ry * ny;
+      const vt = (this.vy - uy) * nx - (this.vx - ux) * ny + at * this.spin;
+      const mu = surface === 'rack' ? this.spec.friction : 0.36;
+      const jt = clamp(-vt / (this.invM + at * at * this.invI), -mu * j, mu * j);
+      this.vx -= jt * ny * this.invM; this.vy += jt * nx * this.invM;
+      this.spin += jt * at * this.invI;
+      if (surface === 'rack') this.slide = Math.max(this.slide, Math.abs(vt));
+      if (vn < -0.18 && this.age - this.lastHit > 0.038) {
+        this.lastHit = this.age;
+        m.emit('impact', { surface, speed: -vn, x: this.x });
+      }
+      if (surface === 'tray' && !this.landed) {
+        this.landed = true;
+        m.emit('landed');
+      }
+    }
+    step(m, h) {
+      const S = WORLD.stand, C = WORLD.chute, hinge = S.cx + S.hx, span = 2 * S.hx;
+      if (!this.open) {
+        // たるみが取れた後にピンが抜ける。浅い掛かりならばねで戻る。
+        const travel = clamp((m.board.b - 0.012) / (m.P.liftWin - 0.012), 0, 1);
+        this.pull += clamp(travel - this.pull, -h * 26, h * 21);
+        if (this.pull < 1 || !m.play) return;
+        this.open = true;
+        m.emit('latch');
+      }
+      this.age += h;
+      if (this.age > 2.4 && this.landed) return;
+      const load = this.x > hinge - span ? this.spec.mass : 0;
+      const torque = G * Math.cos(this.gate) * (0.15 * S.hx + load * (hinge - this.x));
+      this.rate += (torque / (0.15 * span ** 2 / 3 + load * (hinge - this.x) ** 2) - 9 * this.rate) * h;
+      this.gate += this.rate * h;
+      if (this.gate >= 0.50) {
+        this.gate = 0.50;
+        if (this.rate > 0.3) m.emit('gate-stop', { speed: this.rate });
+        this.rate = this.rate > 0.2 ? -this.rate * 0.13 : 0;
+      }
+      this.vy -= G * h;
+      this.vx *= 1 - h * 0.055; this.spin *= 1 - h * 0.22;
+      this.x += this.vx * h; this.y += this.vy * h; this.angle += this.spin * h;
+      const c = Math.cos(this.angle), s = Math.sin(this.angle);
+      const a = Math.cos(this.gate), b = Math.sin(this.gate);
+      const tipX = hinge - span * a, tipY = S.top - span * b + 0.002;
+      this.slide = 0;
+      for (let i = 0; i < 4; i++) {
+        const u = i & 1 ? this.w : -this.w, v = i & 2 ? this.h : -this.h;
+        const rx = u * c - v * s, ry = u * s + v * c;
+        const px = this.x + rx, py = this.y + ry;
+        const dx = px - hinge, dy = py - S.top;
+        const along = dx * a + dy * b, gap = dy * a - dx * b;
+        if (along >= -span && along <= 0 && gap > -0.015)
+          this.contact(m, rx, ry, -b, a, 0.002 - gap, 'rack', -dy * this.rate, dx * this.rate);
+        this.contact(m, rx, ry, 1, 0, C.x0 - px, 'wall');
+        if (py < WORLD.deckY) this.contact(m, rx, ry, -1, 0, px - C.x1, 'wall');
+        this.contact(m, rx, ry, 0, 1, C.floor - py, 'tray');
+      }
+      // 最後の角が離れるまで、網の端を支点に倒れ込む。
+      const tx = tipX - this.x, ty = tipY - this.y;
+      const d = this.h + ty * c - tx * s;
+      if (Math.abs(tx * c + ty * s) < this.w && d > 0 && d < 0.015)
+        this.contact(m, tx, ty, -s, c, d, 'rack', span * b * this.rate, -span * a * this.rate);
+      if (!this.detected && this.x < C.x1 && this.y - Math.abs(s) * this.w - Math.abs(c) * this.h < C.sensorY) {
+        this.detected = true;
+        m.won = true; m.gets++; m.emit('win');
+      }
+      if (this.detected) {
+        // 樋から手前の受け皿へ
+        this.vz += ((0.264 - this.z) * 94 - 18 * this.vz) * h;
+        this.z += this.vz * h;
+      }
+    }
+  }
+
   // ---------------------------------------------------------------- 本体
   class HookMachine {
-    constructor(setup) {
+    constructor(setup, random = Math.random) {
+      this.random = random;
       this.events = [];
       this.credits = 0; this.spent = 0; this.gets = 0; this.playNo = 0;
       this.log = [];
@@ -227,7 +333,7 @@
       P.muHook = { s: 0.25, k: 0.18 };
       P.drive = OPTIONS.drive[s.drive];
       P.speed = s.speed;
-      P.vDown = 0.11; P.vUp = 0.09;
+      P.vDown = 0.115; P.vUp = 0.095;
       P.liftWin = 0.02; P.liftMax = 0.05; P.Mb = 0.12;
 
       // 板
@@ -256,8 +362,12 @@
         const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
         for (const [a, b] of wire) for (const p of [a, b]) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], p[k]); hi[k] = Math.max(hi[k], p[k]); }
         for (const bx of boxes) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], bx.c[k] - 0.02); hi[k] = Math.max(hi[k], bx.c[k] + 0.02); }
+        const hinge = s.hookType === 'L' ? 3 : Math.min(10,wire.length-1);
         return {
           origin, R: Rh, wire, boxes, caps, lo, hi, rw: 0.0022, type: s.hookType === 'triple' ? 'q' : s.hookType,
+          flex: [0, 0, 0], velocity: [0, 0, 0], angle: 0,
+          restWire: wire.map(seg=>seg.map(p=>p.slice())),
+          hinge, pivot: wire[hinge][0].slice(),
           loop: lp.loop ? { c: toW(lp.loop.c), Rh: lp.loop.Rh } : null,
           open: mulMV(Rh, [-1, 0, 0], [0, 0, 0]),
         };
@@ -290,7 +400,8 @@
       this.won = false;
       // リング：鎖の最後の輪に通っていて、面は左右（x 軸まわり）を向いて下がる
       const end = this.x[n - 1];
-      const twist = (Math.random() - 0.5) * 0.6;
+      const twist = (this.random() - 0.5) * 0.6;
+      this.restYaw = Math.PI / 2 + twist;
       const q = quatFromAxisAngle(0, 1, 0, Math.PI / 2 + twist);
       this.ring = {
         c: [end[0], end[1] - P.Rc, end[2]], q, v: [0, 0, 0], w: [0, 0, 0],
@@ -302,8 +413,8 @@
       this.samples = [];
       for (let k = 0; k < K; k++) { const a = (k / K) * Math.PI * 2; this.samples.push([P.Rc * Math.cos(a), P.Rc * Math.sin(a), 0]); }
       this.sw = this.samples.map(() => [0, 0, 0]);
-      this.board = { b: 0, bp: 0, vb: 0, off: false };
-      this.prize = 'on';
+      this.board = { b: 0, bp: 0, vb: 0, off: false, unlock: 0 };
+      this.delivery = new Delivery(this.setup);
       this.contacts = [];
       this.play = null;
       this.peak = { hook: 0, board: 0, chain: 0 };
@@ -368,6 +479,7 @@
       if (!this.play) return;
       const c = this.swingClock(n === 1 ? 'x' : 'z');
       this.play.pressK[n - 1] = { no: HookMachine.clockLabel(c.phi), phi: c.phi, amp: c.amp };
+      if (n === 2) this.play.wait = Math.max(0, this.time - this.play.holdStart - this.play.hold[0]);
       this.play.holdStart = this.time;
     }
     recRelease(n) {
@@ -404,26 +516,39 @@
       this.headV[2] += clamp(tvz - this.headV[2], -acc, acc);
       this.head[0] += this.headV[0] * h; this.head[2] += this.headV[2] * h;
       const L = W.limit;
-      if (this.head[0] > L.x1) { this.head[0] = L.x1; this.headV[0] = 0; }
+      if (this.head[0] > L.x1) { this.head[0] = L.x1; this.headV[0] = 0; this.release(1); }
       if (this.head[0] < L.x0) { this.head[0] = L.x0; this.headV[0] = 0; }
-      if (this.head[2] < L.z0) { this.head[2] = L.z0; this.headV[2] = 0; }
+      if (this.head[2] < L.z0) { this.head[2] = L.z0; this.headV[2] = 0; this.release(2); }
       if (this.head[2] > L.z1) { this.head[2] = L.z1; this.headV[2] = 0; }
 
       // 上下
       if (st === 'predesc' && this.stateT > 0.45) this.enter('descend');
       if (st === 'ready' && this.stateT > 30) { this.recPress(1); this.recRelease(1); this.enter('waitz'); }
-      if (st === 'waitz' && this.stateT > 30) { this.enter('predesc'); }
+      if (st === 'waitz' && this.stateT > 30) {
+        this.recPress(2); this.recRelease(2); this.enter(this.setup.descentButton ? 'waitdown' : 'predesc');
+      }
       if (st === 'waitdown' && this.stateT > 10) { this.enter('descend'); }
-      if (st === 'descend') {
-        this.head[1] -= P.vDown * h;
-        if (this.head[1] <= P.bottomY) { this.head[1] = P.bottomY; this.enter('bottom'); }
+      // 巻き取りの立ち上がりと制動距離。板を引いている間は回転が落ちる。
+      const down = st === 'descend', up = st === 'ascend';
+      const target = down ? P.bottomY : W.headTop;
+      const brake = 1.35, distance = Math.abs(target - this.head[1]);
+      const speed = down ? P.vDown : P.vUp * (1 - 0.24 * clamp(this.board.b / 0.004, 0, 1));
+      const vy = down || up ? (down ? -1 : 1) * Math.min(speed, Math.sqrt(2 * brake * distance)) : 0;
+      this.headV[1] += clamp(vy - this.headV[1], -brake * h, brake * h);
+      this.head[1] += this.headV[1] * h;
+      if ((down && this.head[1] <= target) || (up && this.head[1] >= target)) {
+        this.head[1] = target; this.headV[1] = 0;
+        this.enter(down ? 'bottom' : 'toppause');
       }
-      if (st === 'bottom' && this.stateT > 0.6) this.enter('ascend');
-      if (st === 'ascend') {
-        this.head[1] += P.vUp * h;
-        if (this.head[1] >= W.headTop) { this.head[1] = W.headTop; this.enter('toppause'); }
+      if (this.head[1] < P.bottomY) { this.head[1] = P.bottomY; this.headV[1] = 0; }
+      if (st === 'bottom' && this.stateT > 0.48) this.enter('ascend');
+      if (st === 'toppause' && this.stateT > 0.35) {
+        if (this.head[1] < W.headTop - 0.001) {
+          // 端まで引いたときに、まだ絡んでいれば過負荷保護で切り離す。
+          if (this.board.b > 0.003) this.board.off = true;
+          this.enter('ascend');
+        } else this.enter('return');
       }
-      if (st === 'toppause' && this.stateT > 0.35) this.enter('return');
 
       // 下りると上がるのずれ：ケーブルに引かれて「く」の字に動く
       const depth = clamp((W.headTop - this.head[1]) / Math.max(0.01, W.headTop - P.bottomY), 0, 1);
@@ -452,7 +577,7 @@
 
     // 店員さんが景品を補充して、板を置き直す（少しだけずれる）
     restock() {
-      this.jitter = [(Math.random() - 0.5) * 0.008, (Math.random() - 0.5) * 0.008];
+      this.jitter = [(this.random() - 0.5) * 0.008, (this.random() - 0.5) * 0.008];
       this.build(); this.resetBodies();
       this.emit('geometry'); this.emit('restocked');
       this.enter(this.credits > 0 ? 'ready' : 'idle');
@@ -460,6 +585,10 @@
 
     // ------------------------------------------------------------ 1刻み
     substep(h) {
+      if (this.demoKeys?.length && this.time + h / 2 >= this.demoKeys[0][0] * H) {
+        const [, operation, button] = this.demoKeys.shift();
+        this[operation](button);
+      }
       const P = this.P, r = this.ring, x = this.x, xp = this.xp, v = this.v, w = this.w, np = this.np;
       if (this.state === 'restock') { this.stateT += h; this.time += h; if (this.stateT > 2.2) this.restock(); return; }
       if (this.state !== 'settling') this.updateHead(h);
@@ -481,6 +610,10 @@
       r.vs[0] = r.v[0]; r.vs[1] = r.v[1]; r.vs[2] = r.v[2];
       r.ws[0] = r.w[0]; r.ws[1] = r.w[1]; r.ws[2] = r.w[2];
       r.v[1] -= G * h;
+      // 鎖が張ると撚りが戻る。たるんでいる間やリングが寝たときは自由に回す。
+      const taut = clamp((hy - x[np - 1][1] - P.rootLen - P.chainLen + 0.015) / 0.015, 0, 1);
+      const yaw = Math.atan2(r.R[2], r.R[8]);
+      r.w[1] += h * taut * (1 - r.R[5] ** 2) * (3.6 * Math.sin(this.restYaw - yaw) - 0.56 * r.w[1]);
       const lin = 1 - 0.12 * h, ang = 1 - 0.8 * h;
       r.v[0] *= lin; r.v[1] *= lin; r.v[2] *= lin; r.w[0] *= ang; r.w[1] *= ang; r.w[2] *= ang;
       r.c[0] += r.v[0] * h; r.c[1] += r.v[1] * h; r.c[2] += r.v[2] * h;
@@ -488,7 +621,22 @@
       quatToMat(r.q, r.R);
       const bd = this.board;
       bd.bp = bd.b; const vbs = bd.vb;
-      bd.vb -= G * h; bd.b += bd.vb * h;
+      bd.vb -= (G + (this.delivery.open ? 0 : 1.35 * this.delivery.pull)) * h;
+      bd.b += bd.vb * h;
+      // 軸受けのわずかな遊びを減衰ばねで表す。描画と衝突に同じ変位を使う。
+      for (const hk of P.hooks) {
+        for (let k = 0; k < 3; k += 2) {
+          hk.velocity[k] -= (hk.flex[k] * 8200 + hk.velocity[k] * 23) * h;
+          hk.flex[k] = clamp(hk.flex[k] + hk.velocity[k] * h, -0.0016, 0.0016);
+        }
+      }
+      if (bd.unlock) {
+        bd.unlock += h;
+        const t = clamp((bd.unlock - 0.036) / 0.155, 0, 1);
+        const back = clamp((bd.unlock - 0.56) / 0.29, 0, 1);
+        const angle = (P.hooks[0].type === 'L' ? -1.7 : -2.1) * (t*t*(3-2*t) - back*back*(3-2*back));
+        for (const hk of P.hooks) if (hk.angle !== angle) this.foldHook(hk, angle);
+      }
 
       // 鎖
       if (P.rootLen > 0) this.distToFixed(0, hx, hy, hz, P.rootLen);
@@ -508,6 +656,7 @@
       this.collideRing(h);
       this.collideChain();
       if (bd.b < 0) bd.b = 0;
+      if (bd.b > P.liftMax) bd.b = P.liftMax;
 
       // 速度
       for (let i = 0; i < np; i++) {
@@ -527,20 +676,38 @@
         r.w[0] = 2 * dx * sgn / h; r.w[1] = 2 * dy * sgn / h; r.w[2] = 2 * dz * sgn / h;
       }
       bd.vb = (bd.b - bd.bp) / h;
-      if (bd.b <= 0 && bd.vb < 0) bd.vb = 0;
+      if (bd.b <= 0 && bd.vb < 0) bd.vb = vbs < -0.12 ? -0.16 * vbs : 0;
       this.restitution(vbs);
 
       // 景品の判定
       if (this.play && (this.state === 'ascend' || this.state === 'toppause' || this.state === 'return' || this.state === 'bottom')) {
         this.play.maxLift = Math.max(this.play.maxLift, bd.b);
       }
-      if (!this.won && bd.b >= P.liftWin && this.play) { this.won = true; this.gets += 1; this.prize = 'falling'; this.emit('win'); }
-      // 板が上の止めに当たったら、本体は上がれずに止まる（パワー切れ）。そのあと取り出し口の上へもどる
-      if (this.state === 'ascend' && bd.b >= P.liftMax - 0.0015) { this.emit('stall'); this.enter('toppause'); }
-      // もどる途中で、たいていリングはフックの開いた側から抜ける。抜けないときは板が傾いて外れたことにする
-      if (!bd.off && this.state === 'return' && this.stateT > 1.4 && bd.b > 0.008) { bd.off = true; this.emit('board-release'); }
+      this.delivery.step(this, h);
+      if (this.state === 'ascend' && !bd.off && bd.b >= P.liftMax - 0.0015) {
+        if (!bd.unlock) { bd.unlock = h; this.emit('board-release'); }
+        this.headV[1] = 0; this.emit('stall'); this.enter('toppause');
+      }
       if (bd.b > 0.006) bd.raised = true;
-      if (bd.raised && bd.b <= 0.0005 && !bd.dropped) { bd.dropped = true; this.emit('board-drop'); }
+      if (bd.raised && bd.b <= 0.0005 && !bd.dropped) { bd.dropped = true; this.emit('board-drop', {speed: -vbs}); }
+    }
+
+    // 上限で上部の可動金具を開く。支点から先の当たりの範囲も更新。
+    foldHook(hk, angle) {
+      hk.angle = angle;
+      const R = matMul(hk.R, rotZ(angle * 180 / Math.PI));
+      for (let k=0;k<3;k++) {
+        hk.lo[k]=hk.origin[k]-0.022; hk.hi[k]=hk.origin[k]+0.022;
+      }
+      for (let i=0;i<hk.wire.length;i++) for (let j=0;j<2;j++) {
+        const rest=hk.restWire[i][j], p=hk.wire[i][j];
+        for (let k=0;k<3;k++) p[k]=rest[k]-hk.pivot[k];
+        if (i>=hk.hinge) { mulMtV(hk.R,p,p); mulMV(R,p,p); }
+        for (let k=0;k<3;k++) {
+          p[k]+=hk.pivot[k];
+          hk.lo[k]=Math.min(hk.lo[k],p[k]);hk.hi[k]=Math.max(hk.hi[k],p[k]);
+        }
+      }
     }
 
     // 2点の距離をそろえる
@@ -717,16 +884,21 @@
           }
           // 針金
           const rr = P.rt + hk.rw;
+          const ox = P.U[0] * lift + hk.flex[0], oz = P.U[2] * lift + hk.flex[2];
           for (let k = 0; k < K; k++) {
             const p1 = sw[k], q1 = sw[(k + 1) % K];
             for (let m = 0; m < hk.wire.length; m++) {
               const seg = hk.wire[m];
               const a = _a, b = _b;
-              a[0] = seg[0][0] + P.U[0] * lift; a[1] = seg[0][1] + P.U[1] * lift; a[2] = seg[0][2] + P.U[2] * lift;
-              b[0] = seg[1][0] + P.U[0] * lift; b[1] = seg[1][1] + P.U[1] * lift; b[2] = seg[1][2] + P.U[2] * lift;
+              a[0] = seg[0][0] + ox; a[1] = seg[0][1] + P.U[1] * lift; a[2] = seg[0][2] + oz;
+              b[0] = seg[1][0] + ox; b[1] = seg[1][1] + P.U[1] * lift; b[2] = seg[1][2] + oz;
               const s = segSeg(p1, q1, a, b);
               const hit = this.ringVsCapsule(s, rr, 'wire', h);
               if (hit) {
+                if (hit.vn < -0.015) {
+                  const impulse = Math.max(-0.12, hit.vn * P.M / 0.083);
+                  hk.velocity[0] += impulse * _n2[0]; hk.velocity[2] += impulse * _n2[2];
+                }
                 for (let j = 0; j < K; j++) this.ringPoint(j, sw[j]);
                 if (this.play) {
                   this.play.hookTouch = true;
@@ -789,16 +961,16 @@
           const rr = rc + hk.rw;
           for (const seg of hk.wire) {
             const a = _a, b = _b;
-            a[0] = seg[0][0] + P.U[0] * lift; a[1] = seg[0][1] + P.U[1] * lift; a[2] = seg[0][2] + P.U[2] * lift;
-            b[0] = seg[1][0] + P.U[0] * lift; b[1] = seg[1][1] + P.U[1] * lift; b[2] = seg[1][2] + P.U[2] * lift;
+            a[0] = seg[0][0] + P.U[0] * lift + hk.flex[0]; a[1] = seg[0][1] + P.U[1] * lift; a[2] = seg[0][2] + P.U[2] * lift + hk.flex[2];
+            b[0] = seg[1][0] + P.U[0] * lift + hk.flex[0]; b[1] = seg[1][1] + P.U[1] * lift; b[2] = seg[1][2] + P.U[2] * lift + hk.flex[2];
             const q = pointSeg(p, a, b);
             const dx = p[0] - q.c[0], dy = p[1] - q.c[1], dz = p[2] - q.c[2];
             const d2 = dx * dx + dy * dy + dz * dz;
             if (d2 < rr * rr) {
               const d = Math.sqrt(d2), n = _n3;
               if (d > EPS) { n[0] = dx / d; n[1] = dy / d; n[2] = dz / d; } else { n[0] = 0; n[1] = 1; n[2] = 0; }
+              this.peak.chain = Math.max(this.peak.chain, -dot(this.v[i], n));
               this.pushParticle(i, n, rr - d, true, P.muHook);
-              this.peak.chain = Math.max(this.peak.chain, 0.05);
             }
           }
         }
@@ -881,7 +1053,14 @@
   const _rl = [0, 0, 0], _pc = [0, 0, 0], _pp = [0, 0, 0], _l2 = [0, 0, 0], _a = [0, 0, 0], _b = [0, 0, 0], _hp = [0, 0, 0];
   const _hit = { vn: 0 };
 
-  const api = { HookMachine, WORLD, OPTIONS, DEFAULT_SETUP, hookLocal, H };
+  // 実際の練習台の入力記録。再生時も接触・落下・センサーは通常どおり計算する。
+  function createDemo() {
+    const m = new HookMachine({}, () => 0.63);
+    m.insert(100);
+    m.demoKeys = [[0, 'press', 1], [3653, 'release', 1], [4133, 'press', 2], [6238, 'release', 2]];
+    return m;
+  }
+  const api = { HookMachine, createDemo, WORLD, OPTIONS, DEFAULT_SETUP, hookLocal, H };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else global.HookPhysics = api;
 })(typeof window !== 'undefined' ? window : globalThis);

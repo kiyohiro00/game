@@ -5,10 +5,13 @@ const path = require('path');
 const here = __dirname;
 const page = fs.readFileSync(path.join(here, 'src/game.html'), 'utf8');
 const phys = fs.readFileSync(path.join(here, 'src/physics.js'), 'utf8');
+const audio = fs.readFileSync(path.join(here, 'src/sound.js'), 'utf8');
 // game.html の先頭（<title>・フォント・<style>）は <head> へ、<div id="app"> から後ろは <body> へ
 const cut = page.indexOf('<div id="app">');
 const head = page.slice(0, cut).trim();
-const body = page.slice(cut).replace('<!--PHYSICS-->', () => `<script>\n${phys}\n</script>`);
+const body = page.slice(cut)
+  .replace('<!--PHYSICS-->', () => `<script>\n${phys}\n</script>`)
+  .replace('/*SOUND*/', () => audio);
 const icon = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#16111b"/><circle cx="32" cy="24" r="12" fill="none" stroke="#f4f6fa" stroke-width="5"/><path d="M20 50h24l-5-12H25z" fill="#ffe06a"/></svg>');
 const full = `<!doctype html>
 <html lang="ja">
