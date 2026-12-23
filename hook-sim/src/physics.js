@@ -19,7 +19,8 @@
     headTop: 0.93,                           // 根元のいちばん上
     home: { x: -0.27, z: 0.17 },             // 取り出し口の上
     limit: { x0: -0.27, x1: 0.31, z0: -0.23, z1: 0.17 },
-    board: { cx: 0.0, cz: -0.01, hx: 0.22, hz: 0.13, thick: 0.012, top: 0.46 },
+    board: { cx: 0.0, cz: -0.01, hx: 0.22, hz: 0.13, thick: 0.036, top: 0.46 },   // 透明ケース。top は天面の高さ
+    bars: { x: 0.366, z: 0.117, r: 0.008 },  // ケースを載せる2本の鉄の棒（x は左右の受けまで、z は板の中心から）
     stand: { cx: 0.05, cz: -0.01, hx: 0.15, hz: 0.10, top: 0.224 },
     prize: { w: 0.168, h: 0.118, d: 0.112 },
     chute: { x0: -0.355, x1: -0.075, z0: -0.14, z1: 0.275, sensorY: -0.135, floor: -0.46 },
@@ -344,6 +345,11 @@
       P.U = mulMV(Rb, [0, 1, 0], [0, 0, 0]);
       P.boardBox = { c: bc, R: Rb, h: [B.hx, B.thick / 2, B.hz] };
       P.boardR = Rb;
+      // ケースの下を左右に通る鉄の棒。板からはみ出した所ではリングや鎖が当たる
+      P.bars = [-W.bars.z, W.bars.z].map((z) => {
+        const end = (x) => { const o = mulMV(Rb, [x, -B.thick / 2 - W.bars.r, z], [0, 0, 0]); return [o[0] + bc[0], o[1] + bc[1], o[2] + bc[2]]; };
+        return { a: end(-W.bars.x), b: end(W.bars.x), r: W.bars.r };
+      });
 
       // フック
       const yaw0 = { left: 0, right: 180, back: -90, front: 90 }[s.hookDir] || 0;
@@ -417,7 +423,7 @@
       this.delivery = new Delivery(this.setup);
       this.contacts = [];
       this.play = null;
-      this.peak = { hook: 0, board: 0, chain: 0 };
+      this.peak = { hook: 0, board: 0, chain: 0, bar: 0 };
       this.settle(1.5);
     }
 
@@ -426,7 +432,7 @@
       const st = this.state; this.state = 'settling';
       for (let t = 0; t < sec; t += H) this.substep(H);
       this.state = st; this.time = 0;
-      this.peak = { hook: 0, board: 0, chain: 0 };
+      this.peak = { hook: 0, board: 0, chain: 0, bar: 0 };
       this.events = this.events.filter((e) => e.type === 'geometry');
     }
 
@@ -859,6 +865,20 @@
         }
       }
 
+      // 鉄の棒
+      for (const bar of P.bars) {
+        if (Math.abs(r.c[2] - bar.a[2]) > rad + bar.r || Math.min(bar.a[1], bar.b[1]) > r.c[1] + rad + bar.r || Math.max(bar.a[1], bar.b[1]) < r.c[1] - rad - bar.r) continue;
+        for (let k = 0; k < K; k++) {
+          const s = segSeg(sw[k], sw[(k + 1) % K], bar.a, bar.b), rr = P.rt + bar.r;
+          const dx = s.c1[0] - s.c2[0], dy = s.c1[1] - s.c2[1], dz = s.c1[2] - s.c2[2], d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+          if (d >= rr || d < EPS) continue;
+          _n2[0] = dx / d; _n2[1] = dy / d; _n2[2] = dz / d;
+          _hp[0] = s.c1[0]; _hp[1] = s.c1[1]; _hp[2] = s.c1[2];
+          this.peak.bar = Math.max(this.peak.bar, -this.resolveRing(_hp, _n2, rr - d, 'bar', false, P.muHook));
+          for (let j = 0; j < K; j++) this.ringPoint(j, sw[j]);
+        }
+      }
+
       // フック
       if (!bd.off) {
         for (const hk of P.hooks) {
@@ -952,6 +972,14 @@
         // 板
         const c = sphereBox(p, rc, BB, bd.b, P.U);
         if (c) { this.pushParticle(i, c.n, c.d, false, P.mu); }
+        for (const bar of P.bars) {
+          if (Math.abs(p[2] - bar.a[2]) > rc + bar.r) continue;
+          const q = pointSeg(p, bar.a, bar.b), n = _n3;
+          n[0] = p[0] - q.c[0]; n[1] = p[1] - q.c[1]; n[2] = p[2] - q.c[2];
+          const d = Math.sqrt(dot(n, n)); if (d >= rc + bar.r || d < EPS) continue;
+          n[0] /= d; n[1] /= d; n[2] /= d;
+          this.pushParticle(i, n, rc + bar.r - d, false, P.muHook);
+        }
         if (bd.off) continue;
         for (const hk of P.hooks) {
           const lift = bd.b;
@@ -993,7 +1021,7 @@
       p[0] += n[0] * lam * wi; p[1] += n[1] * lam * wi; p[2] += n[2] * lam * wi;
       if (wb > 0) bd.b -= lam * nu / P.Mb;
       // 摩擦
-      const surf = bd.b - bd.bp;
+      const surf = n === _n3 && !hookAttached ? 0 : bd.b - bd.bp;
       let dx = p[0] - pp[0] - P.U[0] * surf, dy = p[1] - pp[1] - P.U[1] * surf, dz = p[2] - pp[2] - P.U[2] * surf;
       const dn = dx * n[0] + dy * n[1] + dz * n[2];
       dx -= n[0] * dn; dy -= n[1] * dn; dz -= n[2] * dn;

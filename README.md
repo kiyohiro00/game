@@ -9,7 +9,7 @@
 | 蒼焔戦記 | ファイアーエムブレム風の戦略シミュレーションRPG（全2章） | `souen/` |
 | COMET TAIL — ルミと星の王冠 | キツネが主人公の横スクロールアクション（全4ステージ＋ボス、スマホのタッチ操作対応） | `comet-tail/` |
 | BRIDGE LAB REAL ― 橋渡しクレーン | 橋渡し台を3Dと物理計算で再現したクレーンゲーム（全7台、練習／実戦、スマホのタッチ操作対応） | `crane-game/` |
-| フック台シミュレーター | リングをフックに掛ける「フック台」を物理計算で再現した3Dシミュレーター（全11台、スマホのタッチ操作対応） | `hook-sim/` |
+| フック台シミュレーター | リングをフックに掛ける「フック台」を、実物に近い3Dと物理計算で再現したシミュレーター（全11台、スマホのタッチ操作対応） | `hook-sim/` |
 | 焚火 ― ただ、火を見つめる | 火をおこし、薪をくべて眺めるだけの焚火シミュレーター（炎は流体計算、音はその場で合成。PC推奨） | `takibi/` |
 
 公開URL: https://kiyohiro00.github.io/game/
@@ -24,7 +24,8 @@ comet-tail/         COMET TAIL（index.html と js/ がそのまま公開され�
 crane-game/index.html BRIDGE LAB REAL（ビルド済みの1枚。これがそのまま公開される）
 crane-game/lib/     Three.js などの共有ライブラリ（hook-sim が読み込むので消さない）
 hook-sim/index.html フック台シミュレーター（ビルド済み。これがそのまま公開される）
-hook-sim/src/       フック台シミュレーターのソース（game.html と physics.js。hook-sim/ で node build.js）
+hook-sim/src/       フック台シミュレーターのソース（main.js が画面、stage.js が3D、physics.js が機械の動き。hook-sim/ で bun build.js、検証は node test.js）
+hook-sim/art/       景品の箱と背板の絵（index.html が読み込む）
 takibi/             焚火（index.html・src/・lib/ がそのまま公開される。ビルド不要）
 ```
 

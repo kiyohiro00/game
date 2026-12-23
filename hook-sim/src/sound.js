@@ -1,6 +1,6 @@
 // 音源はすべて合成。衝突音は接触前の法線速度、駆動音は各軸の実速度から作る。
-function cabinetSound(enabled) {
-  let ctx, master, pan, room, samples, carriage, winch, scrape, last = {}, on = enabled;
+export function cabinetSound(enabled, ambient = true) {
+  let ctx, air, speaker, loop = 0, next = 0, beat = 0, master, pan, room, samples, carriage, winch, scrape, last = {}, on = enabled;
   const limit = (v, n = 1) => Math.min(n, Math.max(0, v));
   const connect = (source, dest, level) => {
     const g = ctx.createGain(); g.gain.value = level;
@@ -55,6 +55,7 @@ function cabinetSound(enabled) {
       carriage = motor(); winch = motor();
       const rub = hiss(1550, 0.8, true); rub.src.start(); scrape = connect(rub.filter, room, 0);
       const fan = hiss(180, 0.75, true); fan.src.start(); connect(fan.filter, room, 0.069);
+      if (ambient) ambience(true);
       wake();
     } catch { ctx?.close().catch(() => {}); ctx = null; }
   }
@@ -86,6 +87,37 @@ function cabinetSound(enabled) {
     noise(f * 3, v * 2, 0.137, delay);
     noise(f * 9, v * 0.58, 0.048, delay);
   }
+  // 店内の環境音：ざわめき・空調・天井スピーカーのBGM（オリジナルの短いループ）
+  function ambience(value) {
+    ambient = value; if (!ctx) return;
+    if (!air) {
+      air = ctx.createGain(); air.gain.value = 0; air.connect(master);
+      for (const [f, q, v, wob] of [[430, 0.5, 0.05, 0.09], [980, 1.1, 0.017, 0.16], [2500, 0.9, 0.005, 0.23]]) {
+        const n = hiss(f, q, true), g = connect(n.filter, air, v), lfo = osc(wob); connect(lfo, g, v * 0.45); n.src.start(); lfo.start();
+      }
+      speaker = ctx.createBiquadFilter(); speaker.type = 'bandpass'; speaker.frequency.value = 1150; speaker.Q.value = 0.42; speaker.connect(air);
+      const echo = ctx.createDelay(0.5), back = ctx.createGain(); echo.delayTime.value = 0.21; back.gain.value = 0.28; speaker.connect(echo); echo.connect(back); back.connect(echo); back.connect(air);
+    }
+    air.gain.setTargetAtTime(value ? 1.5 : 0, ctx.currentTime, 0.4); clearInterval(loop); loop = 0;
+    if (!value) return;
+    const step = 60 / 126 / 2, hz = (n) => 440 * 2 ** ((n - 69) / 12);
+    const chords = [[48, 55, 64, 67], [45, 52, 60, 64], [53, 57, 60, 65], [55, 59, 62, 67]], tune = [79, -1, 76, 79, 81, -1, 79, -1, 76, -1, 72, 74, 76, -1, -1, -1, 77, -1, 76, 74, 72, -1, 69, -1, 71, 72, 74, -1, 79, -1, -1, -1];
+    const play = (f, t, d, v, wave) => { const o = osc(f, wave), g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(speaker); o.start(t); o.stop(t + d + 0.02); };
+    next = ctx.currentTime + 0.3;
+    loop = setInterval(() => {
+      if (ctx.state !== 'running' || document.hidden || !on) { next = Math.max(next, ctx.currentTime + 0.1); return; }
+      if (next < ctx.currentTime) next = ctx.currentTime + 0.05;
+      while (next < ctx.currentTime + 0.5) {
+        const c = chords[(beat >> 3) % 4], s = beat % 8;
+        if (s % 4 === 0) play(hz(c[0]), next, 0.32, 0.06, 'triangle');
+        play(hz(c[[1, 2, 3, 2, 1, 3, 2, 3][s]]), next, 0.15, 0.018, 'square');
+        const m = tune[beat % 32]; if (m > 0 && (beat >> 5) % 4 !== 3) play(hz(m), next, 0.22, 0.03, 'triangle');
+        // ときどき遠くの台から獲得音
+        if (Math.random() < 0.008) for (let k = 0; k < 5; k++) play(hz(84 + [0, 4, 7, 12, 16][k]), next + k * 0.09, 0.2, 0.012, 'sine');
+        beat++; next += step;
+      }
+    }, 120);
+  }
   function event(e, machine) {
     if (!ctx || !on) return;
     const mass = machine.delivery.spec.mass;
@@ -95,7 +127,8 @@ function cabinetSound(enabled) {
           noise(1820, 0.16, 0.047); knock(0.095, 302, 0.013);
         }
         break;
-      case 'latch': metal(810, 0.136, 0.21); knock(0.18, 280, 0.024); break;
+      // ピンが抜ける金属音と、樹脂の鎖のじゃらっという音
+      case 'latch': metal(810, 0.136, 0.21); knock(0.18, 280, 0.024); for (let i = 0; i < 6; i++) noise(3100 + Math.random() * 1900, 0.09 - i * 0.011, 0.022, 0.03 + i * 0.041 + Math.random() * 0.014); break;
       case 'gate-stop': metal(518, limit(e.speed / 4) * 0.14, 0.26); break;
       case 'board-drop': knock(limit(e.speed) * 0.31, 164); metal(660, 0.072, 0.23); break;
       case 'board-release': metal(1490, 0.075, 0.12); break;
@@ -122,21 +155,25 @@ function cabinetSound(enabled) {
       winch(rpm * (0.86 + 0.45 * load), 36 + rpm * (up ? 108 : 74), load);
       scrape.setTargetAtTime(limit(m.delivery.slide) * 0.255, ctx.currentTime, 0.018);
       // 連続接触の同じ音を毎コマ鳴らさない
-      for (const key of ['hook', 'board', 'chain']) {
+      for (const key of ['hook', 'board', 'chain', 'bar']) {
         if (p[key] < 0.038 || ctx.currentTime - (last[key] ?? -1) < 0.058) continue;
         last[key] = ctx.currentTime;
         const v = limit(Math.sqrt(p[key]) * 0.33, 0.23);
         if (key === 'hook') metal(1450 * 0.048 / m.P.D, v, 0.34);
         if (key === 'board') knock(v, 325);
         if (key === 'chain') metal(2620, v * 0.36, 0.107);
+        if (key === 'bar') { metal(930, v * 1.1, 0.42); knock(v * 0.5, 240); }
       }
     }
-    p.hook = p.board = p.chain = 0;
+    p.hook = p.board = p.chain = p.bar = 0;
   }
   return {
     init, wake, event, update,
     sleep() { if (ctx) ctx.suspend().catch(() => {}); },
     get on() { return on; },
+    get ambience() { return ambient; },
+    set ambience(value) { ambience(value); },
+    get context() { return ctx; }, get output() { return master; },
     set on(value) {
       on = value;
       if (on) init();

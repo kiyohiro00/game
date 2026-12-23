@@ -8,8 +8,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="format-detection" content="telephone=no">
-<meta name="description" content="クレーンゲームのフック台を、鎖・リング・フック・板の物理計算で再現した3Dシミュレーター。スマホでもPCでも遊べます。">
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%2316111b%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2224%22%20r%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22%23f4f6fa%22%20stroke-width%3D%225%22%2F%3E%3Cpath%20d%3D%22M20%2050h24l-5-12H25z%22%20fill%3D%22%23ffe06a%22%2F%3E%3C%2Fsvg%3E">
+<meta name="description" content="クレーンゲームのフック台を、玉鎖・リング・フック・板の物理計算で再現した3Dシミュレーター。スマホでもPCでも遊べます。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%23ffd400%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2224%22%20r%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22%2315275e%22%20stroke-width%3D%225%22%2F%3E%3Cpath%20d%3D%22M20%2050h24l-5-12H25z%22%20fill%3D%22%23e8174f%22%2F%3E%3C%2Fsvg%3E">
+<link rel="preload" as="image" href="art/crunch.webp?v=1c9be5b0">
+<link rel="preload" as="image" href="art/cookie.webp?v=ffc2539b">
+<link rel="preload" as="image" href="art/lamp.webp?v=ad6b20e9">
+<link rel="preload" as="image" href="art/back.webp?v=0eacfe15">
 <style>body{margin:0}[hidden]{display:none!important}</style>
 <title>フック台シミュレーター</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -67,7 +71,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .status { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); max-width: calc(100% - 32px); padding: 8px 18px; border-radius: 999px; background: rgba(22, 17, 27, .82); border: 1px solid var(--line); font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; backdrop-filter: blur(6px); }
 .toast { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%) scale(.96); opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; text-align: center; padding: 18px 26px; border-radius: 18px; background: rgba(22, 17, 27, .9); border: 1px solid var(--line); min-width: 240px; max-width: calc(100% - 32px); }
 .toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-.toast .big { font-family: var(--f-display); font-size: 30px; line-height: 1.25; display: block; }
+.toast .big { font-family: var(--f-display); font-weight: 400; font-size: 30px; line-height: 1.25; display: block; }
 .toast .small { font-size: 13px; color: var(--muted); display: block; margin-top: 6px; }
 .toast.get { background: var(--lemon); color: var(--card-ink); border-color: var(--lemon); }
 .toast.get .small { color: #5a4a20; }
@@ -308,7 +312,7 @@ table.log td.res b { display: inline-block; font-size: 11px; padding: 1px 7px; b
 .toast {top:21%;padding:13px 20px;z-index:2}
 .toast.get {background:#0a202ef2;border:1px solid var(--mint);color:var(--mint)}
 .toast.get .small {color:var(--ink)}
-.toast .big {font-size:24px;font-weight:800}
+.toast .big {font-size:24px}
 .deck {background:linear-gradient(#1d2d46,#142138 16%,#0d1729);border-top:1px solid #465871;box-shadow:inset 0 2px 0 #89d3ff12}
 .coin {color:#edf6ff;background:linear-gradient(#24314b,#172035);border-color:#475774;box-shadow:0 3px 0 #070e1c;border-radius:9px}
 .coin:hover {border-color:var(--lemon)}
@@ -522,6 +526,9 @@ table.log td.res b { display: inline-block; font-size: 11px; padding: 1px 7px; b
         <kbd>C</kbd><span>100円を入れる</span>
         <kbd>S</kbd><span>スロー</span>
       </div>
+      <h4>画質と音</h4>
+      <div class="field"><span>画質</span><div class="seg" role="group" aria-label="画質"><button type="button" data-quality="auto">自動</button><button type="button" data-quality="high">高い</button><button type="button" data-quality="mid">標準</button><button type="button" data-quality="low">軽い</button></div></div>
+      <div class="field"><span>店内の音</span><div class="seg" role="group" aria-label="店内の音"><button type="button" data-ambience="1">あり</button><button type="button" data-ambience="0">なし</button></div></div>
       <h4>この台について</h4>
       <p class="fine">『知っていると知らないでここまで違う クレーンゲームのフック必勝法』（kai.co）で整理した仕組みをもとに、鎖・リング・フック・板を物理計算で動かしています。寸法やゆれ方、景品の落ち方は、実際の台を測ったものではありません。実機の設定は店や台で違い、取れることを保証するものではありません。メーカーや店舗とは関係のない、架空の台です。</p>
     </div>
@@ -551,7 +558,8 @@ table.log td.res b { display: inline-block; font-size: 11px; padding: 1px 7px; b
     headTop: 0.93,                           // 根元のいちばん上
     home: { x: -0.27, z: 0.17 },             // 取り出し口の上
     limit: { x0: -0.27, x1: 0.31, z0: -0.23, z1: 0.17 },
-    board: { cx: 0.0, cz: -0.01, hx: 0.22, hz: 0.13, thick: 0.012, top: 0.46 },
+    board: { cx: 0.0, cz: -0.01, hx: 0.22, hz: 0.13, thick: 0.036, top: 0.46 },   // 透明ケース。top は天面の高さ
+    bars: { x: 0.366, z: 0.117, r: 0.008 },  // ケースを載せる2本の鉄の棒（x は左右の受けまで、z は板の中心から）
     stand: { cx: 0.05, cz: -0.01, hx: 0.15, hz: 0.10, top: 0.224 },
     prize: { w: 0.168, h: 0.118, d: 0.112 },
     chute: { x0: -0.355, x1: -0.075, z0: -0.14, z1: 0.275, sensorY: -0.135, floor: -0.46 },
@@ -876,6 +884,11 @@ table.log td.res b { display: inline-block; font-size: 11px; padding: 1px 7px; b
       P.U = mulMV(Rb, [0, 1, 0], [0, 0, 0]);
       P.boardBox = { c: bc, R: Rb, h: [B.hx, B.thick / 2, B.hz] };
       P.boardR = Rb;
+      // ケースの下を左右に通る鉄の棒。板からはみ出した所ではリングや鎖が当たる
+      P.bars = [-W.bars.z, W.bars.z].map((z) => {
+        const end = (x) => { const o = mulMV(Rb, [x, -B.thick / 2 - W.bars.r, z], [0, 0, 0]); return [o[0] + bc[0], o[1] + bc[1], o[2] + bc[2]]; };
+        return { a: end(-W.bars.x), b: end(W.bars.x), r: W.bars.r };
+      });
 
       // フック
       const yaw0 = { left: 0, right: 180, back: -90, front: 90 }[s.hookDir] || 0;
@@ -949,7 +962,7 @@ table.log td.res b { display: inline-block; font-size: 11px; padding: 1px 7px; b
       this.delivery = new Delivery(this.setup);
       this.contacts = [];
       this.play = null;
-      this.peak = { hook: 0, board: 0, chain: 0 };
+      this.peak = { hook: 0, board: 0, chain: 0, bar: 0 };
       this.settle(1.5);
     }
 
@@ -958,7 +971,7 @@ table.log td.res b { display: inline-block; font-size: 11px; padding: 1px 7px; b
       const st = this.state; this.state = 'settling';
       for (let t = 0; t < sec; t += H) this.substep(H);
       this.state = st; this.time = 0;
-      this.peak = { hook: 0, board: 0, chain: 0 };
+      this.peak = { hook: 0, board: 0, chain: 0, bar: 0 };
       this.events = this.events.filter((e) => e.type === 'geometry');
     }
 
@@ -1391,6 +1404,20 @@ table.log td.res b { display: inline-block; font-size: 11px; padding: 1px 7px; b
         }
       }
 
+      // 鉄の棒
+      for (const bar of P.bars) {
+        if (Math.abs(r.c[2] - bar.a[2]) > rad + bar.r || Math.min(bar.a[1], bar.b[1]) > r.c[1] + rad + bar.r || Math.max(bar.a[1], bar.b[1]) < r.c[1] - rad - bar.r) continue;
+        for (let k = 0; k < K; k++) {
+          const s = segSeg(sw[k], sw[(k + 1) % K], bar.a, bar.b), rr = P.rt + bar.r;
+          const dx = s.c1[0] - s.c2[0], dy = s.c1[1] - s.c2[1], dz = s.c1[2] - s.c2[2], d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+          if (d >= rr || d < EPS) continue;
+          _n2[0] = dx / d; _n2[1] = dy / d; _n2[2] = dz / d;
+          _hp[0] = s.c1[0]; _hp[1] = s.c1[1]; _hp[2] = s.c1[2];
+          this.peak.bar = Math.max(this.peak.bar, -this.resolveRing(_hp, _n2, rr - d, 'bar', false, P.muHook));
+          for (let j = 0; j < K; j++) this.ringPoint(j, sw[j]);
+        }
+      }
+
       // フック
       if (!bd.off) {
         for (const hk of P.hooks) {
@@ -1484,6 +1511,14 @@ table.log td.res b { display: inline-block; font-size: 11px; padding: 1px 7px; b
         // 板
         const c = sphereBox(p, rc, BB, bd.b, P.U);
         if (c) { this.pushParticle(i, c.n, c.d, false, P.mu); }
+        for (const bar of P.bars) {
+          if (Math.abs(p[2] - bar.a[2]) > rc + bar.r) continue;
+          const q = pointSeg(p, bar.a, bar.b), n = _n3;
+          n[0] = p[0] - q.c[0]; n[1] = p[1] - q.c[1]; n[2] = p[2] - q.c[2];
+          const d = Math.sqrt(dot(n, n)); if (d >= rc + bar.r || d < EPS) continue;
+          n[0] /= d; n[1] /= d; n[2] /= d;
+          this.pushParticle(i, n, rc + bar.r - d, false, P.muHook);
+        }
         if (bd.off) continue;
         for (const hk of P.hooks) {
           const lift = bd.b;
@@ -1525,7 +1560,7 @@ table.log td.res b { display: inline-block; font-size: 11px; padding: 1px 7px; b
       p[0] += n[0] * lam * wi; p[1] += n[1] * lam * wi; p[2] += n[2] * lam * wi;
       if (wb > 0) bd.b -= lam * nu / P.Mb;
       // 摩擦
-      const surf = bd.b - bd.bp;
+      const surf = n === _n3 && !hookAttached ? 0 : bd.b - bd.bp;
       let dx = p[0] - pp[0] - P.U[0] * surf, dy = p[1] - pp[1] - P.U[1] * surf, dz = p[2] - pp[2] - P.U[2] * surf;
       const dn = dx * n[0] + dy * n[1] + dz * n[2];
       dx -= n[0] * dn; dy -= n[1] * dn; dz -= n[2] * dn;
@@ -1598,1246 +1633,75 @@ table.log td.res b { display: inline-block; font-size: 11px; padding: 1px 7px; b
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
+<script>window.__ART__ = {"crunch":"art/crunch.webp?v=1c9be5b0","cookie":"art/cookie.webp?v=ffc2539b","lamp":"art/lamp.webp?v=ad6b20e9","back":"art/back.webp?v=0eacfe15"}</script>
 
 <script type="importmap">
 { "imports": { "three": "../crane-game/lib/three.module.js", "three/addons/": "../crane-game/lib/" } }
 </script>
 <script type="module">
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/OrbitControls.js';
-import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
-
-const { HookMachine, WORLD, OPTIONS, DEFAULT_SETUP } = window.HookPhysics;
-const $ = (id) => document.getElementById(id);
-
-// ------------------------------------------------------------------ 保存
-const store = {
-  get(k, d) { try { const v = localStorage.getItem('hookdai:' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem('hookdai:' + k, JSON.stringify(v)); } catch (e) { /* 保存できない環境 */ } },
-};
-const hot = window.claude?.hot;
-const saved = {
-  setup: store.get('setup', null), preset: store.get('preset', 'basic'), log: store.get('log', []), spent: store.get('spent', 0), gets: store.get('gets', 0), budget: store.get('budget', 1000), secret: store.get('secret', false),
-};
-
-// ------------------------------------------------------------------ 台の選択肢
-const PRESETS = [
-  { id: 'basic', name: '横向きフック', tag: '練習台', note: '開いた側が左。まずはここから', setup: {} },
-  { id: 'back', name: '奥向きフック', tag: '縦ゆれ', note: '手前に来たときに奥へ押す', setup: { hookDir: 'back' } },
-  { id: 'front', name: '手前向きフック', tag: 'むずかしい', note: 'まっすぐは入りにくい。ななめから', setup: { hookDir: 'front' } },
-  { id: 'L', name: 'L字フック', tag: '横から', note: '真上やすべらせが使えない', setup: { hookType: 'L' } },
-  { id: 'triple', name: 'フック3本', tag: 'いちばん奥', note: 'まず1本にしぼる', setup: { hookType: 'triple', hookZ: 0 } },
-  { id: 'bigring', name: '大きいリング', tag: 'すべる板', note: 'すべりと回転を使う', setup: { ringSize: 'big', slippery: true } },
-  { id: 'edge', name: '下降ぎりぎり', tag: '見つけたらラッキー', note: '板にぎりぎりつかない深さ', setup: { descent: 'edge' } },
-  { id: 'button', name: '自分で下ろせる台', tag: '周期の練習', note: '③で下ろす。もう一度で止まる', setup: { descentButton: true } },
-  { id: 'tilt', name: '傾いた板', tag: 'すべる先を読む', note: '左が低く、よくすべる', setup: { tilt: 'left', slippery: true } },
-  { id: 'swingroot', name: '根元がゆれる台', tag: '読みにくい', note: '撤退の判断の練習にも', setup: { rootSwing: true, drive: 'wavy' } },
-  { id: 'random', name: 'おまかせ', tag: '設定はひみつ', note: '入れる前に7つを見る', random: true },
-];
-const FIELDS = [
-  { group: '① 景品', key: 'prizePrice', label: '買うといくら', options: [[800, '800円'], [1500, '1,500円'], [3000, '3,000円']] },
-  { key: 'package', label: '箱の種類', options: [['light', '軽量 105g'], ['standard', '標準 205g'], ['heavy', '重量 335g']] },
-  { group: '② リング', key: 'ringSize', label: '大きさ', options: [['small', '小 40mm'], ['mid', '中 48mm'], ['big', '大 60mm']] },
-  { key: 'ringThick', label: '厚み', options: [['thin', '細い'], ['mid', 'ふつう'], ['thick', '太い']] },
-  { key: 'ringWeight', label: '重さ', options: [['light', '軽い'], ['mid', 'ふつう'], ['heavy', '重い']] },
-  { group: '③ チェーン', key: 'chainLen', label: '長さ', options: [[0.15, '15cm'], [0.22, '22cm'], [0.30, '30cm']] },
-  { key: 'rootSwing', label: '根元', options: [[false, '動かない'], [true, 'ゆれる']] },
-  { group: '④ フック', key: 'hookType', label: '形', options: [['q', 'はてな'], ['L', 'L字'], ['triple', '3本']] },
-  { key: 'hookDir', label: '開いた側', options: [['left', '左'], ['right', '右'], ['back', '奥'], ['front', '手前']] },
-  { key: 'hookYaw', label: '角度', range: [-20, 20, 5], unit: '°', scale: 1 },
-  { group: '⑤ 板', key: 'tilt', label: '傾き', options: [['none', 'なし'], ['front', '手前が低い'], ['back', '奥が低い'], ['left', '左が低い'], ['right', '右が低い']] },
-  { key: 'slippery', label: 'すべり', options: [[false, 'ふつう'], [true, 'よくすべる']] },
-  { key: 'hookX', label: 'フックの左右', range: [-0.08, 0.12, 0.01], unit: 'cm', scale: 100 },
-  { key: 'hookZ', label: 'フックの前後', range: [-0.08, 0.06, 0.01], unit: 'cm', scale: 100 },
-  { group: '⑥ どこまで下りるか', key: 'descent', label: '深さ', options: [['edge', 'ぎりぎり'], ['normal', 'ふつう'], ['deep', '深い']] },
-  { key: 'descentButton', label: '下降ボタン', options: [[false, 'なし（自動）'], [true, 'あり（自分で）']] },
-  { group: '⑦ 機械のくせ', key: 'drive', label: '動き方', options: [['brisk', 'きびきび'], ['smooth', 'なめらか'], ['wavy', '波打つ']] },
-  { key: 'speed', label: '速さ', options: [[0.09, 'ゆっくり'], [0.12, 'ふつう'], [0.15, 'はやい']] },
-  { key: 'drift', label: '下りと上りのずれ', options: [[false, 'なし'], [true, 'あり']] },
-];
-const RESULT = {
-  get: ['取れた!!', 'r-get'], lift: ['掛かったけど外れた', 'r-lift'], top: ['てっぺんに当たった', 'r-top'],
-  touch: ['当たったけど入らず', 'r-touch'], miss: ['フックに届かず', 'r-miss'],
-};
-const CIRCLED = ['', '①', '②', '③', '④', '⑤'];
-const CLOCK_NAMES = {
-  x: ['', '右はし', '右からもどる', 'まん中', '左はし', '左からもどる'],
-  z: ['', '手前はし', '手前からもどる', 'まん中', '奥はし', '奥からもどる'],
-};
-
-let presetId = saved.preset || 'basic';
-let secret = !!saved.secret;
-let setup = Object.assign({}, DEFAULT_SETUP, saved.setup || {});
-const player = new HookMachine(setup);
-let machine = player, demo = false;
-machine.spent = saved.spent || 0; machine.gets = saved.gets || 0; machine.log = saved.log || [];
-machine.playNo = machine.log.length ? machine.log[0].no : 0;
-let budget = saved.budget || 1000;
-
-function persist() {
-  store.set('setup', setup); store.set('preset', presetId); store.set('log', machine.log.slice(0, 60));
-  store.set('spent', machine.spent); store.set('gets', machine.gets); store.set('budget', budget); store.set('secret', secret);
-}
-hot?.snapshot?.(() => ({ setup, preset: presetId, log: machine.log.slice(0, 60), spent: machine.spent, gets: machine.gets, budget, secret }));
-
-function randomSetup() {
-  const pick = (a) => a[Math.floor(Math.random() * a.length)];
-  const s = {};
-  for (const f of FIELDS) {
-    if (f.options) s[f.key] = pick(f.options)[0];
-    else { const [a, b, st] = f.range; s[f.key] = +(a + st * Math.floor(Math.random() * ((b - a) / st + 1))).toFixed(3); }
-  }
-  // おまかせでも遊べる範囲にする
-  s.prizePrice = pick([800, 1500, 3000]);
-  if (Math.random() < 0.7) s.descentButton = false;
-  if (Math.random() < 0.6) s.rootSwing = false;
-  if (s.hookType === 'triple') s.hookZ = 0;
-  return s;
-}
-
-// ------------------------------------------------------------------ 3D
-const canvas = $('view');
-const isPhone = window.matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 700;
-canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isPhone ? 1.6 : 2));
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.93;
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-
-const scene = new THREE.Scene();
-scene.background=new THREE.Color('#101936');
-scene.fog=new THREE.Fog('#101936',2.2,5.8);
-const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
-
-const camera = new THREE.PerspectiveCamera(36, 1, 0.02, 30);
-const controls = new OrbitControls(camera, canvas);
-controls.enableDamping = true; controls.dampingFactor = 0.08; controls.enablePan = false;
-controls.minDistance = 0.28; controls.maxDistance = 2.6; controls.maxPolarAngle = Math.PI * 0.62;
-controls.rotateSpeed = 0.6; controls.zoomSpeed = 0.7;
-
-function canvasTex(w, h, draw, repeat) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
-  draw(c.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
-  return t;
-}
-
-const MAT = {
-  chrome: new THREE.MeshStandardMaterial({ color: 0xf4f6fa, metalness: 1, roughness: 0.12, envMapIntensity: 1.8 }),
-  chain: new THREE.MeshStandardMaterial({ color: 0xe2e5ea, metalness: 1, roughness: 0.2, envMapIntensity: 1.7 }),
-  wire: new THREE.MeshStandardMaterial({ color: 0xffad36, metalness: 0.81, roughness: 0.23, envMapIntensity: 1.15 }),
-  baseY: new THREE.MeshPhysicalMaterial({ color: 0xffd84a, roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.2 }),
-  collar: new THREE.MeshStandardMaterial({ color: 0x8e949e, metalness: 0.75, roughness: 0.32 }),
-  board: new THREE.MeshPhysicalMaterial({ color: 0xbad8ed, roughness: 0.31, clearcoat: 0.5 }),
-  boardEdge: new THREE.MeshPhysicalMaterial({ color: 0x386990, metalness: 0.4, roughness: 0.28 }),
-  rail: new THREE.MeshStandardMaterial({ color: 0xa9aeb7, metalness: 0.9, roughness: 0.3 }),
-  deck: new THREE.MeshStandardMaterial({ color: 0xeeeaf1, roughness: 0.62 }),
-  mint: new THREE.MeshPhysicalMaterial({ color: 0x0db6be, metalness: 0.34, roughness: 0.24, clearcoat: 1 }),
-  glass: new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.07, roughness: 0.04, metalness: 0, clearcoat: 1, depthWrite: false, side: THREE.DoubleSide }),
-  acrylic: new THREE.MeshPhysicalMaterial({ color: 0xe8f4ff, transparent: true, opacity: 0.18, roughness: 0.08, clearcoat: 1, depthWrite: false, side: THREE.DoubleSide }),
-  alu: new THREE.MeshStandardMaterial({ color: 0xc8cbd2, metalness: 0.92, roughness: 0.26 }),
-  shell: new THREE.MeshPhysicalMaterial({ color: 0xf7f4f9, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.12 }),
-  shellMint: new THREE.MeshPhysicalMaterial({ color: 0x8fdcc6, roughness: 0.25, clearcoat: 1 }),
-  dark: new THREE.MeshStandardMaterial({ color: 0x0b090e, roughness: 0.92 }),
-  net: new THREE.MeshStandardMaterial({ color: 0xf7f7f7, metalness: 0.35, roughness: 0.35 }),
-  cable: new THREE.MeshStandardMaterial({ color: 0x2a2a2e, roughness: 0.6 }),
-};
-
-// 店の床：ゲームセンターによくある、暗い地に色の粒が散ったカーペット
-const carpet = canvasTex(512, 512, (g, w, h) => {
-  g.fillStyle = '#1a1530'; g.fillRect(0, 0, w, h);
-  const cols = ['#ff7aa8', '#5fd3c0', '#ffd65a', '#8f7cf0', '#3c8cf0'];
-  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 260; i++) {
-    g.fillStyle = cols[i % cols.length]; g.globalAlpha = 0.55 + rnd() * 0.3;
-    const x = rnd() * w, y = rnd() * h, s = 4 + rnd() * 9;
-    g.save(); g.translate(x, y); g.rotate(rnd() * 6.28);
-    const k = i % 4;
-    if (k === 0) { g.beginPath(); g.arc(0, 0, s * 0.6, 0, 7); g.fill(); }
-    else if (k === 1) { g.beginPath(); g.moveTo(0, -s); g.lineTo(s, s); g.lineTo(-s, s); g.closePath(); g.fill(); }
-    else if (k === 2) { g.lineWidth = 3; g.strokeStyle = g.fillStyle; g.beginPath(); g.moveTo(-s, 0); g.quadraticCurveTo(0, -s, s, 0); g.stroke(); }
-    else { g.fillRect(-s * 0.4, -s, s * 0.8, s * 2); }
-    g.restore();
-  }
-}, [10, 10]);
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshStandardMaterial({ map: carpet, roughness: 0.95 }));
-floor.rotation.x = -Math.PI / 2; floor.position.y = -0.86; floor.receiveShadow = true; scene.add(floor);
-
-// アクリル内照パネル。中央の暗い部分に銀のリングが映えるようにする。
-function orbit(g, x, y, r, color, band) {
-  g.save(); g.translate(x,y); g.rotate(-0.39);
-  const disc = g.createLinearGradient(0,-r,0,r);
-  disc.addColorStop(0,color); disc.addColorStop(1,band);
-  g.fillStyle = disc; g.beginPath(); g.arc(0,0,r,0,7); g.fill();
-  g.lineWidth = r * 0.083; g.strokeStyle = '#ffffff';
-  g.beginPath(); g.ellipse(0,0,r*1.61,r*0.32,0,-0.96,Math.PI+0.96); g.stroke();
-  g.restore();
-}
-const backTex = canvasTex(1024, 1344, (g,w,h) => {
-  const sky = g.createLinearGradient(0,0,0,h);
-  ['#15214b','#25326a','#322966','#115397','#1299b5'].forEach((c,i) => sky.addColorStop(i/4,c));
-  g.fillStyle=sky;g.fillRect(0,0,w,h);
-  for (const [x,y,r,c] of [[900,100,495,'#06badd88'],[150,900,570,'#ae57ff55'],[30,90,300,'#587bff66']]) {
-    const a=g.createRadialGradient(x,y,0,x,y,r);a.addColorStop(0,c);a.addColorStop(1,'#00000000');g.fillStyle=a;g.fillRect(0,0,w,h);
-  }
-  let seed=125;
-  const random=()=>((seed=seed*16807%2147483647)/2147483647);
-  for(let i=0;i<520;i++){
-    const x=random()*w,y=random()*h,r=0.5+random()**4*2.4;
-    g.fillStyle=i%4?'#e8efffad':'#55dfffc9';g.beginPath();g.arc(x,y,r,0,7);g.fill();
-    if(i%32===0){g.fillRect(x-7,y-0.7,14,1.4);g.fillRect(x-0.7,y-8,1.4,16)}
-  }
-  for(let i=0;i<6;i++) {
-    g.beginPath();g.ellipse(360,220,520+i*53,217+i*46,-0.44,0,7);
-    g.strokeStyle=i===2?'#97fff97d':'#a9baf638';g.lineWidth=i===2?3:1.5;g.stroke();
-  }
-  g.globalAlpha=0.88;
-  orbit(g,810,245,95,'#ffb366','#ff5380');
-  g.globalAlpha=1;
-  g.fillStyle='#cef9ff';g.font='italic 900 54px Arial';g.fillText('ORBIT',95,173);
-  g.font='bold 18px Arial';g.fillText('P R I Z E   S T A T I O N',96,206);
-  for(let i=0;i<4;i++) {
-    g.beginPath();g.ellipse(300,1740,1090-i*18,930-i*17,0,0,7);
-    g.strokeStyle=i===0?'#99efffa1':'#ceeaff40';g.lineWidth=i===0?6:2;g.stroke();
-  }
-  g.fillStyle='#ffffff1f';
-  for(let y=860;y<h;y+=20)for(let x=12;x<w;x+=20)g.fillRect(x,y,2,2);
-});
-const glow = (color) => new THREE.MeshBasicMaterial({ color, toneMapped:false });
-const ledMaterial = glow(0x58fbff), warmLight = glow(0xff6b8b);
-const graphite = new THREE.MeshStandardMaterial({ color:0x1b2741, roughness:0.36, metalness:0.62 });
-function labelMesh(parent, map, width, height, x,y,z) {
-  const plane = new THREE.Mesh(new THREE.PlaneGeometry(width,height),
-    new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false,toneMapped:false}));
-  plane.position.set(x,y,z); parent.add(plane); return plane;
-}
-function part(parent, geometry, mat, x,y,z) {
-  const m = new THREE.Mesh(geometry,mat); m.position.set(x,y,z);parent.add(m);return m;
-}
-const boardPrint=canvasTex(1320,780,(g,w,h)=>{
-  g.strokeStyle='#38638966';g.lineWidth=3;
-  g.strokeRect(22,22,w-44,h-44);
-  for(let i=0;i<2;i++){
-    g.save();if(i){g.translate(w,h);g.rotate(Math.PI)}
-    g.fillStyle='#1a456699';
-    for(let k=-18;k<=18;k++)g.fillRect(w/2+k*30,22,3,k%5?11:24);
-    for(let k=-10;k<=10;k++)g.fillRect(22,h/2+k*30,k%5?11:24,3);
-    for(const x of [48,w-48]){
-      g.fillStyle='#7d98ae';g.beginPath();g.arc(x,46,11,0,7);g.fill();
-      g.fillStyle='#19334c';g.fillRect(x-8,45,16,3);g.fillRect(x-1,38,3,16);
-    }
-    g.restore();
-  }
-  g.fillStyle='#244e7288';g.font='italic 900 32px Arial';g.fillText('ORBIT',83,697);
-});
-const stripe = canvasTex(1024,48,(g,w,h)=>{
-  g.fillStyle='#14243b';g.fillRect(0,0,w,h);g.fillStyle='#4be4ed';g.fillRect(0,0,w,4);
-  g.fillStyle='#edefef';g.font='bold 25px Arial';g.textAlign='center';g.fillText('L I F T    P L A T E      /      0 1',512,34);
-  for(let i=0;i<7;i++)for(const edge of [30,805]){g.fillStyle='#fbc151';g.beginPath();let x=edge+i*27;g.moveTo(x,38);g.lineTo(x+13,12);g.lineTo(x+27,12);g.lineTo(x+14,38);g.fill()}
-});
-// LED の看板：ドットで「フック台」
-function makeSign() {
-  return canvasTex(1024, 192, (g, w, h) => {
-    g.fillStyle = '#0d0a10'; g.fillRect(0, 0, w, h);
-    const src = document.createElement('canvas'); src.width = 128; src.height = 24;
-    const s = src.getContext('2d'); s.fillStyle = '#fff'; s.font = '20px "DotGothic16", monospace'; s.textBaseline = 'middle'; s.textAlign = 'center';
-    s.fillText('フック台', 64, 13);
-    const d = s.getImageData(0, 0, 128, 24).data;
-    for (let y = 0; y < 24; y++) for (let x = 0; x < 128; x++) {
-      const on = d[(y * 128 + x) * 4 + 3] > 90;
-      g.fillStyle = on ? '#ffe06a' : '#2a1f14';
-      g.beginPath(); g.arc(x * 8 + 4, y * 8 + 4, on ? 3.4 : 2.2, 0, 7); g.fill();
-    }
-  });
-}
-
-const B = WORLD.board, I = WORLD.interior;
-const cab = new THREE.Group(); scene.add(cab);
-const box = (w, h, d, mat, x, y, z, cast = true, recv = true) => {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = recv; cab.add(m); return m;
-};
-// 左の払い出し経路は空洞。落ちた箱そのものがフラップの奥に見える。
-const C = WORLD.chute;
-box(0.84, 0.40, 0.72, MAT.shell, 0, -0.66, 0);
-box(0.49, 0.46, 0.72, MAT.shell, 0.175,-0.23,0);
-box(0.06,0.46,0.72,MAT.shell,-0.39,-0.23,0);
-box(0.30,0.52,0.02,graphite,-0.215,-0.20,-0.15);
-const outletLabel=canvasTex(720,88,(g,w,h)=>{
-  g.fillStyle='#142339';g.fillRect(0,0,w,h);
-  g.fillStyle='#66fff3';g.font='bold 38px Arial';g.textAlign='center';g.fillText('▼    P R I Z E    O U T    ▼',360,56);
-});
-labelMesh(cab,outletLabel,0.295,0.036,-0.215,-0.177,0.362);
-box(0.30,0.205,0.02,MAT.shell,-0.215,-0.1025,0.35);
-box(0.30,0.009,0.49,graphite,-0.215,C.floor-0.005,0.095);
-box(0.845,0.06,0.022,graphite,0,-0.06,0.365);
-box(0.86,0.06,0.03,MAT.shell,0,0.03,0.355);
-box(0.86,0.06,0.03,MAT.shell,0,0.03,-0.355);
-for (const side of [-1,1]) box(0.07,0.06,0.74,MAT.shell,side*0.39,0.03,0);
-const flap=part(cab,new THREE.PlaneGeometry(0.29,0.23),MAT.acrylic,-0.215,-0.328,0.362);
-const trayGlow = new THREE.PointLight(0xffdd99,0,0.5);trayGlow.position.set(-0.21,-0.29,0.35);cab.add(trayGlow);
-box(0.30,0.008,0.016,ledMaterial,-0.215,-0.204,0.36,false,false);
-// 操作盤（ボタンは画面下の操作盤と同じ色）
-const panel = box(0.84, 0.05, 0.16, MAT.shell, 0, -0.12, 0.42);
-panel.rotation.x = 0.35;
-const btnMesh = (color, x) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.032, 0.02, 32), new THREE.MeshPhysicalMaterial({ color, roughness: 0.25, clearcoat: 1, emissive: color, emissiveIntensity: 0.0 })); m.position.set(x, -0.085, 0.43); m.rotation.x = 0.35; cab.add(m); return m; };
-const btn3D = [null, btnMesh(0xffe06a, 0.06), btnMesh(0x95e2cc, 0.16), btnMesh(0xffb1c8, 0.26)];
-// 床（落とし口の左を空ける）
-const deckW = I.x1 - WORLD.chute.x1;
-const deck = box(deckW, 0.02, I.z1 - I.z0, MAT.deck, (I.x1 + WORLD.chute.x1) / 2, WORLD.deckY - 0.01, 0, false, true);
-box(0.008,0.022,I.z1-I.z0,graphite,C.x1+0.004,WORLD.deckY-0.012,0);
-box(C.x1-C.x0,0.02,C.z0-I.z0,MAT.deck,(C.x0+C.x1)/2,WORLD.deckY-0.01,(C.z0+I.z0)/2);
-for(const edge of [C.x0,C.x1]) box(0.006,0.006,C.z1-C.z0,ledMaterial,edge,WORLD.deckY,(C.z1+C.z0)/2,false,false);
-const guard = new THREE.Mesh(new THREE.PlaneGeometry(WORLD.chute.x1 - I.x0, 0.16), MAT.acrylic);
-guard.position.set((WORLD.chute.x1 + I.x0) / 2, WORLD.deckY + 0.08, I.z1 - 0.01); cab.add(guard);
-// 奥の壁と天井
-const back = new THREE.Mesh(new THREE.PlaneGeometry(I.x1-I.x0+0.147,0.94),new THREE.MeshBasicMaterial({map:backTex,toneMapped:false}));
-back.position.set(0, WORLD.deckY + 0.47, I.z0 - 0.002); back.receiveShadow = true; cab.add(back);
-const ceil = box(0.86, 0.025, 0.74, MAT.shell, 0, 1.0, 0, false, false);
-// 柱とガラス
-const glowWhite=glow(0xeafcff);
-for (const side of [-1,1]) {
-  for (const z of [-0.294,0.357]) {
-    const x = side*(z>0 ? 0.413 : 0.427);
-    box(0.038,0.96,0.045,graphite,x,0.52,z);
-    box(0.022,0.96,0.015,MAT.alu,x,0.52,z+0.023);
-    box(0.009,0.96,0.012,ledMaterial,x-side*0.012,0.52,z+0.032,false,false);
-    for(let i=0;i<5;i++) box(0.012,0.036,0.012,glowWhite,x+side*0.006,0.12+i*0.19,z+0.034,false,false);
-  }
-  box(0.01,0.93,0.034,ledMaterial,side*0.426,0.523,-0.26,false,false);
-  if(side===1) for (const y of [0.071,0.953]) box(0.826,0.011,0.008,ledMaterial,0,y,-0.268,false,false);
-}
-const glassF = new THREE.Mesh(new THREE.PlaneGeometry(0.81, 0.94), MAT.glass); glassF.position.set(0, 0.53, 0.36); glassF.renderOrder = 10; cab.add(glassF);
-for (const sx of [-1, 1]) { const g = new THREE.Mesh(new THREE.PlaneGeometry(0.69, 0.94), MAT.glass); g.position.set(sx * 0.42, 0.53, 0); g.rotation.y = Math.PI / 2; g.renderOrder = 10; cab.add(g); }
-// 看板
-const sign = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.17, 0.72), [MAT.shell, MAT.shell, MAT.shell, MAT.shell, new THREE.MeshBasicMaterial({ color: 0xffffff }), MAT.shell]);
-sign.position.set(0, 1.1, 0); cab.add(sign);
-const signFace = new THREE.Mesh(new THREE.PlaneGeometry(0.78, 0.13), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-signFace.position.set(0, 1.1, 0.362); cab.add(signFace);
-document.fonts?.load('20px "DotGothic16"').finally(() => { signFace.material.map = makeSign(); signFace.material.needsUpdate = true; });
-const strip = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.012, 0.02), new THREE.MeshBasicMaterial({ color: 0xfff6e6 }));
-strip.position.set(0, 0.975, 0.33); cab.add(strip);
-
-// 隣の筐体の発光パネルとベゼル
-const neighbors=[];
-for (const side of [-1,1]) {
-  const start=cab.children.length;
-  const x = side * 0.945, accent = side < 0 ? warmLight : ledMaterial;
-  box(0.865,1.55,0.55,graphite,x,0.298,-0.49,false,false);
-  box(0.78,0.87,0.012,glow(side<0?0x481b45:0x112657),x,0.51,-0.20,false,false);
-  for (let i=0;i<3;i++) {
-    const y=0.14+i*0.277;
-    box(0.79,0.013,0.23,MAT.alu,x,y,-0.082,false,false);
-    box(0.78,0.005,0.01,accent,x,y,0.037,false,false);
-    for(let k=0;k<4;k++) box(0.153,0.18,0.117,graphite,x-0.28+k*0.187,y+0.1,-0.066,false,false);
-  }
-  for (const off of [-0.415,0.415]) {
-    box(0.052,1.12,0.18,MAT.alu,x+off,0.49,0.068,false,false);
-    box(0.013,1.08,0.02,accent,x+off,0.49,0.165,false,false);
-  }
-  box(0.85,0.015,0.04,accent,x,0.964,0.123,false,false);
-  neighbors.push({side,meshes:cab.children.slice(start)});
-}
-// 光
-scene.add(new THREE.HemisphereLight(0x9d93b8, 0x1a1420, 0.35));
-const spot = new THREE.SpotLight(0xf4faff, 1.35, 2.2, 1.05, 0.56, 1.2);
-spot.position.set(0.02, 0.97, 0.12); spot.target.position.set(0.02, 0.2, -0.05);
-spot.castShadow = true; spot.shadow.mapSize.setScalar(isPhone ? 768 : 1536); spot.shadow.bias = -0.00025; spot.shadow.normalBias = 0.0009; spot.shadow.camera.near = 0.05; spot.shadow.camera.far = 1.5;
-scene.add(spot, spot.target);
-const fill = new THREE.PointLight(0xfff5e9,0.28,1.6,1.4); fill.position.set(-0.22,0.69,0.31);scene.add(fill);
-for (const [x,col] of [[-0.51,0xff639b],[0.51,0x54edff]]) {const p=new THREE.PointLight(col,0.225,1.65,1.45);p.position.set(x,0.61,0.04);scene.add(p);}
-
-// 網台（白い網の台）。上の網は景品が落ちるときに傾く
-const S = WORLD.stand;
-const standG = new THREE.Group(); scene.add(standG);
-for (const [x, z] of [[1,-1],[1,1]]) {
-  const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, S.top - WORLD.deckY, 10), MAT.net);
-  leg.position.set(S.cx + x * (S.hx - 0.01), (S.top + WORLD.deckY) / 2, S.cz + z * (S.hz - 0.01)); leg.castShadow = true; standG.add(leg);
-}
-const netTop = new THREE.Group(); netTop.position.set(S.cx+S.hx,S.top,S.cz); standG.add(netTop);
-const latchX = S.cx-S.hx, latchZ = S.cz+S.hz+0.006;
-const latch = part(standG,new THREE.BoxGeometry(0.023,0.022,0.016),MAT.baseY,latchX,S.top,latchZ);
-part(standG,new THREE.BoxGeometry(0.012,0.22,0.011),MAT.rail,latchX-0.008,S.top+0.106,latchZ+0.012);
-part(standG,new THREE.CylinderGeometry(0.008,0.008,2*S.hz+0.036,16),MAT.chrome,S.cx+S.hx,S.top,S.cz).rotation.x=Math.PI/2;
-{
-  const rod = (len, r) => new THREE.CylinderGeometry(r, r, len, 6);
-  const gx = rod(2 * S.hz, 0.0018), gz = rod(2 * S.hx, 0.0018);
-  const nx = Math.round(2 * S.hx / 0.02) + 1, nz = Math.round(2 * S.hz / 0.02) + 1;
-  const im = new THREE.InstancedMesh(gx, MAT.net, nx); const im2 = new THREE.InstancedMesh(gz, MAT.net, nz);
-  const o = new THREE.Object3D();
-  for (let i = 0; i < nx; i++) { o.position.set(-2 * S.hx + i * 0.02, 0, 0); o.rotation.set(Math.PI / 2, 0, 0); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }
-  for (let i = 0; i < nz; i++) { o.position.set(-S.hx, -0.002, -S.hz + i * 0.02); o.rotation.set(0, 0, Math.PI / 2); o.updateMatrix(); im2.setMatrixAt(i, o.matrix); }
-  im.castShadow = im2.castShadow = true; netTop.add(im, im2);
-  // 外枠
-  const edges = [[2 * S.hx + 0.012, 0.008, 0.008, -S.hx, -0.004, -S.hz], [2 * S.hx + 0.012, 0.008, 0.008, -S.hx, -0.004, S.hz], [0.008, 0.008, 2 * S.hz, -2 * S.hx, -0.004, 0], [0.008, 0.008, 2 * S.hz, 0, -0.004, 0]];
-  for (const [w, h, d, x, y, z] of edges) { const e = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), MAT.net); e.position.set(x, y, z); e.castShadow = true; netTop.add(e); }
-}
-
-// 外箱の印刷と側面の品番ラベル。箱の寸法は衝突形状と共用。
-const P0 = WORLD.prize;
-function wrap(color, tint, number) {
-  const front = canvasTex(768,540,(g,w,h)=>{
-    g.fillStyle=color;g.fillRect(0,0,w,h);
-    g.fillStyle='#111d40';
-    g.beginPath();g.moveTo(0,0);g.lineTo(620,0);g.lineTo(312,540);g.lineTo(0,540);g.fill();
-    for (let i=0;i<70;i++){
-      g.fillStyle='#ffffff77';g.fillRect(i*271%w,i*337%h,3+i%5,3+i%5);
-    }
-    g.fillStyle='#f7f2d6';g.font='italic 900 86px Arial';g.fillText('ORBIT',43,226);
-    g.font='bold 26px Arial';g.fillText('S T A R   S E R I E S',49,276);
-    g.fillStyle=tint;g.fillRect(46,96,107,17);g.fillRect(165,96,22,17);
-    orbit(g,545,287,137,tint,color);
-    g.fillStyle='#ffffff';g.font='bold 40px Arial';g.fillText('VOL. 0'+number,47,482);
-    g.fillStyle='#121933';g.font='bold 24px Arial';g.fillText('LIMITED',595,490);
-    g.strokeStyle='#fff6df77';g.lineWidth=6;g.strokeRect(5,5,758,530);
-  });
-  const side=canvasTex(512,512,(g,w,h)=>{
-    g.fillStyle=color;g.fillRect(0,0,w,h);g.fillStyle='#fff3db';g.fillRect(23,21,470,466);
-    g.fillStyle='#17254d';g.font='900 94px Arial';g.fillText('ORBIT',60,148);
-    for(let i=0;i<48;i++)g.fillRect(68+i*8,317,(i*7%6)+1,104);
-    for(let i=0;i<6;i++)g.fillRect(68,198+i*12,i===5?260:370,5);
-  });
-  const material = map=>new THREE.MeshPhysicalMaterial({map,roughness:0.44,clearcoat:0.23});
-  const face=material(front), end=material(side);
-  return [end,end,face,end,face,face];
-}
-const wraps = {light:wrap('#f74580','#ffcdaf',1),standard:wrap('#ef4027','#ffca37',2),heavy:wrap('#5733c2','#32f7ec',3)};
-const prize = new THREE.Mesh(new THREE.BoxGeometry(P0.w,P0.h,P0.d),wraps.standard);
-prize.castShadow=true;prize.receiveShadow=true;scene.add(prize);
-
-// 鎖の輪（共通の形）
-function linkGeometry(pitch, wireR) {
-  const R=0.0034, dy=Math.max(0,pitch/2+wireR-R);
-  const path=new THREE.CurvePath();
-  const points=[];
-  for(let k=0;k<2;k++)for(let i=0;i<=10;i++){
-    const a=(k+i/10)*Math.PI;
-    points.push(new THREE.Vector3(Math.cos(a)*R,Math.sin(a)*R+(k?-dy:dy),0));
-  }
-  for(let i=0;i<points.length;i++)path.add(new THREE.LineCurve3(points[i],points[(i+1)%points.length]));
-  return new THREE.TubeGeometry(path,36,wireR,7,true);
-}
-
-// 本体（ミントの帽子）・ガントリー
-const gantry = new THREE.Group(); scene.add(gantry);
-for (const z of [I.z0 + 0.02, I.z1 - 0.02]) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.012, 0.016), MAT.alu); r.position.set(0, 0.985, z); gantry.add(r); }
-const beam = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.02, I.z1 - I.z0 - 0.02), MAT.alu); beam.position.y = 0.972; beam.castShadow = true; gantry.add(beam);
-const carriage = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.03, 0.05), MAT.alu); carriage.position.y = 0.955; carriage.castShadow = true; gantry.add(carriage);
-const headG = new THREE.Group(); scene.add(headG);
-{
-  const prof = [];
-  for (let i = 0; i <= 16; i++) { const t = i / 16; prof.push(new THREE.Vector2(0.044 * Math.sin(t * Math.PI / 2) + 0.004, 0.05 * (1 - t) ** 1.6)); }
-  prof.reverse();
-  const cap = new THREE.Mesh(new THREE.LatheGeometry(prof, 40), MAT.mint);
-  cap.position.y = 0.004; cap.castShadow = true; headG.add(cap);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.046, 0.004, 10, 40), MAT.shell); rim.rotation.x = Math.PI / 2; rim.position.y = 0.005; headG.add(rim);
-  const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.046, 0.004, 40), MAT.collar); plate.position.y = 0.003; headG.add(plate);
-  const eye = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.01, 16), MAT.chrome); eye.position.y = -0.003; headG.add(eye);
-  for(const [y,r,t,mat] of [[0.013,0.046,0.0022,ledMaterial],[0.020,0.039,0.002,graphite],[0.036,0.022,0.0018,MAT.chrome]]) {
-    part(headG,new THREE.TorusGeometry(r,t,8,48),mat,0,y,0).rotation.x=Math.PI/2;
-  }
-  part(headG,new THREE.CylinderGeometry(0.015,0.019,0.018,24),graphite,0,0.043,0);
-  for(let i=0;i<8;i++) {
-    const a=i*Math.PI/4;
-    part(headG,new THREE.CylinderGeometry(0.0025,0.0025,0.003,8),MAT.chrome,0.036*Math.cos(a),0,0.036*Math.sin(a));
-  }
-}
-const swivel = part(scene,new THREE.CylinderGeometry(0.004,0.0025,1,12),MAT.chrome,0,0,0);
-const cables = [-1, 1].map(() => { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.0012, 0.0012, 1, 6), MAT.cable); scene.add(c); return c; });
-
-// 動く部品（台を替えると作り直す）
-let dyn = null;
-const linkM = new THREE.Object3D();
-const yAxis = new THREE.Vector3(0, 1, 0);
-function buildDynamic() {
-  if (dyn) {
-    scene.remove(dyn.root);
-    dyn.root.traverse(o=>{ if(o.isInstancedMesh)o.dispose();o.geometry?.dispose(); });
-    dyn.trail.material.dispose();
-  }
-  prize.material = wraps[machine.setup.package] || wraps.standard;
-  trayGlow.intensity=0;
-  for (const v of Object.values(per)) { v.t=0; v.last=null; v.vals.length=0; }
-  const P = machine.P;
-  const root = new THREE.Group(); scene.add(root);
-  // 板
-  const lift = new THREE.Group(); root.add(lift);
-  const bb = P.boardBox;
-  const bm = new THREE.Matrix4().set(bb.R[0], bb.R[1], bb.R[2], bb.c[0], bb.R[3], bb.R[4], bb.R[5], bb.c[1], bb.R[6], bb.R[7], bb.R[8], bb.c[2], 0, 0, 0, 1);
-  const boardMesh = new THREE.Mesh(new THREE.BoxGeometry(2 * bb.h[0], 2 * bb.h[1], 2 * bb.h[2]), [MAT.boardEdge, MAT.boardEdge, MAT.board, MAT.boardEdge, MAT.boardEdge, MAT.boardEdge]);
-  boardMesh.matrixAutoUpdate = false; boardMesh.matrix.copy(bm); boardMesh.castShadow = true; boardMesh.receiveShadow = true; lift.add(boardMesh);
-  const decal=labelMesh(lift,stripe,B.hx*2-0.002,B.thick,0,0,0);
-  decal.matrixAutoUpdate=false;decal.matrix.copy(bm).multiply(new THREE.Matrix4().makeTranslation(0,0,B.hz+0.0002));
-  const scale=labelMesh(lift,boardPrint,B.hx*2,B.hz*2,0,0,0);
-  scale.matrixAutoUpdate=false;scale.matrix.copy(bm).multiply(new THREE.Matrix4().makeTranslation(0,B.thick/2+0.00012,0)).multiply(new THREE.Matrix4().makeRotationX(-Math.PI/2));
-  const barGroup=new THREE.Group();
-  barGroup.position.fromArray(bb.c);
-  barGroup.quaternion.setFromRotationMatrix(bm);
-  root.add(barGroup);
-  // レールと支柱
-  for (const z of [B.cz - B.hz + 0.025, B.cz + B.hz - 0.025]) {
-    const r = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 2 * B.hx + 0.04, 12), MAT.rail);
-    r.rotation.z=Math.PI/2; r.position.set(0,-B.thick/2-0.004,z-B.cz);r.castShadow=true;barGroup.add(r);
-    for (const x of [B.cx - B.hx - 0.01, B.cx + B.hx + 0.01]) {
-      const support=new THREE.Vector3(x-B.cx,-B.thick/2-0.004,z-B.cz).applyMatrix4(bm);
-      const bottom=x<0?support.y-0.035:WORLD.deckY;
-      if(x<0) {
-        const end=-0.386;
-        part(root,new THREE.BoxGeometry(support.x-end,0.015,0.017),MAT.alu,(end+support.x)/2,bottom,support.z);
-        part(root,new THREE.BoxGeometry(0.012,0.052,0.042),graphite,end,bottom,support.z);
-      }
-      const post=part(root,new THREE.CylinderGeometry(0.005,0.005,support.y-bottom,14),MAT.rail,support.x,(support.y+bottom)/2,support.z);
-      post.castShadow=true;
-      part(root,new THREE.CylinderGeometry(0.01,0.01,0.015,16),graphite,support.x,support.y,support.z);
-    }
-  }
-  // フック
-  const wires=[];
-  for (const hk of P.hooks) {
-    const pts = [new THREE.Vector3(...hk.wire[0][0])];
-    for (const [, b] of hk.wire) pts.push(new THREE.Vector3(...b));
-    const wireG=new THREE.Group(), gate=new THREE.Group();
-    const pivot=new THREE.Vector3(...hk.pivot);
-    const axis=new THREE.Vector3(hk.R[2],hk.R[5],hk.R[8]);
-    lift.add(wireG); wireG.add(gate); gate.position.copy(pivot);
-    wires.push({wireG,gate,axis});
-    function tube(parent,path) {
-      const curve=new THREE.CatmullRomCurve3(path,false,'centripetal');
-      const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,64,hk.rw,12,false),MAT.wire);
-      mesh.castShadow=true;parent.add(mesh);
-    }
-    tube(wireG,pts.slice(0,hk.hinge+1));
-    tube(gate,pts.slice(hk.hinge).map(p=>p.clone().sub(pivot)));
-    const pin=part(wireG,new THREE.CylinderGeometry(hk.rw*1.2,hk.rw*1.2,0.005,12),MAT.collar,...hk.pivot);
-    pin.quaternion.setFromUnitVectors(yAxis,axis);
-    const tip=part(gate,new THREE.SphereGeometry(hk.rw,16,12),MAT.wire,0,0,0);
-    tip.position.copy(pts.at(-1)).sub(pivot);
-    const R = hk.R;
-    const hm = new THREE.Matrix4().set(R[0], R[1], R[2], hk.origin[0], R[3], R[4], R[5], hk.origin[1], R[6], R[7], R[8], hk.origin[2], 0, 0, 0, 1);
-    // 黄色い台形の土台
-    const shape = new THREE.Shape(); shape.moveTo(-0.018, 0); shape.lineTo(0.018, 0); shape.lineTo(0.011, 0.015); shape.lineTo(-0.011, 0.015); shape.closePath();
-    const bg = new THREE.ExtrudeGeometry(shape, { depth: 0.024, bevelEnabled: true, bevelSize: 0.0012, bevelThickness: 0.0012, bevelSegments: 2 });
-    bg.translate(0, 0, -0.012);
-    const base = new THREE.Mesh(bg, MAT.baseY); base.matrixAutoUpdate = false; base.matrix.copy(hm); base.castShadow = true; base.receiveShadow = true; lift.add(base);
-    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.0055, 0.0062, 0.007, 20), MAT.collar);
-    const cm = hm.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0.0185, 0)); col.matrixAutoUpdate = false; col.matrix.copy(cm); col.castShadow = true; lift.add(col);
-    const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.002, 12), MAT.collar);
-    const sm = hm.clone().multiply(new THREE.Matrix4().makeTranslation(0.013, 0.0005, 0)); screw.matrixAutoUpdate = false; screw.matrix.copy(sm); lift.add(screw);
-  }
-  // リング
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(P.Rc, P.rt, 18, 64), MAT.chrome);
-  ring.castShadow = true; root.add(ring);
-  // 鎖
-  const chain = new THREE.InstancedMesh(linkGeometry(P.linkLen, 0.0009), MAT.chain, machine.np - 1 + 1);
-  chain.castShadow = true; chain.frustumCulled = false; root.add(chain);
-  // 板から網のロックピンまで
-  const bchainN = 18;
-  const bchain = new THREE.InstancedMesh(linkGeometry(0.0125, 0.0008), MAT.chain, bchainN);
-  bchain.castShadow = true; bchain.frustumCulled = false; root.add(bchain);
-  // 軌跡
-  const trailN = 240;
-  const trailGeo = new THREE.BufferGeometry(); trailGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(trailN * 3), 3));
-  const trail = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: 0xffe06a, transparent: true, opacity: 0.85 }));
-  trail.frustumCulled = false; trail.visible = ui.trail; root.add(trail);
-  dyn = {root,lift,wires,ring,chain,bchain,bchainN,trail,trailN,trailPts:[]};
-  syncDynamic(0);
-}
-
-const tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), rollQ = new THREE.Quaternion();
-function placeLink(im, i, a, b, odd) {
-  tmpV.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-  const l = tmpV.length() || 1e-6; tmpV.multiplyScalar(1 / l);
-  linkM.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
-  tmpQ.setFromUnitVectors(yAxis, tmpV);
-  if (odd) { rollQ.setFromAxisAngle(yAxis, Math.PI / 2); tmpQ.multiply(rollQ); }
-  linkM.quaternion.copy(tmpQ);linkM.scale.set(1,l / (im===dyn.chain ? machine.P.linkLen : 0.0125),1);
-  linkM.updateMatrix(); im.setMatrixAt(i, linkM.matrix);
-}
-
-
-function syncDynamic(dt) {
-  const P = machine.P, x = machine.x;
-  const head = [machine.head[0] + machine.drift[0], machine.head[1], machine.head[2] + machine.drift[1]];
-  headG.position.set(head[0], head[1], head[2]);
-  beam.position.x=machine.head[0]; carriage.position.set(machine.head[0],0.955,machine.head[2]);
-  swivel.visible=P.rootLen>0;
-  if(swivel.visible){
-    tmpV.fromArray(x[0]).sub(headG.position);swivel.scale.y=tmpV.length();
-    swivel.position.copy(headG.position).addScaledVector(tmpV,0.5);
-    swivel.quaternion.setFromUnitVectors(yAxis,tmpV.normalize());
-  }
-  for (let k = 0; k < 2; k++) {
-    const c = cables[k], top = 0.94, bot = head[1] + 0.05;
-    const len = Math.max(0.002, top - bot);
-    c.scale.set(1, len, 1); c.position.set(head[0] + (k ? 0.012 : -0.012), (top + bot) / 2, head[2]);
-  }
-  // 板
-  const b = machine.board.b;
-  dyn.lift.position.set(P.U[0] * b, P.U[1] * b, P.U[2] * b);
-  // 鎖：根元から最後の輪まで
-  const np = machine.np;
-  for (let i = 0; i < np - 1; i++) placeLink(dyn.chain, i, x[i], x[i + 1], i % 2);
-  // 最後の輪はリングの線をくわえる向き
-  {
-    const e = x[np - 1], c = machine.ring.c;
-    const dir = [e[0] - c[0], e[1] - c[1], e[2] - c[2]]; const l = Math.hypot(...dir) || 1;
-    const a = [e[0] + dir[0] / l * 0.004, e[1] + dir[1] / l * 0.004, e[2] + dir[2] / l * 0.004];
-    const bb2 = [e[0] - dir[0] / l * 0.004, e[1] - dir[1] / l * 0.004, e[2] - dir[2] / l * 0.004];
-    placeLink(dyn.chain, np - 1, a, bb2, (np - 1) % 2);
-  }
-  dyn.chain.instanceMatrix.needsUpdate = true;
-  // リング
-  const r = machine.ring;
-  dyn.ring.position.set(r.c[0], r.c[1], r.c[2]); dyn.ring.quaternion.set(r.q[0], r.q[1], r.q[2], r.q[3]);
-  P.hooks.forEach((hk,i)=>{
-    const {wireG,gate,axis}=dyn.wires[i];
-    wireG.position.fromArray(hk.flex);gate.quaternion.setFromAxisAngle(axis,hk.angle);
-  });
-  const d=machine.delivery;
-  prize.position.set(d.x,d.y,d.z); prize.rotation.z=d.angle;
-  netTop.rotation.z=d.gate;
-  latch.position.y=S.top+0.015*d.pull;
-  const height=B.top-B.thick+b+P.boardR[3]*latchX+P.boardR[5]*(latchZ-B.cz);
-  const span=height-latch.position.y, n=dyn.bchainN;
-  const sag=Math.sqrt(Math.max(0,0.236**2-span**2))*0.46;
-  let prev=[latchX,height,latchZ];
-  for(let i=1;i<=n;i++){
-    const f=i/n, next=[latchX+sag*Math.sin(f*Math.PI),height-span*f,latchZ];
-    placeLink(dyn.bchain,i-1,prev,next,i%2);prev=next;
-  }
-  dyn.bchain.instanceMatrix.needsUpdate=true;
-  const pulse=d.detected?0.5+0.5*Math.sin(machine.time*10):0;
-  ledMaterial.color.setHex(d.detected?0xffac47:0x61f8ff).lerp(warmLight.color,pulse);
-  trayGlow.intensity=d.detected?0.105+0.026*pulse:0;
-  // 軌跡：リングの中心の最近の道すじ（古い点から順に並べる）
-  if (ui.trail && dt > 0) {
-    const pts = dyn.trailPts; pts.push(r.c[0], r.c[1], r.c[2]);
-    if (pts.length > dyn.trailN * 3) pts.splice(0, pts.length - dyn.trailN * 3);
-    const attr = dyn.trail.geometry.attributes.position;
-    attr.array.set(pts); attr.needsUpdate = true;
-    dyn.trail.geometry.setDrawRange(0, pts.length / 3);
-  }
-}
-
-
-// ------------------------------------------------------------------ 見る位置
-// near と hw は「目標から手前へ near の位置で、左右 hw が画面に入る」という指定。たて長の画面ではその分だけ引く
-const VIEWS = {
-  front: () => ({ pos: [0.0,0.66,1.255], tgt: [0,0.537,-0.03], near:0.19,hw:0.357 }),
-  side: () => ({ pos: [1.16,0.62,-0.02], tgt:[0.02,0.54,-0.02], near:0.28,hw:0.31 }),
-  hook: () => {
-    const hooks=machine.P.hooks;
-    const h=hooks.reduce((a,b)=>Math.abs(a.origin[2]-machine.head[2])<Math.abs(b.origin[2]-machine.head[2])?a:b).origin;
-    return {pos:[h[0]+0.165,h[1]+0.136,h[2]+0.261],tgt:[h[0]-0.006,h[1]+0.055,h[2]],near:0.04,hw:0.087};
-  },
-  top: () => ({ pos:[0.02,1.50,0.03],tgt:[0.02,0.46,-0.01],near:0.47,hw:0.38 }),
-  prize: () => ({pos:[-0.08,0.335,0.69],tgt:[-0.06,0.224,0],near:0.13,hw:0.316}),
-  tray: () => ({pos:[-0.26,-0.272,0.98],tgt:[-0.21,-0.338,0.325],near:0.08,hw:0.22}),
-
-};
-let camTween = null, currentView = 'front', userMoved = false, started = false;
-function fitView(v) {
-  const p = new THREE.Vector3(...v.pos), t = new THREE.Vector3(...v.tgt);
-  const d0 = p.distanceTo(t);
-  const need = v.near + v.hw / (Math.tan(camera.fov * Math.PI / 360) * camera.aspect);
-  if (need > d0) p.sub(t).multiplyScalar(Math.min(need, controls.maxDistance) / d0).add(t);
-  return { p, t };
-}
-function setView(name, instant) {
-  const { p, t } = fitView(VIEWS[name]());
-  currentView=name; userMoved=false;
-  document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === name)));
-  if (instant) { camTween = null; camera.position.copy(p); controls.target.copy(t); controls.update(); return; }
-  camTween = { t: 0, p0: camera.position.clone(), t0: controls.target.clone(), p1: p, t1: t };
-}
-document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
-// 右下の拡大鏡も同じシーンを使う。影は本画面のものを再利用。
-const scope=$('scope'), macro=new THREE.PerspectiveCamera(29,1,0.008,6);
-scope.addEventListener('click',()=>setView('hook'));
-function drawScope(){
-  const visible=['front','side','top'].includes(currentView) && !userMoved;
-  scope.hidden=!visible;
-  if(!visible||!scope.offsetWidth)return;
-  const w=scope.offsetWidth-4,h=scope.offsetHeight-4;
-  const hooks=machine.P.hooks;
-  const hk=hooks.reduce((a,b)=>Math.abs(a.origin[2]-machine.ring.c[2])<Math.abs(b.origin[2]-machine.ring.c[2])?a:b);
-  const [x,y,z]=hk.origin;
-  macro.position.set(x+0.111,y+0.132+machine.board.b,z+0.171);
-  macro.aspect=w/h;macro.updateProjectionMatrix();macro.lookAt(x,y+0.033+machine.board.b,z);
-  const left=scope.offsetLeft+2,bottom=canvas.clientHeight-scope.offsetTop-h-2;
-  renderer.setViewport(left,bottom,w,h);renderer.setScissor(left,bottom,w,h);renderer.setScissorTest(true);
-  renderer.shadowMap.autoUpdate=false;
-  renderer.render(scene,macro);
-  renderer.shadowMap.autoUpdate=true;
-  renderer.setScissorTest(false);renderer.setViewport(0,0,canvas.clientWidth,canvas.clientHeight);
-}
-// 指やマウスで回しはじめたら、自動の動きはやめる
-controls.addEventListener('start', () => { userMoved = true; camTween = null; });
-
-function resize() {
-  const st = $('stage'); const w = st.clientWidth, h = st.clientHeight;
-  if (!w || !h) return;
-  renderer.setSize(w, h, false); camera.aspect = w / Math.max(1, h);
-  // 縦長の画面では少し引く
-  camera.fov=camera.aspect<0.8?60:camera.aspect<1.2?52:46;
-  camera.updateProjectionMatrix();
-  // 画面の向きや大きさが変わったら、自分で回していないかぎり見る位置を合わせ直す
-  if (started && !userMoved) setView(currentView, true);
-  // 大きさを変えると画面が一度消えるので、次のコマを待たずに描き直す
-  if (started) renderer.render(scene, camera);
-}
-new ResizeObserver(resize).observe($('stage'));
-
-// 音源はすべて合成。衝突音は接触前の法線速度、駆動音は各軸の実速度から作る。
-function cabinetSound(enabled) {
-  let ctx, master, pan, room, samples, carriage, winch, scrape, last = {}, on = enabled;
-  const limit = (v, n = 1) => Math.min(n, Math.max(0, v));
-  const connect = (source, dest, level) => {
-    const g = ctx.createGain(); g.gain.value = level;
-    source.connect(g); g.connect(dest); return g.gain;
-  };
-  function osc(f, wave = 'sine') {
-    const o = ctx.createOscillator(); o.type = wave; o.frequency.value = f; return o;
-  }
-  function hiss(hz, q, loop = false) {
-    const src = ctx.createBufferSource(), filter = ctx.createBiquadFilter();
-    src.buffer = samples; src.loop = loop;
-    filter.type = 'bandpass'; filter.frequency.value = hz; filter.Q.value = q;
-    src.connect(filter); return { src, filter };
-  }
-  function motor() {
-    const bus = ctx.createGain(), base = osc(80, 'triangle'), whine = osc(550);
-    const gear = hiss(900, 1.8, true);
-    connect(base, bus, 0.48); connect(whine, bus, 0.18); connect(gear.filter, bus, 0.9);
-    const flutter = osc(23); connect(flutter, whine.frequency, 7);
-    base.start(); whine.start(); gear.src.start(); flutter.start();
-    const gain = connect(bus, pan, 0);
-    return (level, pitch, load) => {
-      const t = ctx.currentTime;
-      gain.setTargetAtTime(level * 0.19, t, 0.033);
-      base.frequency.setTargetAtTime(pitch, t, 0.038);
-      whine.frequency.setTargetAtTime(pitch * (6.08 - load * 0.33), t, 0.032);
-      gear.filter.frequency.setTargetAtTime(250 + pitch * 9, t, 0.06);
-    };
-  }
-  function wake() {
-    if (ctx && on && !document.hidden && ctx.state !== 'running') ctx.resume().catch(() => {});
-  }
-  function init() {
-    if (ctx) return wake();
-    if (!on) return;
-    try {
-      ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
-      samples = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
-      const a = samples.getChannelData(0);
-      for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1;
-      const limiter = ctx.createDynamicsCompressor();
-      limiter.threshold.value = -13; limiter.ratio.value = 4; limiter.attack.value = 0.004;
-      master = ctx.createGain(); master.gain.value = 0.65;
-      master.connect(limiter); limiter.connect(ctx.destination);
-      // ガラスと筐体からの短い初期反射
-      room = ctx.createGain(); room.connect(master);
-      for (const dt of [0.014, 0.032, 0.057]) {
-        const delay = ctx.createDelay(0.1); delay.delayTime.value = dt;
-        room.connect(delay); connect(delay, master, 0.15 * (1 - dt * 11));
-      }
-      pan = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain(); pan.connect(room);
-      carriage = motor(); winch = motor();
-      const rub = hiss(1550, 0.8, true); rub.src.start(); scrape = connect(rub.filter, room, 0);
-      const fan = hiss(180, 0.75, true); fan.src.start(); connect(fan.filter, room, 0.069);
-      wake();
-    } catch { ctx?.close().catch(() => {}); ctx = null; }
-  }
-  function envelope(src, node, v, duration, offset, dst) {
-    const t = ctx.currentTime + offset, gain = connect(node, dst, 0);
-    gain.setValueAtTime(0, t);
-    gain.linearRampToValueAtTime(Math.max(0.0002, v), t + 0.002);
-    gain.exponentialRampToValueAtTime(0.0001, t + duration);
-    src.start(t); src.stop(t + duration + 0.005);
-  }
-  function tone(f, v, d, delay = 0, dst = room, end = f) {
-    if (!ctx || !on) return;
-    const o = osc(f);
-    o.frequency.exponentialRampToValueAtTime(end, ctx.currentTime + delay + d);
-    envelope(o, o, v, d, delay, dst);
-  }
-  function noise(f, v, d, delay = 0, dst = room) {
-    if (!ctx || !on) return;
-    const n = hiss(f, 1.05); envelope(n.src, n.filter, v, d, delay, dst);
-  }
-  function metal(f, v, d, delay = 0, dst = pan) {
-    for (const [ratio, vol] of [[1, 1], [2.41, 0.48], [4.15, 0.24]]) {
-      tone(f * ratio, v * vol, d / Math.sqrt(ratio), delay, dst);
-    }
-    noise(f * 2, v * 0.84, 0.033, delay, dst);
-  }
-  function knock(v, f = 190, delay = 0) {
-    tone(f, v * 0.72, 0.156, delay, room, f * 0.58);
-    noise(f * 3, v * 2, 0.137, delay);
-    noise(f * 9, v * 0.58, 0.048, delay);
-  }
-  function event(e, machine) {
-    if (!ctx || !on) return;
-    const mass = machine.delivery.spec.mass;
-    switch (e.type) {
-      case 'state':
-        if (['descend','ascend','bottom','return','toppause'].includes(e.state)) {
-          noise(1820, 0.16, 0.047); knock(0.095, 302, 0.013);
-        }
-        break;
-      case 'latch': metal(810, 0.136, 0.21); knock(0.18, 280, 0.024); break;
-      case 'gate-stop': metal(518, limit(e.speed / 4) * 0.14, 0.26); break;
-      case 'board-drop': knock(limit(e.speed) * 0.31, 164); metal(660, 0.072, 0.23); break;
-      case 'board-release': metal(1490, 0.075, 0.12); break;
-      case 'stall': tone(144, 0.089, 0.22, 0, pan, 47); break;
-      case 'impact':
-        knock(limit(e.speed * Math.sqrt(mass) * 0.44, 0.46), (e.surface === 'tray' ? 125 : 220) / (0.74 + mass));
-        if (e.surface === 'rack') metal(565, limit(e.speed) * 0.08, 0.23);
-        break;
-      case 'win':
-        [0, 7, 11, 14, 16, 19, 24].forEach((st, i) => {
-          const f = 329.63 * 2 ** (st / 12);
-          tone(f, 0.14, 0.44, i * 0.091); tone(f * 2, 0.038, 0.24, i * 0.091);
-        });
-        break;
-    }
-  }
-  function update(m) {
-    const p = m.peak;
-    if (ctx && on) {
-      const hv = Math.hypot(m.headV[0], m.headV[2]), v = m.headV[1], up = v > 0;
-      const load = limit(m.board.b / 0.009), rpm = limit(Math.abs(v) / 0.115);
-      pan.pan?.setTargetAtTime(m.head[0] * 1.6, ctx.currentTime, 0.035);
-      carriage(limit(hv / 0.14), 46 + hv * 564 + (m.state === 'movez' ? 9 : 0), 0);
-      winch(rpm * (0.86 + 0.45 * load), 36 + rpm * (up ? 108 : 74), load);
-      scrape.setTargetAtTime(limit(m.delivery.slide) * 0.255, ctx.currentTime, 0.018);
-      // 連続接触の同じ音を毎コマ鳴らさない
-      for (const key of ['hook', 'board', 'chain']) {
-        if (p[key] < 0.038 || ctx.currentTime - (last[key] ?? -1) < 0.058) continue;
-        last[key] = ctx.currentTime;
-        const v = limit(Math.sqrt(p[key]) * 0.33, 0.23);
-        if (key === 'hook') metal(1450 * 0.048 / m.P.D, v, 0.34);
-        if (key === 'board') knock(v, 325);
-        if (key === 'chain') metal(2620, v * 0.36, 0.107);
-      }
-    }
-    p.hook = p.board = p.chain = 0;
-  }
-  return {
-    init, wake, event, update,
-    sleep() { if (ctx) ctx.suspend().catch(() => {}); },
-    get on() { return on; },
-    set on(value) {
-      on = value;
-      if (on) init();
-      if (ctx) master.gain.setTargetAtTime(on ? 0.65 : 0, ctx.currentTime, 0.009);
-    },
-    button(down) { noise(down ? 2160 : 3200, 0.26, 0.047); knock(0.12, down ? 275 : 363, 0.005); },
-    coin(yen) {
-      const f = yen === 500 ? 1250 : 1670;
-      metal(f, 0.175, 0.25, 0, room); metal(f * 0.87, 0.105, 0.175, 0.064, room);
-      knock(0.2, 215, 0.14); tone(880, 0.099, 0.196, 0.19); tone(1318.5, 0.095, 0.203, 0.27);
-    },
-  };
-}
-
-const sfx = cabinetSound(store.get('sound',true));
-$('tSound').setAttribute('aria-pressed',String(sfx.on));
-
-// ------------------------------------------------------------------ 操作
-const ui = { slow: false, trail: false, clock: true };
-function press(n) {
-  const btn = $('btn' + n); if (demo || btn.getAttribute('aria-disabled') === 'true' || btn.classList.contains('down')) return;
-  integrate(performance.now());
-  sfx.init(); sfx.button(true); btn.classList.add('down'); machine.press(n); updateDeck();
-}
-function release(n) {
-  if (demo) return;
-  const btn=$('btn'+n);
-  if(btn.classList.contains('down')){
-    integrate(performance.now());
-    sfx.button(false);
-  }
-  btn.classList.remove('down'); machine.release(n); updateDeck();
-}
-for (const n of [1, 2, 3]) {
-  const b = $('btn' + n);
-  b.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    try { b.setPointerCapture?.(e.pointerId); } catch (err) { /* 捕まえられなくても押せるようにする */ }
-    // 指で押したときだけ、対応している機種では小さくふるわせる
-    if (e.pointerType === 'touch' && b.getAttribute('aria-disabled') !== 'true') { try { navigator.vibrate?.(12); } catch (err) { /* ふるえない機種 */ } }
-    press(n);
-  });
-  b.addEventListener('pointerup', () => release(n));
-  b.addEventListener('pointercancel', () => release(n));
-  b.addEventListener('lostpointercapture', () => release(n));
-  b.addEventListener('contextmenu', (e) => e.preventDefault());
-  b.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); press(n); } });
-  b.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') release(n); });
-}
-const KEYMAP = { '1': 1, 'ArrowRight': 1, '2': 2, 'ArrowUp': 2, '3': 3, 'ArrowDown': 3 };
-window.addEventListener('keydown', (e) => {
-  if (e.target.closest('input, select, textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
-  const n = KEYMAP[e.key];
-  if (n) { e.preventDefault(); if (!e.repeat) press(n); return; }
-  if ((e.key === 'c' || e.key === 'C') && !e.repeat) coin(100);
-  if ((e.key === 's' || e.key === 'S') && !e.repeat) toggle('tSlow', 'slow');
-});
-window.addEventListener('keyup', (e) => { const n = KEYMAP[e.key]; if (n) release(n); });
-window.addEventListener('blur', () => { release(1); release(2); release(3); });
-// ほかのアプリやタブへ移ったら、ボタンを離して音を止める。もどったら音を起こす
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { release(1); release(2); release(3); sfx.sleep(); } else sfx.wake();
-});
-for (const ev of ['pointerup', 'touchend', 'click']) window.addEventListener(ev, () => sfx.wake(), { capture: true, passive: true });
-// iPhone で2本指のつまみがページ全体の拡大にならないようにする
-document.addEventListener('gesturestart', (e) => e.preventDefault());
-
-function coin(yen) {
-  if (demo) return;
-  integrate(performance.now());
-  sfx.init(); sfx.coin(yen);
-  machine.insert(yen);
-  renderMeters(); persist(); updateDeck();
-}
-$('coin100').addEventListener('click', () => coin(100));
-$('coin500').addEventListener('click', () => coin(500));
-function toggle(id, key) {
-  ui[key] = !ui[key]; $(id).setAttribute('aria-pressed', String(ui[key]));
-  if (key === 'trail' && dyn) { dyn.trail.visible = ui.trail; dyn.trailPts.length = 0; }
-  if (key === 'clock') $('clock').hidden = !ui.clock;
-}
-$('tSlow').addEventListener('click', () => toggle('tSlow', 'slow'));
-$('tTrail').addEventListener('click', () => toggle('tTrail', 'trail'));
-$('tClock').addEventListener('click', () => toggle('tClock', 'clock'));
-$('tSound').addEventListener('click', () => { sfx.on=!sfx.on; store.set('sound',sfx.on); $('tSound').setAttribute('aria-pressed',String(sfx.on)); });
-
-function toggleDemo() {
-  if (!demo && player.state !== 'idle') return;
-  demo = !demo;
-  clearTimeout(toastTimer); $('toast').className='toast';
-  if (demo) { sfx.init(); sfx.coin(100); machine=window.HookPhysics.createDemo(); }
-  else machine=player;
-  window.__hook.machine=machine;
-  $('demo').textContent = demo ? '■ 終了' : '▶ お手本';
-  $('coin100').disabled=$('coin500').disabled=demo;
-  $('btn3').hidden=!machine.setup.descentButton;
-  $('pane-note').inert=demo;
-  if(demo)document.querySelector('[data-tab="machine"]').click();
-  machine.drainEvents();
-  buildDynamic(); renderMachinePane();renderSeven();updateDeck();
-  setView('front',true); sheet(false); last=performance.now();
-}
-$('demo').addEventListener('click',toggleDemo);
-
-// ------------------------------------------------------------------ 右のカード
-function renderMachinePane() {
-  const p = $('pane-machine');
-  const cur = PRESETS.find((x) => x.id === presetId);
-  const which = demo ? 'basic' : presetId;
-  p.innerHTML = `<div class="chooser"><h2>台を選ぶ</h2><span>全 ${PRESETS.length} 台</span></div>
-    <div class="presets">${PRESETS.map((x,i) => `<button type="button" class="preset" data-preset="${x.id}" aria-pressed="${x.id===which}" ${busy()?'disabled':''}>
-      <span class="num">${String(i+1).padStart(2,'0')}</span><span class="desc"><b>${x.name}</b><small>${x.note}</small></span>
-      ${x.id===which?'<span class="selected">✓</span>':'<span class="next">›</span>'}</button>`).join('')}</div>`;
-  p.querySelectorAll('[data-preset]').forEach((b) => b.addEventListener('click', () => choosePreset(b.dataset.preset)));
-  $('machineName').textContent = demo ? 'お手本　横向きフック' : cur ? cur.name+'　/　'+cur.tag : 'カスタムの台';
-}
-function busy() { return demo || !['idle','ready'].includes(machine.state); }
-function choosePreset(id) {
-  if (busy()) { renderMachinePane(); return; }
-  const pr = PRESETS.find((x) => x.id === id);
-  presetId = id; secret = !!pr.random;
-  setup = Object.assign({}, DEFAULT_SETUP, pr.random ? randomSetup() : pr.setup);
-  applySetup();
-  sheet(false);   // スマホでは台がすぐ見えるようにシートを閉じる
-}
-function applySetup() {
-  machine.applySetup(setup);
-  machine.events = machine.events.filter((e) => e.type !== 'geometry');
-  buildDynamic();
-  $('btn3').hidden = !setup.descentButton;
-  renderMachinePane(); renderSeven(); renderNote(); persist();
-  if (currentView === 'hook') setView('hook');
-}
-function renderSeven() {
-  const p = $('pane-seven');
-  if (secret) {
-    p.innerHTML = `<h2>100円入れる前に見る7つのところ</h2><div class="secret">この台の設定はひみつです。正面と横から、リング・チェーン・フックの向き・板の傾き・どこまで下りるか・機械のくせを見てから遊びましょう。<br><button type="button" id="reveal">答え合わせ（設定を見る）</button></div>`;
-    $('reveal').addEventListener('click', () => { secret = false; persist(); renderSeven(); });
-    return;
-  }
-  let html = `<h2>100円入れる前に見る7つのところ</h2><p class="lede">本の第3章の7項目です。ひとつずつ変えて、どう変わるか確かめられます。</p>`;
-  if (busy()) html += '<p class="locked">遊んでいる途中は変えられません。</p>';
-  for (const f of FIELDS) {
-    if (f.group) html += `<div class="group-title">${f.group}</div>`;
-    html += `<div class="field"><span>${f.label}</span>`;
-    if (f.options) {
-      html += `<div class="seg" role="group" aria-label="${f.label}">${f.options.map(([v, l]) => `<button type="button" data-key="${f.key}" data-val='${JSON.stringify(v)}' aria-pressed="${setup[f.key] === v}">${l}</button>`).join('')}</div>`;
-    } else {
-      const [a, b, st] = f.range, v = setup[f.key];
-      html += `<div class="range"><input type="range" id="rg-${f.key}" data-key="${f.key}" min="${a}" max="${b}" step="${st}" value="${v}"><output>${(v * f.scale).toFixed(0)}${f.unit}</output></div>`;
-    }
-    html += '</div>';
-  }
-  p.innerHTML = html;
-  p.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => {
-    if (busy()) return;
-    setup[b.dataset.key] = JSON.parse(b.dataset.val); presetId = 'custom';
-    if (setup.hookType === 'triple') setup.hookZ = Math.max(-0.04, Math.min(0.04, setup.hookZ));
-    applySetup();
-  }));
-  p.querySelectorAll('input[type=range]').forEach((r) => {
-    const f = FIELDS.find((x) => x.key === r.dataset.key);
-    r.addEventListener('input', () => { r.nextElementSibling.textContent = (r.value * f.scale).toFixed(0) + f.unit; });
-    r.addEventListener('change', () => { if (busy()) return; setup[r.dataset.key] = +r.value; presetId = 'custom'; applySetup(); });
-  });
-}
-// 押した・離した瞬間のゆれ時計の番号。ほとんどゆれていなければ「・」
-function fmtK(k) { return !k ? '—' : k.amp < 0.003 ? '・' : CIRCLED[k.no]; }
-function renderNote() {
-  const p = $('pane-note');
-  const log = machine.log;
-  const per = machine.gets ? Math.round(machine.spent / machine.gets) : null;
-  const price = setup.prizePrice;
-  let warn = '';
-  if (machine.spent >= budget) warn = `<div class="warnline">決めた予算（${budget.toLocaleString()}円）に届きました。本の第7章「やめるのも、技」を思い出しましょう。</div>`;
-  else if (!machine.gets && machine.spent >= price) warn = `<div class="warnline">使った金額が、景品を買う値段（${price.toLocaleString()}円）をこえました。</div>`;
-  let rows = '';
-  for (const r of log.slice(0, 40)) {
-    const land = r.landing ? `${r.landing.open >= 0 ? '開いた側' : '反対側'} ${Math.abs(r.landing.open * 100).toFixed(1)}` : '着かず';
-    rows += `<tr><td>${r.no}</td><td>${r.hold[0].toFixed(2)}秒 ${fmtK(r.pressK[0])}→${fmtK(r.releaseK[0])}</td><td>${r.wait===undefined?"—":r.wait.toFixed(2)}</td><td>${r.hold[1].toFixed(2)}秒 ${fmtK(r.pressK[1])}→${fmtK(r.releaseK[1])}</td><td>${land}</td><td>${(r.maxLift*1000).toFixed(1)}</td><td class="res"><b class="${RESULT[r.result][1]}">${RESULT[r.result][0]}</b></td></tr>`;
-
-  }
-  p.innerHTML = `<h2>親子ノート</h2>
-    <div class="summary"><div><small>遊んだ回数</small><b>${log.length}</b></div><div><small>取れた</small><b>${machine.gets}</b></div><div><small>使った金額</small><b>¥${machine.spent.toLocaleString()}</b></div></div>
-    <div class="budget"><label for="budgetIn">きょうの予算</label><input id="budgetIn" type="number" min="100" step="100" value="${budget}"><span>円</span><span class="fine">景品は${price.toLocaleString()}円の想定</span></div>
-    ${warn}
-    ${log.length ? `<div class="log-wrap"><table class="log"><thead><tr><th>回</th><th>①横 押す→離す</th><th>間隔 秒</th><th>②奥 押す→離す</th><th>着地 cm</th><th>板の上昇 mm</th><th>結果</th></tr></thead><tbody>${rows}</tbody></table></div>
+var t6=Object.defineProperty;var e6=(Q)=>Q;function QQ(Q,X){this[Q]=e6.bind(null,X)}var YQ=(Q,X)=>{for(var J in X)t6(Q,J,{get:X[J],enumerable:!0,configurable:!0,set:QQ.bind(X,J)})};import*as B from"three";import{OrbitControls as CQ}from"three/addons/OrbitControls.js";var $9={};YQ($9,{sweep:()=>AQ,shadedWall:()=>p7,ring:()=>XQ,rbox:()=>J6,profile:()=>N9,plane:()=>UQ,fillet:()=>VQ,disc:()=>JQ,cyl:()=>_Q,coil:()=>Z9,cartonBox:()=>G9,Kit:()=>V6});import*as o from"three";var R7=Math.PI;function J6(Q,X,J,$=2,L=1){$=Math.min($,Q/2-0.01,X/2-0.01,J/2-0.01);let C=L*2+1,N=new o.BoxGeometry(1,1,1,C,C,C),F=N.attributes.position,S=N.attributes.normal,K=N.attributes.uv,R=(C+1)*(C+1),z=0.5/C,b=[Q/2-$,X/2-$,J/2-$],E=[0,0,0],d=[0,0,0];for(let a=0;a<F.count;a++){E[0]=F.getX(a),E[1]=F.getY(a),E[2]=F.getZ(a);let q=0;for(let U=0;U<3;U++)d[U]=E[U]-Math.sign(E[U])*z,q+=d[U]*d[U];q=Math.sqrt(q)||1;for(let U=0;U<3;U++)d[U]/=q,E[U]=b[U]*Math.sign(E[U])+d[U]*$;F.setXYZ(a,...E),S.setXYZ(a,...d);let _=Math.floor(a/R)>>1;K.setXY(a,(_===0?E[2]:E[0])/100,(_===1?E[2]:E[1])/100)}return N}function G9(Q,X,J,$=1.6){let L=J6(Q,X,J,$,2),C=L.attributes.position,N=L.attributes.uv;for(let S=0;S<C.count;S++){let K=C.getX(S)/Q,R=C.getY(S)/X,z=C.getZ(S)/J,b=Math.floor(S/36);N.setXY(S,0.5+[-z,z,K,K,K,-K][b],0.5+[R,R,-z,z,R,R][b])}return L}function _Q(Q,X,J="y",$=24,L=Q){let C=new o.CylinderGeometry(L,Q,X,$,1);if(J==="x")C.rotateZ(-R7/2);if(J==="z")C.rotateX(R7/2);return C}function XQ(Q,X,J="z",$=32,L=R7*2){let C=new o.TorusGeometry(Q,X,8,$,L);if(J==="x")C.rotateY(R7/2);if(J==="y")C.rotateX(R7/2);return C}function UQ(Q,X){return new o.PlaneGeometry(Q,X)}function JQ(Q,X=14){return new o.CircleGeometry(Q,X)}function VQ(Q,X,J=7){let $=[Q[0]];for(let L=1;L<Q.length-1;L++){let[C,N,F]=[Q[L-1],Q[L],Q[L+1]],S=X[L-1]||0;if(!S){$.push(N);continue}let K=[C[0]-N[0],C[1]-N[1]],R=[F[0]-N[0],F[1]-N[1]],z=Math.hypot(...K),b=Math.hypot(...R),E=Math.min(S,z*0.48,b*0.48),d=[N[0]+K[0]/z*E,N[1]+K[1]/z*E],a=[N[0]+R[0]/b*E,N[1]+R[1]/b*E];for(let q=0;q<=J;q++){let _=q/J,U=1-_;$.push([U*U*d[0]+2*U*_*N[0]+_*_*a[0],U*U*d[1]+2*U*_*N[1]+_*_*a[1]])}}return $.push(Q.at(-1)),$}function AQ(Q,X,J,$=1,L=3,C=0){$=Math.min($,X/2-0.01,J/2-0.01);let N=[];[[1,1],[-1,1],[-1,-1],[1,-1]].forEach(([U,M],O)=>{for(let T=0;T<=L;T++){let P=(O+T/L)*R7/2;N.push([U*(X/2-$)+Math.cos(P)*$,M*(J/2-$)+Math.sin(P)*$,Math.cos(P),Math.sin(P)])}});let F=N.length,S=[],K=[],R=[],z=[],b=0;Q.forEach((U,M)=>{let O=Q[Math.max(0,M-1)],T=Q[Math.min(Q.length-1,M+1)],P=Math.hypot(T[0]-O[0],T[1]-O[1])||1,r=(O[1]-T[1])/P,h=(T[0]-O[0])/P;if(M)b+=Math.hypot(U[0]-Q[M-1][0],U[1]-Q[M-1][1]);for(let[s,p,A0,f]of N)S.push(U[0]+r*(s+C),U[1]+h*(s+C),p),K.push(r*A0,h*A0,f),R.push(p/20,b/60);if(M)for(let s=0;s<F;s++){let p=(M-1)*F+s,A0=(M-1)*F+(s+1)%F;z.push(p,A0,A0+F,p,A0+F,p+F)}});for(let[U,M]of[[0,-1],[Q.length-1,1]]){let O=Q[Math.max(0,U-1)],T=Q[Math.min(Q.length-1,U+1)],P=Math.hypot(T[0]-O[0],T[1]-O[1])||1,r=[(T[0]-O[0])/P*M,(T[1]-O[1])/P*M],h=S.length/3;for(let s=0;s<F;s++){let p=(U*F+s)*3;S.push(S[p],S[p+1],S[p+2]),K.push(r[0],r[1],0),R.push(0,0)}for(let s=1;s<F-1;s++)M<0?z.push(h,h+s+1,h+s):z.push(h,h+s,h+s+1)}let E=new o.BufferGeometry;E.setAttribute("position",new o.Float32BufferAttribute(S,3)),E.setAttribute("normal",new o.Float32BufferAttribute(K,3)),E.setAttribute("uv",new o.Float32BufferAttribute(R,2)),E.setIndex(z);let d=(U)=>new o.Vector3().fromArray(S,z[U]*3),a=new o.Vector3().fromArray(K,z[0]*3),q=d(1).sub(d(0)),_=d(2).sub(d(0));if(q.cross(_).dot(a)<0){let U=(Q.length-1)*F*6;for(let M=0;M<U;M+=3){let O=z[M+1];z[M+1]=z[M+2],z[M+2]=O}E.setIndex(z)}return E}function N9(Q,X,J=3){let $=new o.Shape(Q.map(([S,K])=>new o.Vector2(S,K))),L=new o.ExtrudeGeometry($,{depth:X-J*2,bevelEnabled:!0,bevelSize:J,bevelThickness:J,bevelSegments:3,steps:1}),C=L.attributes.position,N=L.attributes.normal,F=L.attributes.uv;for(let S=0;S<C.count;S++){let K=C.getX(S),R=C.getY(S),z=C.getZ(S),b=N.getX(S),E=N.getY(S),d=N.getZ(S);C.setXYZ(S,-(z-(X-J*2)/2),R,K),N.setXYZ(S,-d,E,b),F.setXY(S,C.getX(S)/100,K/100)}return L}function p7(Q,X,J,$,L=10){let C=new o.PlaneGeometry(Q,X,8,L),N=C.attributes.position,F=C.attributes.uv,S=[];for(let K=0;K<N.count;K++){let R=N.getY(K)/X+0.5,z=1-Math.pow(Math.abs(N.getX(K))/Q*2,5)*0.22,b=($+(J-$)*Math.pow(R,1.5))*z;S.push(b,b,b*1.015),F.setXY(K,N.getX(K)/100,N.getY(K)/100)}return C.setAttribute("color",new o.Float32BufferAttribute(S,3)),C}var g8=new o.Matrix4,U6=new o.Matrix3,BQ=new o.Quaternion,jQ=new o.Euler,s0=new o.Vector3,MQ=new o.Vector3,GQ=new o.Vector3(1,1,1);class V6{constructor(){this.bins=new Map,this.stack=[new o.Matrix4]}push(Q,X,J,$=0,L=0,C=0){return this.stack.push(this.stack.at(-1).clone().multiply(new o.Matrix4().compose(new o.Vector3(Q,X,J),new o.Quaternion().setFromEuler(new o.Euler($,L,C)),new o.Vector3(1,1,1)))),this}pop(){return this.stack.pop(),this}add(Q,X,J=0,$=0,L=0,C=0,N=0,F=0,S=!0){g8.compose(s0.set(J,$,L),BQ.setFromEuler(jQ.set(C,N,F)),GQ).premultiply(this.stack.at(-1));let K=X.uuid+S;if(!this.bins.has(K))this.bins.set(K,{mat:X,cast:S,pos:[],nor:[],uv:[],col:[],idx:[]});let R=this.bins.get(K),z=R.pos.length/3,b=Q.attributes.position,E=Q.attributes.normal,d=Q.attributes.uv,a=Q.attributes.color;U6.getNormalMatrix(g8);for(let q=0;q<b.count;q++)if(s0.fromBufferAttribute(b,q).applyMatrix4(g8),R.pos.push(s0.x,s0.y,s0.z),s0.fromBufferAttribute(E,q).applyMatrix3(U6).normalize(),R.nor.push(s0.x,s0.y,s0.z),R.uv.push(d?d.getX(q):0,d?d.getY(q):0),X.userData.shadeY){let[_,U,M]=X.userData.shadeY,O=Math.max(0,Math.min(1,(MQ.fromBufferAttribute(b,q).applyMatrix4(g8).y-_)/(U-_))),T=M+(1-M)*O;R.col.push(T,T,T*1.01)}else if(X.vertexColors)a?R.col.push(a.getX(q),a.getY(q),a.getZ(q)):R.col.push(1,1,1);if(Q.index)for(let q=0;q<Q.index.count;q++)R.idx.push(z+Q.index.getX(q));else for(let q=0;q<b.count;q++)R.idx.push(z+q);return this}geometries(){return[...this.bins.values()].map((Q)=>{let X=new o.BufferGeometry;if(X.setAttribute("position",new o.Float32BufferAttribute(Q.pos,3)),X.setAttribute("normal",new o.Float32BufferAttribute(Q.nor,3)),X.setAttribute("uv",new o.Float32BufferAttribute(Q.uv,2)),Q.col.length)X.setAttribute("color",new o.Float32BufferAttribute(Q.col,3));return X.setIndex(Q.idx),{geo:X,mat:Q.mat,cast:Q.cast&&!Q.mat.transparent}})}build(Q,X=!0){return this.geometries().map(({geo:$,mat:L,cast:C})=>{let N=new o.Mesh($,L);return N.castShadow=C,N.receiveShadow=X&&!L.isMeshBasicMaterial,Q.add(N),N})}}function Z9(Q,X,J,$){let L=[];for(let C=0;C<=Q*12;C++){let N=C*R7/6;L.push(new o.Vector3(X*Math.cos(N),C/(Q*12)*$,X*Math.sin(N)))}return new o.TubeGeometry(new o.CatmullRomCurve3(L),Q*14,J,6,!1)}import*as g0 from"three";function $0(Q,X,J){let $=document.createElement("canvas");return $.width=Math.round(Q),$.height=Math.round(X),J($.getContext("2d"),$.width,$.height),$}function a0(Q){return()=>{Q=Q+1831565813|0;let X=Math.imul(Q^Q>>>15,1|Q);return X=X+Math.imul(X^X>>>7,61|X)^X,((X^X>>>14)>>>0)/4294967296}}var L0='"Yu Gothic UI","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans CJK JP",Meiryo,sans-serif',NQ={light:{art:"crunch",en:"ORBIT CRUNCH",jp:"ほしつぶクランチ",main:"#3a160c",deep:"#220a05",hot:"#ffcf3d",ink:"#fff3d6",kind:"チョコレート菓子",net:"105g",note:"ざくざく食感の星つぶ入りチョコレートクランチ。",spec:["名称：準チョコレート菓子","内容量：105g","保存方法：直射日光、高温多湿を避けて保存"]},standard:{art:"cookie",en:"HOSHIKUMA COOKIES",jp:"ほしくまクッキー",main:"#00a5f2",deep:"#0a3f9c",hot:"#ffe21a",ink:"#ffffff",kind:"焼菓子",net:"205g",note:"ほしくまと星のかたちの、さくさくバタークッキー。",spec:["名称：クッキー","内容量：30枚（205g）","保存方法：直射日光、高温多湿を避けて保存"]},heavy:{art:"lamp",en:"LED MOON LAMP",jp:"おやすみムーンライト",main:"#1c1650",deep:"#0c0930",hot:"#ffe6b0",ink:"#ffffff",kind:"インテリアライト",net:"335g",note:"月のかたちのあかり。3段階の明るさで、おやすみの時間に。",spec:["品名：LEDライト","重量：約335g","電源：USB（5V）　材質：ABS・木"]}};function X0(Q,X,J,$,L,C,N,F){if(Q.font=L,Q.lineJoin="round",N)Q.lineWidth=F,Q.strokeStyle=N,Q.strokeText(X,J,$);Q.fillStyle=C,Q.fillText(X,J,$)}function A6(Q,X,J,$,L,C){let N=a0(C);Q.fillStyle="#fff",Q.fillRect(X-6,J-5,$+12,L+18),Q.fillStyle="#111";let F=X;while(F<X+$){let S=1+Math.floor(N()*3);Q.fillRect(F,J,S,L),F+=S+1+Math.floor(N()*3)}Q.font="bold 11px Arial",Q.fillText("0 000000 000000",X+$*0.12,J+L+11)}function C9(Q,X,J,$,L,C,N="#2a2a2e",F=1.42){Q.font=`500 ${C}px ${L0}`,Q.fillStyle=N;let S=$;for(let K of X){let R="";for(let z of K){if(Q.measureText(R+z).width>L)Q.fillText(R,J,S),S+=C*F,R="";R+=z}Q.fillText(R,J,S),S+=C*F}return S}function j6(Q,X,J,$,L,C=6){let N=NQ[X],F=Q[N.art],S=(_,U,M,O=N.main,T=N.deep)=>{let P=_.createLinearGradient(0,0,U*0.3,M);P.addColorStop(0,O),P.addColorStop(1,T),_.fillStyle=P,_.fillRect(0,0,U,M)},K=(_,U,M,O,T,P,r,h,s)=>_.drawImage(F,U*F.width,M*F.height,O*F.width,T*F.height,P,r,h,s),R=$0(J*C,$*C,(_,U,M)=>{_.drawImage(F,0,0,U,M),_.strokeStyle="#ffffff30",_.lineWidth=2,_.strokeRect(1,1,U-2,M-2)}),z={light:[0.02,0.18,0.98,0.42],standard:[0.06,0.02,0.9,0.36],heavy:[0.05,0.13,0.5,0.4]}[X],b={light:[0.3,0.5,0.46,0.44],standard:[0.02,0.34,0.42,0.62],heavy:[0.52,0.17,0.4,0.68]}[X],E=$0(J*C,L*C,(_,U,M)=>{S(_,U,M);let[O,T,P,r]=z,h=U*0.8*(r*F.height)/(P*F.width),s=(M-h)*0.52;_.save(),_.beginPath(),_.roundRect(U*0.1,s,U*0.8,h,h*0.18),_.clip(),K(_,O,T,P,r,U*0.1,s,U*0.8,h),_.restore(),_.strokeStyle="#0004",_.lineWidth=2,_.beginPath(),_.moveTo(0,M*0.06),_.lineTo(U,M*0.06),_.stroke(),_.beginPath(),_.arc(U/2,M*0.06,U*0.045,0,Math.PI),_.stroke(),_.fillStyle=N.hot,_.fillRect(0,M*0.94,U,M*0.06)}),d=(_)=>$0(L*C,$*C,(U,M,O)=>{if(S(U,M,O),_){let[T,P,r,h]=b,s=Math.min(r*F.width/M,h*F.height/(O*0.74)),p=M*s/F.width,A0=O*0.74*s/F.height;K(U,T+(r-p)/2,P+(h-A0)/2,p,A0,0,0,M,O*0.74);let f=U.createLinearGradient(0,O*0.5,0,O*0.76);f.addColorStop(0,N.deep+"00"),f.addColorStop(1,N.deep),U.fillStyle=f,U.fillRect(0,O*0.5,M,O*0.27),U.fillStyle=N.deep,U.fillRect(0,O*0.735,M,O*0.27),U.textAlign="center",X0(U,N.jp,M/2,O*0.86,`1000 ${M*(N.jp.length>9?0.083:0.1)}px ${L0}`,N.ink),X0(U,N.en,M/2,O*0.94,`800 ${M*0.055}px Arial`,N.hot)}else{U.fillStyle="#fffdf6",U.beginPath(),U.roundRect(M*0.06,O*0.07,M*0.88,O*0.86,M*0.03),U.fill(),U.textAlign="left",X0(U,N.jp,M*0.11,O*0.2,`1000 ${M*(N.jp.length>9?0.075:0.088)}px ${L0}`,N.main);let T=C9(U,[N.note],M*0.11,O*0.29,M*0.78,M*0.042,"#333");U.strokeStyle="#444",U.lineWidth=1.5;let P=M*0.036;N.spec.forEach((r,h)=>{U.strokeRect(M*0.11,T+h*P*1.9,M*0.78,P*1.9),X0(U,r,M*0.13,T+(h+0.68)*P*1.9,`600 ${P}px ${L0}`,"#222")}),C9(U,["アミューズメント専用景品（非売品）","この商品は架空のものです。"],M*0.11,O*0.8,M*0.42,M*0.032,"#555"),A6(U,M*0.58,O*0.72,M*0.3,O*0.13,X.length*31)}}),a=$0(J*C,$*C,(_,U,M)=>{S(_,U,M),_.globalAlpha=0.9;let[O,T,P,r]=b;_.save(),_.beginPath(),_.roundRect(U*0.05,M*0.08,U*0.4,M*0.84,U*0.03),_.clip();let h=Math.min(P*F.width/(U*0.4),r*F.height/(M*0.84));K(_,O,T,U*0.4*h/F.width,M*0.84*h/F.height,U*0.05,M*0.08,U*0.4,M*0.84),_.restore(),_.globalAlpha=1,X0(_,N.jp,U*0.5,M*0.24,`1000 ${U*0.052}px ${L0}`,N.ink),X0(_,N.en,U*0.5,M*0.34,`800 ${U*0.028}px Arial`,N.hot),C9(_,[N.note,...N.spec],U*0.5,M*0.46,U*0.44,U*0.025,N.ink,1.7),A6(_,U*0.72,M*0.76,U*0.2,M*0.1,77)}),q=$0(J*C,L*C,(_,U,M)=>{_.fillStyle="#d9c9a6",_.fillRect(0,0,U,M),_.strokeStyle="#0003",_.lineWidth=2,_.beginPath(),_.moveTo(0,M/2),_.lineTo(U,M/2),_.stroke()});return[d(1),d(0),E,q,R,a]}function B6(Q,X,J,$){let L=new Float32Array(Q*Q);for(let S=0;S<Q;S++)for(let K=0;K<Q;K++)L[S*Q+K]=J(K/Q,S/Q);let C=new Uint8Array(Q*Q*4),N=(S,K)=>L[(K+Q)%Q*Q+(S+Q)%Q];for(let S=0;S<Q;S++)for(let K=0;K<Q;K++){let R=(N(K-1,S)-N(K+1,S))*X,z=(N(K,S-1)-N(K,S+1))*X,b=1/Math.hypot(R,z,1),E=(S*Q+K)*4;C[E]=(R*b*0.5+0.5)*255,C[E+1]=(z*b*0.5+0.5)*255,C[E+2]=(b*0.5+0.5)*255,C[E+3]=255}let F=new g0.DataTexture(C,Q,Q);if(F.wrapS=F.wrapT=g0.RepeatWrapping,F.magFilter=g0.LinearFilter,F.minFilter=g0.LinearMipmapLinearFilter,F.generateMipmaps=!0,F.anisotropy=8,$)F.repeat.set($,$);return F.needsUpdate=!0,F}function N8(Q,X){let J=a0(X),$=Array.from({length:Q*Q},J),L=(C)=>C*C*(3-2*C);return(C,N)=>{C*=Q,N*=Q;let F=Math.floor(C),S=Math.floor(N),K=L(C-F),R=L(N-S),z=(b,E)=>$[(E%Q+Q)%Q*Q+(b%Q+Q)%Q];return(z(F,S)*(1-K)+z(F+1,S)*K)*(1-R)+(z(F,S+1)*(1-K)+z(F+1,S+1)*K)*R}}function K0(Q,{srgb:X=!0,repeat:J,aniso:$=8}={}){let L=new g0.CanvasTexture(Q);if(X)L.colorSpace=g0.SRGBColorSpace;if(L.anisotropy=$,J)L.wrapS=L.wrapT=g0.RepeatWrapping,L.repeat.set(J[0],J[1]);return L}function M6(){let Q=N8(48,3),X=N8(96,7),J=N8(3,21),$=N8(7,33),L=N8(19,5),C=B6(256,1.1,(R,z)=>Q(R,z)*0.7+X(R,z)*0.5),N=B6(256,7,(R,z)=>J(R,z)*1.6+$(R,z)*0.42+L(R,z)*0.05),F=K0($0(256,256,(R,z,b)=>{let E=a0(4);R.fillStyle="#8c8c8c",R.fillRect(0,0,z,b);for(let d=0;d<900;d++){let a=E()*255|0;R.fillStyle=`rgba(${a},${a},${a},.13)`,R.fillRect(E()*z-60,E()*b,40+E()*190,0.6+E()*1.2)}}),{srgb:!1,repeat:[1,1]}),S=K0($0(512,512,(R,z,b)=>{let E=a0(11);R.fillStyle="#202020",R.fillRect(0,0,z,b);for(let d=0;d<46;d++){let a=E()*z,q=E()*b,_=14+E()*60,U=R.createRadialGradient(a,q,0,a,q,_);U.addColorStop(0,`rgba(255,255,255,${0.05+E()*0.09})`),U.addColorStop(1,"rgba(255,255,255,0)"),R.fillStyle=U,R.fillRect(a-_,q-_,_*2,_*2)}R.strokeStyle="rgba(255,255,255,.12)";for(let d=0;d<26;d++){R.lineWidth=2+E()*7,R.beginPath();let a=E()*z,q=E()*b;R.arc(a,q,30+E()*80,E()*6,E()*6+0.9),R.stroke()}}),{srgb:!1,repeat:[1,1]}),K=K0($0(1024,1024,(R,z,b)=>{let E=a0(19);R.fillStyle="#4a4a4a",R.fillRect(0,0,z,b);for(let d=0;d<520;d++){R.strokeStyle=`rgba(255,255,255,${0.05+E()*0.3})`,R.lineWidth=0.5+E()*0.9,R.beginPath();let a=E()*z,q=E()*b,_=E()*6.3,U=8+E()*90;R.moveTo(a,q),R.quadraticCurveTo(a+Math.cos(_)*U*0.5+E()*9,q+Math.sin(_)*U*0.5+E()*9,a+Math.cos(_)*U,q+Math.sin(_)*U),R.stroke()}}),{srgb:!1});return{powder:C,laminate:N,streak:F,smudge:S,scratch:K}}function G6(Q){let X=(_,U,M,O,T="#fff",P)=>{if(_.save(),_.textAlign="center",P)_.shadowColor=P,_.shadowBlur=O*0.35;X0(_,"ORBIT",U,M,`italic 1000 ${O}px Arial Black,Arial`,T),_.restore()},J=$0(1536,240,(_,U,M)=>{let O=_.createLinearGradient(0,0,U,0);["#ffd400","#fff7c4","#ffffff","#fff7c4","#ff7fb4"].forEach((P,r)=>O.addColorStop([0,0.24,0.5,0.76,1][r],P)),_.fillStyle=O,_.fillRect(0,0,U,M);let T=a0(8);for(let P=0;P<54;P++){let r=P%2?-1:1,h=r<0?T()*U*0.24:U-T()*U*0.24,s=T()*M,p=8+T()*18;_.fillStyle=["#ff5fa8","#26c6ff","#ffffff","#49dca0","#ff9a3b"][P%5]+"dd",_.beginPath();for(let A0=0;A0<10;A0++){let f=A0*Math.PI/5+P,l=A0%2?p*0.45:p;_.lineTo(h+Math.cos(f)*l,s+Math.sin(f)*l)}_.fill()}_.textAlign="center",X0(_,"ひっかけて GET!",U/2,M*0.62,`1000 118px ${L0}`,"#e8174f","#fff",22),X0(_,"ORBIT  HOOK  CATCHER",U/2,M*0.89,"900 36px Arial","#15275e")}),$=$0(420,560,(_,U,M)=>{_.fillStyle="#fff",_.beginPath(),_.roundRect(0,0,U,M,30),_.fill(),_.fillStyle="#ffe11f",_.beginPath(),_.roundRect(12,12,U-24,M-24,22),_.fill(),_.fillStyle="#e4163c",_.beginPath(),_.roundRect(12,12,U-24,108,[22,22,0,0]),_.fill(),_.textAlign="center",X0(_,"プレイ料金",U/2,88,`1000 60px ${L0}`,"#fff"),X0(_,"1PLAY",U/2,190,"1000 44px Arial","#1b1747"),X0(_,"100",U*0.43,300,"italic 1000 124px Arial Black,Arial","#e4163c","#fff",12),X0(_,"円",U*0.82,296,`1000 58px ${L0}`,"#1b1747"),_.fillStyle="#e4163c",_.fillRect(40,326,U-80,5),X0(_,"6PLAY",U/2,386,"1000 44px Arial","#1b1747"),X0(_,"500",U*0.43,500,"italic 1000 124px Arial Black,Arial","#0b63d4","#fff",12),X0(_,"円",U*0.82,496,`1000 58px ${L0}`,"#1b1747")}),L=$0(480,480,(_,U,M)=>{let O=U/2;_.translate(O,O);let T=(P,r)=>{_.fillStyle=r,_.beginPath(),_.arc(0,0,P,0,7),_.fill()};T(O-2,"#fff"),T(O-12,"#e02a2a"),T(O-28,"#fff"),T(O-38,"#2447b4"),_.save(),_.beginPath(),_.arc(0,0,O-38,0,7),_.clip(),_.fillStyle="#fff",_.fillRect(-O,-62,U,U),_.restore(),_.textAlign="center",X0(_,"お願い",0,-96,`1000 74px ${L0}`,"#ffe21a"),X0(_,"お一人様",0,14,`1000 66px ${L0}`,"#1b2f86"),X0(_,"1日1個まで",0,104,`1000 72px ${L0}`,"#e02a2a"),X0(_,"台をゆらさないでね",0,156,`900 28px ${L0}`,"#1b2f86")}),C=$0(720,460,(_,U,M)=>{_.translate(U/2,M/2);let O=(T,P,r)=>{_.fillStyle=r,_.beginPath();for(let h=0;h<44;h++){let s=h/44*Math.PI*2,p=h%2?P:1;_.lineTo(Math.cos(s)*T*1.5*p,Math.sin(s)*T*p)}_.fill()};O(228,0.87,"#fff"),O(215,0.87,"#0b63d4"),O(190,0.9,"#ffe93b"),_.rotate(-0.05),_.textAlign="center",X0(_,"リングを引っかけて",0,-52,`1000 50px ${L0}`,"#1a1a52","#fff",10),X0(_,"持ち上げろ!!",0,48,`1000 92px ${L0}`,"#e8123f","#fff",14),X0(_,"板が上がれば景品ゲット",0,106,`900 32px ${L0}`,"#1a1a52")}),N=$0(1180,150,(_,U,M)=>{let O=_.createLinearGradient(0,0,U,0);O.addColorStop(0,"#ff4c9f"),O.addColorStop(1,"#ff8a3c"),_.fillStyle=O,_.fillRect(0,0,U,M),_.textAlign="center",X0(_,"▼ 景品取り出し口 ▼",U/2,M*0.68,`1000 84px ${L0}`,"#fff")}),F=$0(560,460,(_,U,M)=>{_.clearRect(0,0,U,M),_.fillStyle="#ffffff14";for(let O=-6;O<14;O++)_.save(),_.transform(1,0,-0.5,1,O*80,0),_.fillRect(0,0,30,M),_.restore();_.textAlign="center",X0(_,"PUSH",U/2,M*0.86,"italic 1000 58px Arial Black,Arial","#ffffffd8"),_.fillStyle="#ffffffd8",_.beginPath(),_.moveTo(U/2-26,M*0.94),_.lineTo(U/2+26,M*0.94),_.lineTo(U/2,M*0.985),_.fill()}),S=$0(1024,1024,(_,U,M)=>{_.fillStyle="#8d8a88",_.fillRect(0,0,U,M);let O=a0(77);for(let T=0;T<30000;T++){let P=O();_.fillStyle=P>0.6?"#ffffff22":P>0.25?"#4a45401c":"#2b26222e";let r=1+O()*2.6;_.fillRect(O()*U,O()*M,r,r)}_.strokeStyle="#4d4946",_.lineWidth=3;for(let T=0;T<=2;T++)_.beginPath(),_.moveTo(T*512,0),_.lineTo(T*512,M),_.moveTo(0,T*512),_.lineTo(U,T*512),_.stroke()}),K=$0(2048,640,(_,U,M)=>{let O=_.createLinearGradient(0,0,0,M);O.addColorStop(0,"#fff3c9"),O.addColorStop(0.6,"#ffe07a"),O.addColorStop(1,"#b98e3c"),_.fillStyle=O,_.fillRect(0,0,U,M);let T=Q.back;for(let P=0;P<4;P++)_.drawImage(T,P*512+18,M*0.1,476,317);_.fillStyle="#ffffff";for(let P=0;P<=4;P++)_.fillRect(P*512-9,0,18,M);_.fillStyle="#e8174f",_.fillRect(0,M*0.02,U,10),_.fillRect(0,M*0.63,U,10)}),R=(_)=>$0(256,256,(U,M)=>{U.fillStyle="#6a6a6a",U.fillRect(0,0,M,M),U.translate(M/2,M/2),U.rotate({x:0,z:-Math.PI/2,down:Math.PI/2}[_]),U.fillStyle="#fff",U.beginPath();for(let[O,T]of[[-74,-26],[4,-26],[4,-72],[84,0],[4,72],[4,26],[-74,26]])U.lineTo(O,T);U.fill()}),z=["PRIZE LAND","CRANE GAME","NEW ARRIVAL"].map((_,U)=>$0(1024,220,(M,O,T)=>{M.fillStyle=["#c41a55","#0a62b8","#e27a00"][U],M.fillRect(0,0,O,T),M.textAlign="center",X0(M,_,O/2,T*0.7,"italic 1000 126px Arial Black,Arial","#fff"),M.strokeStyle="#fff",M.lineWidth=10,M.strokeRect(14,14,O-28,T-28)})),b=$0(400,300,(_,U,M)=>{_.fillStyle="#15171f",_.beginPath(),_.roundRect(0,0,U,M,22),_.fill(),_.textAlign="center",X0(_,"100円・500円 硬貨",U/2,54,`900 38px ${L0}`,"#fff"),X0(_,"500円でおトクな6プレイ",U/2,268,`800 27px ${L0}`,"#ffe13a"),_.fillStyle="#8d939f",_.beginPath(),_.roundRect(U*0.36,84,U*0.28,132,14),_.fill(),_.fillStyle="#000",_.fillRect(U*0.485,100,U*0.03,100)}),E=$0(1760,1040,(_,U,M)=>{let O=a0(52);for(let T=0;T<70;T++){let P=O()*U,r=O()*M,h=60+O()*170,s=_.createRadialGradient(P,r,0,P,r,h);s.addColorStop(0,`rgba(255,255,255,${0.03+O()*0.06})`),s.addColorStop(1,"rgba(255,255,255,0)"),_.fillStyle=s,_.fillRect(P-h,r-h,h*2,h*2)}for(let T=0;T<150;T++){_.strokeStyle=`rgba(255,255,255,${0.06+O()*0.22})`,_.lineWidth=0.8+O(),_.beginPath();let P=O()*U,r=O()*M,h=O()*6.3,s=20+O()*140;_.moveTo(P,r),_.lineTo(P+Math.cos(h)*s,r+Math.sin(h)*s),_.stroke()}for(let T=80;T<U-40;T+=80)for(let P=60;P<M-40;P+=80)_.fillStyle="rgba(84,98,114,.8)",_.beginPath(),_.arc(T,P,6.8,0,7),_.fill(),_.fillStyle="rgba(236,242,246,.8)",_.beginPath(),_.arc(T+1.5,P+2,3.6,0,7),_.fill()}),d=$0(1760,1040,(_,U,M)=>{let O=_.createLinearGradient(0,0,U,M);O.addColorStop(0,"#24b9ff"),O.addColorStop(1,"#1577ee"),_.fillStyle=O,_.fillRect(0,0,U,M);let T=a0(23);for(let r=0;r<40;r++)_.fillStyle="#ffffff26",_.beginPath(),_.arc(T()*U,T()*M,20+T()*90,0,7),_.fill();_.strokeStyle="#fff",_.lineWidth=16,_.strokeRect(26,26,U-52,M-52);let P=Q.back;_.save(),_.beginPath(),_.roundRect(70,M-470,430,390,40),_.clip(),_.drawImage(P,P.width*0.33,P.height*0.58,P.width*0.32,P.width*0.32*390/430,70,M-470,430,390),_.restore(),_.lineWidth=10,_.beginPath(),_.roundRect(70,M-470,430,390,40),_.stroke(),_.textAlign="center",X0(_,"引っかけたら 1発GET!!",U*0.63,M*0.83,`1000 98px ${L0}`,"#ffe51f","#0b2f8f",26),X0(_,"※板がすべりやすくなっています",U*0.63,M*0.92,`900 42px ${L0}`,"#fff")}),a=$0(1200,150,(_,U,M)=>{_.fillStyle="#ffe21a",_.fillRect(0,0,U,M),_.fillStyle="#e8174f",_.fillRect(0,0,U,12),_.fillRect(0,M-12,U,12),_.textAlign="center",X0(_,"▲ この板を持ち上げると 景品が落ちるよ！ ▲",U/2,M*0.66,`1000 58px ${L0}`,"#15275e")}),q=(_)=>$0(260,120,(U,M,O)=>{U.fillStyle="#ffdf26",U.fillRect(0,0,M,O),U.textAlign="center",X0(U,_,M/2,O*0.7,`1000 66px ${L0}`,"#111")});return{marquee:J,price:$,limit:L,pop:C,outlet:N,flap:F,floor:S,wall:K,arrowX:R("x"),arrowZ:R("z"),arrowDown:R("down"),signs:z,coin:b,plate:E,glossy:d,label:a,tagL:q("◀ 左"),tagR:q("右 ▶")}}function N6(){let Q=$0(512,320,()=>{}),X=Q.getContext("2d"),J=K0(Q),$="";function L(C){let N=JSON.stringify(C);if(N===$)return;$=N;let F=512,S=320,K=X.createLinearGradient(0,0,0,S);K.addColorStop(0,"#0c3c8c"),K.addColorStop(1,"#0a1c55"),X.fillStyle=K,X.fillRect(0,0,F,S),X.textAlign="left",X0(X,"CREDIT",26,52,"800 30px Arial","#9feaff"),X0(X,String(C.credit),30,150,"italic 1000 104px Arial","#fff"),X.textAlign="right",X0(X,"TIME",F-26,52,"800 30px Arial","#ffe7a3"),X0(X,C.timer===null?"--":String(C.timer),F-28,150,"italic 1000 104px Arial",C.timer!==null&&C.timer<=10?"#ff5f6d":"#fff"),X.fillStyle="#ffffff1c",X.beginPath(),X.roundRect(18,182,F-36,118,16),X.fill(),X.textAlign="center",X0(X,C.msg,F/2,254,`900 ${C.msg.length>13?30:38}px ${L0}`,"#ffe13a"),J.needsUpdate=!0}return{tex:J,paint:L}}import*as U0 from"three";function Z6(){let X=U0.ShaderChunk.shadowmap_pars_fragment,J=X.indexOf("#elif defined( SHADOWMAP_TYPE_PCF_SOFT )"),$=X.indexOf("#elif defined( SHADOWMAP_TYPE_VSM )"),L=`#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
+   float phi=6.2831853*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+   float zr=shadowCoord.z,sum=0.,cnt=0.;vec2 px=1./shadowMapSize;float wide=30.*px.x;
+   for(int i=0;i<12;i++){float r=sqrt((float(i)+.5)/12.),t=float(i)*2.39996323+phi;float d=unpackRGBAToDepth(texture2D(shadowMap,shadowCoord.xy+wide*r*vec2(cos(t),sin(t))));if(d<zr-.0004){sum+=d;cnt+=1.;}}
+   if(cnt>.5){
+     float pen=clamp((zr-sum/cnt)*shadowRadius,1.3*px.x,wide);shadow=0.;
+     for(int i=0;i<22;i++){float r=sqrt((float(i)+.5)/22.),t=float(i)*2.39996323+phi;shadow+=texture2DCompare(shadowMap,shadowCoord.xy+pen*r*vec2(cos(t),sin(t)),zr);}
+     shadow/=22.;
+   }
+  `;if(J>0&&$>J)U0.ShaderChunk.shadowmap_pars_fragment=X.slice(0,J)+`#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
+   float phi=6.2831853*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+   float zr=shadowCoord.z,sum=0.,cnt=0.;vec2 px=1./shadowMapSize;float wide=30.*px.x;
+   for(int i=0;i<12;i++){float r=sqrt((float(i)+.5)/12.),t=float(i)*2.39996323+phi;float d=unpackRGBAToDepth(texture2D(shadowMap,shadowCoord.xy+wide*r*vec2(cos(t),sin(t))));if(d<zr-.0004){sum+=d;cnt+=1.;}}
+   if(cnt>.5){
+     float pen=clamp((zr-sum/cnt)*shadowRadius,1.3*px.x,wide);shadow=0.;
+     for(int i=0;i<22;i++){float r=sqrt((float(i)+.5)/22.),t=float(i)*2.39996323+phi;shadow+=texture2DCompare(shadowMap,shadowCoord.xy+pen*r*vec2(cos(t),sin(t)),zr);}
+     shadow/=22.;
+   }
+  `+X.slice($)}var $Q="varying vec2 uv0;void main(){uv0=uv;gl_Position=vec4(position.xy,0.,1.);}",M7=(Q,X,J={})=>new U0.ShaderMaterial({vertexShader:$Q,fragmentShader:`precision highp float;varying vec2 uv0;
+`+Q,uniforms:Object.fromEntries(Object.entries(X).map(([$,L])=>[$,{value:L}])),defines:J,depthTest:!1,depthWrite:!1,toneMapped:!1}),y8=`uniform sampler2D tDepth;uniform vec2 clip;uniform vec2 tanHalf;
+ float lin(vec2 u){float z=texture2D(tDepth,u).x*2.-1.;return 2.*clip.x*clip.y/(clip.y+clip.x-z*(clip.y-clip.x));}
+ vec3 view(vec2 u){float d=lin(u);return vec3((u*2.-1.)*tanHalf*d,-d);}`;function F9(Q){let X=new U0.Mesh(new U0.PlaneGeometry(2,2)),J=new U0.OrthographicCamera(-1,1,1,-1,0,1),$=new U0.Scene;$.add(X),X.frustumCulled=!1;let L=(l={})=>new U0.WebGLRenderTarget(4,4,{type:U0.HalfFloatType,minFilter:U0.LinearFilter,magFilter:U0.LinearFilter,depthBuffer:!1,...l}),C=null,N=-1,F=[L({type:U0.UnsignedByteType}),L({type:U0.UnsignedByteType})],S=Array.from({length:6},()=>L()),K=Array.from({length:5},()=>L()),R=L(),z=L(),b=L(),E=new U0.Vector2,d=new U0.Vector2,a=M7(y8+`uniform vec2 res;uniform float radius;
+  void main(){float d0=lin(uv0);if(d0>clip.y*.96){gl_FragColor=vec4(1.);return;}
+   vec2 e=1./res;vec3 p=view(uv0),r=view(uv0+vec2(e.x,0.)),l=view(uv0-vec2(e.x,0.)),u=view(uv0+vec2(0.,e.y)),b=view(uv0-vec2(0.,e.y));
+   vec3 dx=abs(r.z-p.z)<abs(p.z-l.z)?r-p:p-l,dy=abs(u.z-p.z)<abs(p.z-b.z)?u-p:p-b;vec3 n=normalize(cross(dx,dy));
+   float phi=6.2831853*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));float sum=0.;
+   vec2 scale=radius/(tanHalf*2.*d0);scale=min(scale,vec2(.22));
+   for(int i=0;i<18;i++){float q=(float(i)+.5)/18.,t=float(i)*2.39996323+phi;vec2 o=vec2(cos(t),sin(t))*q*scale;
+     vec3 v=view(uv0+o)-p;float len2=dot(v,v);sum+=max(0.,dot(v,n)-.0012*d0)/(len2+radius*radius*.012)*smoothstep(radius*1.5,radius*.55,sqrt(len2));}
+   gl_FragColor=vec4(vec3(clamp(1.-sum*radius*.1,0.,1.)),1.);}`,{tDepth:null,clip:E,tanHalf:d,res:new U0.Vector2,radius:80}),q=M7(y8+`uniform sampler2D tMap;uniform vec2 dir;
+  void main(){float d0=lin(uv0),s=0.,w=0.;for(int i=-4;i<=4;i++){vec2 u=uv0+dir*float(i);float k=exp(-float(i*i)*.09)*exp(-abs(lin(u)-d0)*.09);s+=texture2D(tMap,u).x*k;w+=k;}gl_FragColor=vec4(vec3(s/w),1.);}`,{tDepth:null,clip:E,tanHalf:d,tMap:null,dir:new U0.Vector2}),_=M7(`uniform sampler2D tMap;uniform vec2 px;uniform float first;
+  vec3 s(vec2 o){vec3 c=min(texture2D(tMap,uv0+o*px).rgb,vec3(24.));if(first>.5){float m=max(c.r,max(c.g,c.b));c*=smoothstep(1.15,2.6,m);c/=1.+max(c.r,max(c.g,c.b))*.09;}return c;}
+  void main(){vec3 c=s(vec2(0.))*.125+(s(vec2(-1.,-1.))+s(vec2(1.,-1.))+s(vec2(-1.,1.))+s(vec2(1.,1.)))*.125+(s(vec2(-2.,0.))+s(vec2(2.,0.))+s(vec2(0.,-2.))+s(vec2(0.,2.)))*.0625+(s(vec2(-2.,-2.))+s(vec2(2.,-2.))+s(vec2(-2.,2.))+s(vec2(2.,2.)))*.03125;gl_FragColor=vec4(c,1.);}`,{tMap:null,px:new U0.Vector2,first:0}),U=M7(`uniform sampler2D tMap,tBase;uniform vec2 px;
+  void main(){vec3 c=vec3(0.);for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){float w=(x==0?2.:1.)*(y==0?2.:1.)/16.;c+=texture2D(tMap,uv0+vec2(float(x),float(y))*px).rgb*w;}gl_FragColor=vec4(texture2D(tBase,uv0).rgb+c*.82,1.);}`,{tMap:null,tBase:null,px:new U0.Vector2}),M="uniform float focus,far0,far1;float coc(vec2 u){float d=lin(u)-focus;return smoothstep(far0,far1,d);}",O=M7(y8+M+"uniform sampler2D tMap;void main(){vec3 c=min(texture2D(tMap,uv0).rgb,vec3(14.));gl_FragColor=vec4(c,coc(uv0));}",{tDepth:null,clip:E,tanHalf:d,tMap:null,focus:1000,far0:400,far1:1800}),T=M7(`uniform sampler2D tMap;uniform vec2 px;uniform float size;
+  void main(){vec4 c0=texture2D(tMap,uv0);vec3 s=c0.rgb;float w=1.;float phi=6.2831853*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+   for(int i=0;i<48;i++){float r=sqrt((float(i)+.5)/48.),t=float(i)*2.39996323+phi;vec4 c=texture2D(tMap,uv0+vec2(cos(t),sin(t))*r*size*px);float k=c.a*(1.+.5*min(3.,max(c.r,max(c.g,c.b))));s+=c.rgb*k;w+=k;}
+   gl_FragColor=vec4(s/w,c0.a);}`,{tMap:null,px:new U0.Vector2,size:14}),P=M7("uniform sampler2D tMap;uniform vec2 px;void main(){vec4 s=vec4(0.);float w=0.;for(int x=-2;x<=2;x++)for(int y=-2;y<=2;y++){vec4 c=texture2D(tMap,uv0+vec2(float(x),float(y))*px*1.25);float k=(.04+c.a)*exp(-float(x*x+y*y)*.22);s+=c*k;w+=k;}gl_FragColor=s/w;}",{tMap:null,px:new U0.Vector2}),r=M7(y8+M+`uniform sampler2D tMap,tAO,tBloom,tBlur;uniform float useAO,useDOF,bloom,exposure,time,vignette,dim;uniform vec2 res;
+  vec3 neutral(vec3 c){float s=.8-.04,d=.15;float x=min(c.r,min(c.g,c.b)),o=x<.08?x-6.25*x*x:.04;c-=o;float p=max(c.r,max(c.g,c.b));if(p<s)return c;float k=1.-s,n=1.-k*k/(p+k-s);c*=n/p;float g=1.-1./(d*(p-n)+1.);return mix(c,vec3(n),g);}
+  float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+  void main(){vec2 q=uv0-.5;float r2=dot(q,q);vec2 ca=q*r2*.0014;
+   vec3 c=vec3(texture2D(tMap,uv0+ca).r,texture2D(tMap,uv0).g,texture2D(tMap,uv0-ca).b);
+   if(useAO>.5){float a=texture2D(tAO,uv0).x,l=dot(c,vec3(.25,.6,.15));a=mix(a,1.,smoothstep(1.3,3.2,l));c*=mix(vec3(a),pow(vec3(a),vec3(.86,.93,1.)),.7);}
+   if(useDOF>.5){vec4 b=texture2D(tBlur,uv0);c=mix(c,b.rgb,smoothstep(.02,.35,coc(uv0)));}
+   c+=texture2D(tBloom,uv0).rgb*bloom;c*=exposure;
+   c=neutral(max(c,0.));c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.06);
+   c*=1.-vignette*smoothstep(.16,.62,r2);
+   c=mix(c*12.92,1.055*pow(max(c,1e-5),vec3(1./2.4))-.055,step(.0031308,c));
+   c=mix(c,smoothstep(0.,1.,c),.13);
+   c+=(hash(gl_FragCoord.xy+fract(time)*517.)-.5)*.013;gl_FragColor=vec4(c,1.);}`,{tDepth:null,clip:E,tanHalf:d,focus:1000,far0:400,far1:1800,tMap:null,tAO:null,tBloom:null,tBlur:null,useAO:1,useDOF:0,bloom:0.5,exposure:1,time:0,vignette:0.34,dim:0,res:new U0.Vector2});function h(l,M0){X.material=l,Q.setRenderTarget(M0),Q.render($,J)}let s=0,p=0;function A0(l,M0,n){if(C&&l===s&&M0===p&&n===N)return;if(s=l,p=M0,!C||n!==N){C?.dispose(),N=n;let W=new U0.DepthTexture(l,M0,U0.UnsignedIntType);C=L({depthBuffer:!0,depthTexture:W,samples:n})}C.setSize(l,M0);let H=Math.max(2,l>>1),g=Math.max(2,M0>>1);F.forEach((W)=>W.setSize(H,g));let y=Math.max(2,Math.round(l/3)),u=Math.max(2,Math.round(M0/3));R.setSize(y,u),z.setSize(y,u),b.setSize(y,u),S.forEach((W,Q0)=>W.setSize(Math.max(2,l>>Q0+1),Math.max(2,M0>>Q0+1))),K.forEach((W,Q0)=>W.setSize(Math.max(2,l>>Q0+1),Math.max(2,M0>>Q0+1)))}function f(l,M0,n){Q.setRenderTarget(C),Q.render(l,M0),E.set(M0.near,M0.far),d.y=Math.tan(M0.fov*Math.PI/360),d.x=d.y*M0.aspect;let H=C.depthTexture,g=r.uniforms;if(n.ao)a.uniforms.tDepth.value=H,a.uniforms.res.value.set(F[0].width,F[0].height),a.uniforms.radius.value=n.aoRadius||80,h(a,F[0]),q.uniforms.tDepth.value=H,q.uniforms.tMap.value=F[0].texture,q.uniforms.dir.value.set(1/F[0].width,0),h(q,F[1]),q.uniforms.tMap.value=F[1].texture,q.uniforms.dir.value.set(0,1/F[0].height),h(q,F[0]);let y=C;S.forEach((W,Q0)=>{_.uniforms.tMap.value=y.texture,_.uniforms.px.value.set(1/y.width,1/y.height),_.uniforms.first.value=Q0?0:1,h(_,W),y=W});let u=S[5];for(let W=4;W>=0;W--)U.uniforms.tMap.value=u.texture,U.uniforms.tBase.value=S[W].texture,U.uniforms.px.value.set(1/u.width,1/u.height),h(U,K[W]),u=K[W];if(n.dof){for(let W of[O,r])W.uniforms.focus.value=n.focus,W.uniforms.far0.value=n.far0,W.uniforms.far1.value=n.far1;O.uniforms.tDepth.value=H,O.uniforms.tMap.value=C.texture,h(O,b),T.uniforms.tMap.value=b.texture,T.uniforms.px.value.set(1/b.width,1/b.height),T.uniforms.size.value=n.dof*p/1500,h(T,R),P.uniforms.tMap.value=R.texture,P.uniforms.px.value.set(1/R.width,1/R.height),h(P,z)}g.tDepth.value=H,g.tMap.value=C.texture,g.tAO.value=F[0].texture,g.tBloom.value=K[0].texture,g.tBlur.value=z.texture,g.useAO.value=n.ao?1:0,g.useDOF.value=n.dof?1:0,g.bloom.value=n.bloom??0.1,g.exposure.value=n.exposure??1,g.time.value=n.time||0,g.vignette.value=n.vignette??0.34,h(r,null)}return{size:A0,render:f,get target(){return C}}}var j0=Math.PI,i=1000,{rbox:v,cyl:c,ring:l7,plane:O0,disc:Z8,Kit:w0}=$9,W8=(Q,X,J)=>Math.min(J,Math.max(X,Q)),FQ=(Q)=>{return Q=W8(Q,0,1),Q*Q*(3-2*Q)},c0={high:{dpr:2,pixels:4000000,msaa:4,ao:!0,dof:12,shadow:2048,room:!0,scope:!0,floor:1900000},mid:{dpr:1.6,pixels:2100000,msaa:4,ao:!0,dof:0,shadow:2048,room:!0,scope:!0,floor:1e6},low:{dpr:1.6,pixels:1050000,msaa:2,ao:!1,dof:0,shadow:1024,room:!1,scope:!1,floor:420000}};async function $6(Q){let X={};return await Promise.all(Object.entries(Q).map(async([J,$])=>{let L=new Image;L.src=$,await L.decode(),X[J]=L})),X}function C6({host:Q,canvas:X,scope:J,art:$,quality:L,WORLD:C}){let N=c0[L]||c0.high,F=N.pixels,S=1,K=1,R=1,z=null,E=new B.WebGLRenderer({canvas:X,...{antialias:!1,alpha:!1,powerPreference:"high-performance",depth:!1,stencil:!1}});X.addEventListener("webglcontextlost",(Y)=>Y.preventDefault()),Z6(),E.shadowMap.enabled=!0,E.shadowMap.type=B.PCFSoftShadowMap,E.toneMapping=B.NoToneMapping,E.outputColorSpace=B.LinearSRGBColorSpace,E.info.autoReset=!1;let d=F9(E),a=null,q=new B.Scene;q.background=new B.Color(2762272);let _=new B.PerspectiveCamera(34,1,20,9500),U=new B.PerspectiveCamera(26,1.25,30,4000),M=new CQ(_,X);Object.assign(M,{enableDamping:!0,dampingFactor:0.08,enablePan:!1,minDistance:200,maxDistance:2700,maxPolarAngle:j0*0.62,rotateSpeed:0.6,zoomSpeed:0.7});let O=M6(),T=G6($),P=N6(),r=C.board,h=C.stand,s=C.chute,p=C.deckY*i,A0=s.floor*i,f=372,l=300,M0=-452,n=1236,H=-990,g=478,y=s.x0*i,u=s.x1*i,W=s.z0*i,Q0=(Y,V,j)=>{let Z=Y.clone();return Z.repeat.set(V,j??V),Z.needsUpdate=!0,Z},B0=Q0(O.powder,2.2),t=(Y,V=Y)=>new B.Vector2(Y,V),_0=(Y,V,j=0,Z={})=>new B.MeshStandardMaterial({color:Y,roughness:V,metalness:j,...Z}),G0=(Y,V,j={})=>new B.MeshPhysicalMaterial({color:Y,roughness:V,...j}),b0=(Y,V)=>{let j=new B.MeshBasicMaterial;return j.userData={base:new B.Color(Y),k:V},j.color.copy(j.userData.base).multiplyScalar(V),j},u0=(Y,V={})=>_0(16777215,0.42,0,{map:K0(Y),transparent:!0,...V}),A={white:_0(15133164,0.46,0,{normalMap:B0,normalScale:t(0.16)}),panel:_0(11845578,0.5,0.1,{normalMap:B0,normalScale:t(0.16)}),body:_0(15527666,0.4,0,{vertexColors:!0,envMapIntensity:0.62,normalMap:B0,normalScale:t(0.12)}),gloss:G0(15922165,0.3,{clearcoat:0.8,clearcoatRoughness:0.12}),head:G0(16053751,0.24,{clearcoat:1,clearcoatRoughness:0.07}),grey:_0(11186360,0.55,0,{normalMap:B0,normalScale:t(0.2)}),wall:_0(15133164,0.5,0,{vertexColors:!0,normalMap:B0,normalScale:t(0.16)}),steel:_0(13949149,0.26,1,{roughnessMap:Q0(O.streak,1,3),envMapIntensity:1.35}),chrome:_0(13883615,0.07,1),bar:_0(14080734,0.15,1),ball:_0(13225685,0.16,1),brass:_0(15778403,0.2,1,{envMapIntensity:1.45}),dark:_0(1381915,0.62),rubber:_0(1052948,0.86),hole:new B.MeshBasicMaterial({color:1381914}),yellow:G0(16763151,0.3,{clearcoat:0.7,clearcoatRoughness:0.12}),chain:G0(16763666,0.34,{clearcoat:0.5,clearcoatRoughness:0.2}),pink:G0(15765440,0.38,{clearcoat:0.4,clearcoatRoughness:0.3}),net:_0(15856628,0.36,0),foam:_0(16251129,0.92,0,{normalMap:Q0(O.powder,3),normalScale:t(0.8)}),tube:b0(15988991,6),strip:b0(16186111,3.4),ledA:b0(3397375,4.2),ledB:b0(16732062,4.2),board:new B.MeshBasicMaterial({map:K0(T6())}),marquee:new B.MeshBasicMaterial({map:K0(T.marquee)}),price:u0(T.price),limit:u0(T.limit),pop:u0(T.pop),outlet:u0(T.outlet),coin:_0(16777215,0.35,0,{map:K0(T.coin)}),label:u0(T.label),tagL:u0(T.tagL),tagR:u0(T.tagR),acrylic:G0(16055295,0.06,{transparent:!0,opacity:0.13,depthWrite:!1,side:B.DoubleSide,envMapIntensity:1.2}),acrylicEdge:G0(11127250,0.12,{transparent:!0,opacity:0.78,depthWrite:!0,emissive:13627124,emissiveIntensity:0.1}),glass:G0(0,0.03,{transparent:!0,blending:B.AdditiveBlending,depthWrite:!1,roughnessMap:Q0(O.smudge,1),envMapIntensity:0.8,side:B.DoubleSide}),case:G0(15923451,0.08,{transparent:!0,opacity:0.2,depthWrite:!1,side:B.DoubleSide,envMapIntensity:1.15,clearcoat:1,clearcoatRoughness:0.05}),caseTop:G0(14674158,0.34,{transparent:!0,opacity:0.3,depthWrite:!0,roughnessMap:Q0(O.scratch,2.2),clearcoat:0.55,clearcoatRoughness:0.22,envMapIntensity:1}),casePrint:_0(16777215,0.9,0,{map:K0(T.plate,{aniso:16}),transparent:!0,depthWrite:!1}),slick:G0(16777215,0.12,{map:K0(T.glossy,{aniso:16}),clearcoat:1,clearcoatRoughness:0.03,envMapIntensity:1.25})};A.board.color.setScalar(0.98),A.marquee.color.setScalar(1.5),A.glass.roughness=0.28,A.body.userData.shadeY=[-990,-120,0.42],((Y)=>{return Y.onBeforeCompile=(V)=>{V.fragmentShader=V.fragmentShader.replace("#include <opaque_fragment>",`float edgeK=pow(1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.),3.);outgoingLight+=vec3(.86,.95,.97)*edgeK*.35;diffuseColor.a=min(1.,diffuseColor.a+edgeK*.4);
+#include <opaque_fragment>`)},Y})(A.case);let L8=(Y)=>{let V=Y.onBeforeCompile;Y.onBeforeCompile=(j,Z)=>{V(j,Z),j.fragmentShader=j.fragmentShader.replace("#include <lights_fragment_end>",`#include <lights_fragment_end>
+reflectedLight.directSpecular*=.06;
+#ifdef USE_CLEARCOAT
+clearcoatSpecularDirect*=.06;
+#endif`)}};for(let Y of[A.case,A.caseTop,A.slick,A.white,A.foam])L8(Y);function T6(){return $0(1480,1060,(Y,V,j)=>{let Z=$.back;Y.drawImage(Z,0,0,Z.width,Z.height,0,0,V,j)})}let n8=C.prize,u9=n8.w*i,K7=n8.h*i,H9=n8.d*i,O8=G9(u9,K7,H9),q6=Q0(O.laminate,1),g9={};function a7(Y){return g9[Y]||(g9[Y]=j6($,Y,u9,K7,H9,N===c0.low?4.5:7).map((V,j)=>j===3?_0(16777215,0.8,0,{map:K0(V)}):G0(16777215,0.42,{map:K0(V,{aniso:16}),clearcoat:0.8,clearcoatRoughness:0.1,clearcoatNormalMap:q6,clearcoatNormalScale:t(0.085),specularIntensity:0.5})))}function K6(Y,V,j,Z,G,D){let I=D-G,e=(G+D)/2;Y.add(v(16,Z,I,2.4),A.white,V*(f+4),j,e);for(let Y0=G+18;Y0<D-10;Y0+=25)for(let k of[-Z*0.26,Z*0.26])Y.add(Z8(4.6,16),A.hole,V*(f-4.3),j+k,Y0,0,-V*j0/2,0,!1)}function z6(Y){for(let I of[-1,1]){Y.add(p7(590,302,0.97,0.72),A.wall,I*(f+9),209,-2,0,-I*j0/2,0),Y.add(v(14,1050,764,4),A.body,I*(f+13),-465,-76),Y.add(v(3,420,360,1),A.grey,I*(f+20),-560,-76);for(let e=-740;e<-400;e+=22)Y.add(v(2,6,280,0.8),A.dark,I*(f+22),e,-76);for(let e of[210,-360])Y.add(c(30,20,"x",22),A.rubber,I*330,H+26,e)}Y.add(v(f-u+8,12,590,2),A.white,(f+8+u)/2,p-6,2),Y.add(v(u-y+22,12,W+293,2),A.white,(y+u)/2-5,p-6,(W-293)/2),Y.add(v(5,16,l-W-12,1.6),A.gloss,u+1,p-1,(l+W)/2-4),Y.add(v(u-y+8,16,5,1.6),A.gloss,(y+u)/2,p-1,W-1);let V=p-12-A0,j=(p-12+A0)/2;Y.add(p7(u-y,V,0.8,0.24),A.wall,(y+u)/2,j,W),Y.add(p7(l+20-W,V,0.8,0.24),A.wall,y,j,(l+20+W)/2,0,j0/2,0),Y.add(p7(l+20-W,V,0.8,0.24),A.wall,u,j,(l+20+W)/2,0,-j0/2,0),Y.add(v(u-y,10,l+24-W,2),A.rubber,(y+u)/2,A0-5.4,(l+24+W)/2);for(let I=y+10;I<u-4;I+=9)Y.add(v(3.4,1.2,l+14-W,0.4),A.dark,I,A0-0.7,(l+14+W)/2);Y.add(v(3,3,l-W-24,1),A.strip,u-3,p-10,(l+W)/2,0,0,0,!1),Y.add(v(u-y-8,3,3,1),A.strip,(y+u)/2,p-10,W+3,0,0,0,!1),Y.add(v(f*2+4,g-p-14,8,2),A.panel,0,(g+p-14)/2,-291);for(let I of[-124,124])Y.add(v(1.4,g-p-40,1,0.3),A.grey,I,(g+p)/2-20,-286.7);Y.add(v(f*2+4,14,168,2.5),A.white,0,g-7,-370),Y.add(v(f*2+4,40,4,1.6),A.white,0,g-24,-286);for(let I=-300;I<=300;I+=120)Y.add(c(4.4,2,"z",18),A.steel,I,g-24,-283.4);Y.add(v(f*2-12,60,4,1.4),A.acrylic,0,g+30,-287,0,0,0,!1),Y.add(v(f*2-12,2.2,4.4,0.6),A.acrylicEdge,0,g+60,-287,0,0,0,!1),Y.add(O0(f*2+16,(f*2+16)*0.716),A.board,0,n-266,M0+4,0,0,0,!1),Y.add(v(f*2+16,936,6,2),A.white,0,784,M0-1),Y.add(v(f*2-6,5,6,1.5),A.strip,0,n-14,M0+12,0,0,0,!1);let Z=A0-8,G=-240,D=l+9;Y.add(v(f*2+28,p-G+4,14,3),A.body,0,(p+4+G)/2,D),Y.add(v(f+14+y,G-Z,14,3),A.body,(-f-14+y)/2,(Z+G)/2,D),Y.add(v(f+14-u,G-Z,14,3),A.body,(f+14+u)/2,(Z+G)/2,D),Y.add(v(f*2+28,Z-H-20,14,3),A.body,0,(Z+H+20)/2,D);for(let[I,e,Y0,k]of[[(y+u)/2,G-3,u-y+18,9],[(y+u)/2,Z+3,u-y+18,9],[y-4,(Z+G)/2,9,G-Z],[u+4,(Z+G)/2,9,G-Z]])Y.add(v(Y0,k,12,3),A.chrome,I,e,D+6);Y.add(O0(u-y+10,37),A.outlet,(y+u)/2,G+29,D+7.4,0,0,0,!1),Y.add(v(400,330,4,3),A.body,150,-690,D+7);for(let I of[-20,320])Y.add(c(11,6,"z",24),A.chrome,I,-690,D+11),Y.add(v(2,9,1,0.3),A.hole,I,-690,D+14.4);Y.add(v(720,34,700,4),A.dark,0,H+12,-76),Y.add(v(f*2+28,16,26,4),A.gloss,0,p+2,l+3),Y.add(N9([[l+10,-26],[l+36,-30],[l+164,-82],[l+170,-96],[l+160,-130],[l+40,-180],[l+10,-182]],f*2+24,4),A.gloss,0,0,0),Y.add(v(f*2+24,3,3,1),A.ledA,0,-110,l+171,0,0,0,!1)}function P6(Y,V){K6(Y,V,408,104,-290,286);for(let j of[-262,258]){Y.add(v(20,300,34,3),A.white,V*(f+3),208,j);for(let Z=92;Z<340;Z+=25)Y.add(Z8(4,14),A.hole,V*(f-7.3),Z,j,0,-V*j0/2,0,!1);for(let Z of[372,446])Y.add(c(5,3,"x",6),A.steel,V*(f-5),Z,j)}Y.add(v(14,404,156,3),A.white,V*(f+2),g+178,-372);for(let j of[l-2,M0+6])Y.add(v(26,n-p+20,26,5,2),A.white,V*(f+4),(n+p)/2+6,j),Y.add(v(5,n-p-30,5,1.6),V<0?A.ledA:A.ledB,V*(f-10),(n+p)/2,j+(j>0?-6:9),0,0,0,!1),Y.add(v(3,n-p-30,8,1),A.gloss,V*(f-8),(n+p)/2,j+(j>0?-13:16));Y.add(v(26,24,l-M0,4),A.white,V*(f+4),n-12,(l+M0)/2),Y.add(v(26,24,560,2),A.white,V*(f-38),n-46,-6),Y.add(c(5,560,"z",14),A.chrome,V*(f-38),n-62,-6)}function v6(Y){Y.add(v(f*2+28,24,24,4),A.white,0,n-12,l-2),Y.add(v(f*2+28,24,24,4),A.white,0,n-12,M0+6),Y.add(v(f*2+36,150,48,7,2),A.gloss,0,n+72,l-14),Y.add(O0(f*2-6,121),A.marquee,0,n+72,l+11,0,0,0,!1);for(let V of[n+2,n+142])Y.add(v(f*2+28,5,5,1.5),A.ledB,0,V,l+9,0,0,0,!1);for(let V of[-1,1])Y.add(v(20,150,740,5),A.gloss,V*(f+3),n+72,-78),Y.add(v(3,5,720,1),V<0?A.ledA:A.ledB,V*(f+14),n+6,-78,0,0,0,!1)}function w6(Y){Y.add(v(f*2+10,8,l-M0,2),A.white,0,n+8,(l+M0)/2,0,0,0,!1);for(let V of[218,40,-140,-330])Y.add(v(650,9,22,3),A.tube,0,n-4,V,0,0,0,!1),Y.add(v(690,5,44,2),A.gloss,0,n+2,V,0,0,0,!1)}let S8=(Y,V,j=!0)=>Y.map((Z)=>{let G=new B.Mesh(Z.geo,Z.mat);return G.castShadow=j&&Z.cast,G.receiveShadow=!Z.mat.isMeshBasicMaterial&&Z.mat!==A.body&&Z.mat!==A.gloss,V.add(G),G}),D8=(Y,...V)=>{let j=new w0;return Y(j,...V),j.geometries()},y9=new B.Group,o8=new B.Group,i8=new B.Group;q.add(y9,o8,i8);let W9=D8(z6),r8=D8(v6),s8=D8(w6);S8(W9,y9),S8(r8,i8,!1),S8(s8,o8,!1);let b9=[-1,1].map((Y)=>{let V=new B.Group,j=D8(P6,Y);return S8(j,V),q.add(V),{q:V,parts:j}}),f6=b9.flatMap((Y)=>Y.parts),I8=new B.Group;q.add(I8);{let Y=new w0;Y.add(O0(f*2+4,n-p-24),A.glass,0,(n+p)/2,l+4,0,0,0,!1),Y.add(O0(72,96),A.price,-f+66,1132,l+6,0,0,0,!1),Y.add(O0(96,96),A.limit,-f+72,1022,l+6,0,0,0,!1),Y.build(I8).forEach((j)=>{if(j.material===A.glass)j.renderOrder=6});let V=new w0;V.add(O0(176,112),A.pop,262,g+20,-281,-0.06,0,0.03,!1),V.build(q)}let k9=[-1,1].map((Y)=>{let V=new B.Mesh(O0(l-M0,n-p-24),A.glass);return V.position.set(Y*(f+12),(n+p)/2,(l+M0)/2),V.rotation.y=Y*j0/2,V.renderOrder=6,q.add(V),V}),a8=[];for(let Y=0;Y<2;Y++)for(let V=0;V<4;V++)a8.push([(V-1.5)*174+(Y?3:0)+Math.sin(V*7+Y*3)*2.4,g+K7/2+Y*(K7+0.6)+0.4,-370+Math.sin(V*5+Y)*3,Math.sin(V*11+Y*5)*0.03,0]);for(let Y of[0,1,3])a8.push([(Y-1.5)*174-2,g+K7*2.5+1.6,-372,Math.sin(Y*3)*0.05,0]);let Y7=a8.map(([Y,V,j,Z,G])=>new B.Matrix4().compose(new B.Vector3(Y,V,j),new B.Quaternion().setFromEuler(new B.Euler(G,Z,0)),new B.Vector3(1,1,1))),z7=new B.InstancedMesh(O8,a7("standard"),Y7.length);Y7.forEach((Y,V)=>z7.setMatrixAt(V,Y));{let Y=new B.Color(0.64,0.64,0.67);for(let V=0;V<Y7.length;V++)z7.setColorAt(V,Y)}z7.castShadow=z7.receiveShadow=!0,q.add(z7);let G7=new B.Group;G7.position.set(0,-52,l+100),G7.rotation.x=Math.atan2(52,128),q.add(G7);{let Y=new w0;Y.add(v(180,5,104,3),A.dark,-150,1.5,0),Y.add(v(310,3,104,3),A.dark,140,1.5,0),Y.add(v(92,5,70,3),A.gloss,-304,1.5,0);for(let[V,j]of[[-234,-46],[-66,-46],[-234,46],[-66,46],[-8,-46],[288,-46],[-8,46],[288,46]])Y.add(c(3,2,"y",12),A.steel,V,3.6,j);Y.build(G7)}let R8=new B.Mesh(O0(154,86),new B.MeshBasicMaterial({map:P.tex}));R8.material.color.setScalar(1.3),R8.rotation.x=-j0/2,R8.position.set(-150,4.3,0),G7.add(R8);let c8=new B.Mesh(O0(84,62),A.coin);c8.rotation.x=-j0/2,c8.position.set(-304,4.3,0),G7.add(c8);let x9=[[1,46,16762414,T.arrowX],[2,140,3135156,T.arrowZ],[3,234,16740255,T.arrowDown]].map(([Y,V,j,Z])=>{let G=new B.Group;G.position.set(V,3,0),G7.add(G);let D=new w0;D.add(c(40,9,"y",44,36),A.chrome,0,3,0),D.add(c(34,9,"y",44),A.rubber,0,4.6,0),D.build(G);let I=G0(j,0.22,{clearcoat:1,clearcoatRoughness:0.05,emissive:j,emissiveMap:K0(Z,{srgb:!1}),emissiveIntensity:0.1}),e=[[0,14],[18,13.4],[25,11.4],[29,8],[30,3],[30,-8]].map(([Z0,N0])=>t(Z0,N0)).reverse(),Y0=new B.LatheGeometry(e,44),k=Y0.attributes.position,x=Y0.attributes.uv;for(let Z0=0;Z0<k.count;Z0++)x.setXY(Z0,k.getX(Z0)/62+0.5,-k.getZ(Z0)/62+0.5);let V0=new B.Mesh(Y0,I);V0.position.y=6,V0.castShadow=!0,G.add(V0);let F0=new B.Mesh(l7(35.5,1.5,"y",44),b0(j,3));return F0.position.y=8.4,G.add(F0),{id:Y,g:G,top:V0,halo:F0,mat:I,press:0}}),P7=new B.Group;P7.position.set((y+u)/2,-246,l+12),q.add(P7);{let Y=u-y-8,V=-246-A0-6,j=new B.Mesh(v(Y,V,4,1.6),G0(9081500,0.08,{transparent:!0,opacity:0.34,depthWrite:!1,envMapIntensity:1.1,clearcoat:1,clearcoatRoughness:0.04}));j.position.y=-V/2,P7.add(j);let Z=new B.Mesh(O0(Y,V),new B.MeshBasicMaterial({map:K0(T.flap),transparent:!0,depthWrite:!1}));Z.position.set(0,-V/2,3),Z.renderOrder=2,P7.add(Z);let G=new B.Mesh(c(4,Y+4,"x",14),A.steel);P7.add(G)}let E8=new B.PointLight(16773336,0,460,1.6);E8.position.set((y+u)/2,-262,170),q.add(E8);let P0=[(h.cx+h.hx)*i,h.top*i,h.cz*i],k0=(h.cx-h.hx)*i,N7=h.hz*i,v7=2*h.hx*i;{let Y=new w0,[V,j,Z]=P0;Y.add(c(7,540,"z",20),A.bar,V+2,j-5,-2);for(let G of[-262,258]){Y.add(v(20,176,4,1.4),A.white,V+2,p+86,G+(G>0?9:-9)),Y.add(v(40,5,34,1.6),A.white,V+2,p+2.5,G);for(let D=p+26;D<p+165;D+=25)Y.add(Z8(4,14),A.hole,V+2,D,G+(G>0?6.7:-6.7),0,G>0?j0:0,0,!1);Y.add(v(26,24,22,4,2),A.gloss,V+2,j-5,G),Y.add(c(3.6,3,"x",6),A.steel,V-12,j-5,G)}Y.build(q)}let c7=new B.Group;c7.position.set(...P0),q.add(c7);{let Y=new w0;for(let j=1;j<15;j++)Y.add(c(1.55,2*N7,"z",8),A.net,-v7*j/15,0,0);for(let j=1;j<10;j++)Y.add(c(1.55,v7,"x",8),A.net,-v7/2,-2.6,-N7+2*N7*j/10);for(let j of[-N7,N7])Y.add(c(2.7,v7+4,"x",12),A.net,-v7/2,-2,j);for(let j of[0,-v7])Y.add(c(2.7,2*N7+5,"z",12),A.net,j,-2,0);for(let j of[-62,0,62])Y.add(l7(9.4,1.5,"z",22),A.yellow,2,-5,j);Y.build(c7)}let t8=[1,-1].map((Y)=>{let V=new B.Group;q.add(V);let j=new B.Group;q.add(j);let Z=new w0;return Z.add(c(3.1,26,"y",16),A.yellow,0,1,0),Z.add(c(5.4,5,"y",18),A.yellow,0,14,0),Z.add(l7(4.4,1.2,"z",18),A.steel,0,20.5,0),Z.build(j),{s:Y,g:V,pin:j,z:P0[2]+Y*(N7+7)}}),w7=11,T8=17.6;function u6(){let Y=[],V=5.6,j=T8/2+2.1-5.6;for(let Z=0;Z<=28;Z++){let G=Z/28*j0*2;Y.push(new B.Vector3(Math.cos(G)*5.6,Math.sin(G)*5.6+(Math.sin(G)>=0?j:-j),0))}return new B.TubeGeometry(new B.CatmullRomCurve3(Y.slice(0,-1),!0,"catmullrom",0.35),40,2.05,8,!0)}let Z7=new B.InstancedMesh(u6(),A.chain,w7*2);Z7.castShadow=Z7.receiveShadow=!0,Z7.frustumCulled=!1,q.add(Z7);let _7={p:[],q:[],ready:!1},t7=new B.Group;q.add(t7);let x0=new B.Group;x0.matrixAutoUpdate=!1,t7.add(x0);let y0=r.thick*i,l0=r.hx*2*i,o0=r.hz*2*i;{let Y=new w0,V=l0/2,j=o0/2,Z=y0/2;Y.add(v(l0-4,2.6,o0-4,0.8),A.case,0,-Z+1.3,0,0,0,0,!1);for(let G of[-1,1])Y.add(v(l0,y0-5,3,1),A.case,0,-1,G*(j-1.5),0,0,0,!1),Y.add(v(3,y0-5,o0-6,1),A.case,G*(V-1.5),-1,0,0,0,0,!1);for(let G of[-V/3,V/3])Y.add(v(2,y0-8,o0-8,0.6),A.case,G,-1,0,0,0,0,!1);for(let G of[-1,1])for(let D of[Z-1,-Z+1.2])Y.add(v(l0,1.6,1.8,0.5),A.acrylicEdge,0,D,G*(j-0.8)),Y.add(v(1.8,1.6,o0,0.5),A.acrylicEdge,G*(V-0.8),D,0);for(let G of[-1,1])for(let D of[-1,1])Y.add(v(2.2,y0-3,2.2,0.7),A.acrylicEdge,G*(V-1),0,D*(j-1));for(let[G,D,I,e]of[[-V+52,-j+34,84,46],[V-52,-j+34,84,46],[-V+44,j-32,70,42],[V-44,j-32,70,42]])Y.add(v(I,17,e,6,2),A.foam,G,-Z+11.5,D);for(let G of[-150,150])Y.add(v(34,20,4.4,1.6),A.case,G,2,j+2.2,0,0,0,!1),Y.add(v(34,1.8,5.4,0.6),A.acrylicEdge,G,11,j+2.4),Y.add(v(22,1.6,5,0.5),A.acrylicEdge,G,-6,j+2.4);for(let G of[-1,1])for(let D of[-1,1])Y.add(c(4.6,2.2,"y",20),A.steel,G*(V-14),Z+0.7,D*(j-14)),Y.add(v(6,0.5,1.2,0.2),A.hole,G*(V-14),Z+1.9,D*(j-14),0,G*D*0.7,0,!1);Y.add(O0(212,24),A.label,0,-2,j+0.4,0,0,0,!1),Y.add(O0(44,20),A.tagL,-V+36,Z+0.35,j-15,-j0/2,0,0,!1),Y.add(O0(44,20),A.tagR,V-36,Z+0.35,j-15,-j0/2,0,0,!1),Y.build(x0).forEach((G)=>{G.renderOrder=G.material===A.case?1:G.material===A.acrylicEdge?2:3})}let e7=new B.Mesh(v(l0-1,4,o0-1,1),A.caseTop);e7.position.y=y0/2-2,e7.receiveShadow=!0,e7.renderOrder=2.5,x0.add(e7);let f7=new B.Mesh(O0(l0-8,o0-8),A.casePrint);f7.rotation.x=-j0/2,f7.position.y=y0/2+0.12,f7.receiveShadow=!0,f7.renderOrder=3,x0.add(f7);let $7=new B.Mesh(O0(l0-3,o0-3),new B.ShadowMaterial({color:1581614,opacity:0.6,depthWrite:!1}));$7.rotation.x=-j0/2,$7.position.y=y0/2+0.2,$7.receiveShadow=!0,$7.renderOrder=4,x0.add($7);let C7=new B.Mesh(O0(l0-3,o0-3),A.slick);C7.rotation.x=-j0/2,C7.position.y=y0/2+0.08,C7.receiveShadow=C7.castShadow=!0,x0.add(C7);let e8=new B.Group;q.add(e8);let q8=null,m0=(Y)=>new B.Vector3(Y[0]*i,Y[1]*i,Y[2]*i),K8=new B.Vector3(0,1,0),h9=(Y,V)=>new B.Matrix4().set(Y[0],Y[1],Y[2],V[0]*i,Y[3],Y[4],Y[5],V[1]*i,Y[6],Y[7],Y[8],V[2]*i,0,0,0,1),d9=(Y)=>{Y.traverse((V)=>{if(V.isMesh&&V.userData.own)V.geometry.dispose()}),Y.clear()},u7=(Y)=>Y.forEach((V)=>{V.userData.own=!0}),X7=new B.Group,H7=new B.Group;q.add(X7),X7.add(H7);{let Y=[[0,3],[30,2.6],[58,2.4],[76,4],[86,9],[91,17],[92.5,25],[91,33],[85,42],[74,49.5],[60,54.5],[44,57.5],[30,59],[26,60.5],[26,68],[0,68]].map(([D,I])=>t(D,I)),V=new B.SplineCurve(Y.slice(1,13)).getPoints(64),j=[t(0,2.6),...V,t(26,60.5),t(26,68),t(0,68)],Z=new B.Mesh(new B.LatheGeometry(j,96),A.head);Z.castShadow=Z.receiveShadow=!0,X7.add(Z);let G=new w0;G.add(l7(91.6,0.7,"y",96),A.grey,0,21,0),G.add(c(70,1.4,"y",64),A.gloss,0,2.2,0),G.add(l7(62,1.8,"y",72),A.ledA,0,2.2,0,0,0,0,!1);for(let D=0;D<6;D++){let I=D*j0/3+0.3;G.add(c(3.4,2.4,"y",6),A.steel,Math.cos(I)*50,1.6,Math.sin(I)*50)}G.add(c(11,8,"y",30),A.steel,0,1,0),G.add(c(6,6,"y",24),A.chrome,0,-2,0),G.add(c(33,7,"y",44),A.gloss,0,71,0),G.add(v(76,12,20,5,2),A.gloss,0,77,0),G.add(v(20,12,76,5,2),A.gloss,0,77,0);for(let[D,I]of[[30,0],[-30,0],[0,30],[0,-30]])G.add(c(7,9,"y",18),A.gloss,D,87,I),G.add(c(4,3,"y",6),A.steel,D,92.5,I);G.add(c(23,20,"y",36),A.gloss,0,90,0),G.build(X7)}let p9=[[14.5,A.chrome],[18.5,A.gloss],[23,A.gloss]].map(([Y,V])=>{let j=new B.Mesh(c(Y,1,"y",30),V);return j.castShadow=!0,j.receiveShadow=!0,H7.add(j),j}),H6=[18.8,23.4].map((Y)=>{let V=new B.Mesh(c(Y+2.2,9,"y",30),A.dark);return H7.add(V),V}),z8=new B.Mesh(Z9(15,8,2.3,230),_0(1645086,0.48));z8.castShadow=!0,H7.add(z8);let g7=new B.Group,y7=new B.Group;q.add(g7,y7);{let Y=new w0;Y.add(v(620,30,40,3),A.white,0,n-46,0),Y.add(c(5,620,"x",14),A.chrome,0,n-58,26),Y.add(c(5,620,"x",14),A.chrome,0,n-58,-26);for(let j of[-1,1])Y.add(v(34,40,74,5),A.gloss,j*(f-46),n-46,0);for(let j=0;j<24;j++)Y.add(v(17,12,18,2.4),A.dark,-280+j*18,n-24,-24);Y.build(g7);let V=new w0;V.add(v(112,34,92,7,2),A.gloss,0,n-62,0),V.add(v(80,16,60,4),A.dark,0,n-82,0),V.add(c(28,16,"y",36),A.gloss,0,n-92,0);for(let j of[-40,40])for(let Z of[-26,26])V.add(c(8,13,"x",18),A.chrome,j,n-52,Z);V.build(y7)}let U7=new B.Mesh(c(3.4,1,"y",14,2.4),A.chrome);U7.castShadow=!0,q.add(U7);let Q9=96,Q8=new B.InstancedMesh(new B.SphereGeometry(1.78,14,10),A.ball,Q9),Y8=new B.InstancedMesh(c(0.62,1,"y",6),A.steel,Q9);for(let Y of[Q8,Y8])Y.castShadow=!0,Y.frustumCulled=!1,q.add(Y);let W7=[0,1].map(()=>{let Y=new B.Mesh(new B.BufferGeometry,A.chrome);return Y.castShadow=!0,q.add(Y),Y}),_8=new B.Mesh(c(2.5,8,"y",16),A.chrome);_8.castShadow=!0,q.add(_8);let J7=new B.Mesh(new B.BufferGeometry,A.chrome);J7.castShadow=!0,q.add(J7);let V7=new B.Mesh(O8,a7("standard"));V7.castShadow=V7.receiveShadow=!0,q.add(V7);let Y9=260,F7=new B.BufferGeometry;F7.setAttribute("position",new B.BufferAttribute(new Float32Array(Y9*3),3));let X8=new B.Line(F7,new B.LineBasicMaterial({color:new B.Color(16727423).multiplyScalar(1.6),transparent:!0,opacity:0.9}));X8.frustumCulled=!1,X8.visible=!1,q.add(X8);let A7=[];function l9(Y){z=Y;let V=Y.P;if(d9(e8),q8)d9(q8.hooks);x0.matrix.copy(h9(V.boardBox.R,V.boardBox.c)),x0.matrixWorldNeedsUpdate=!0;let j=!!Y.setup.slippery;C7.visible=j,$7.visible=!j,e7.visible=f7.visible=!j;let Z=new w0,G=new B.Matrix4().extractRotation(x0.matrix),D=new B.Euler().setFromRotationMatrix(G);V.bars.forEach((k,x)=>{let V0=m0(k.a),F0=m0(k.b),Z0=V0.clone().add(F0).multiplyScalar(0.5);Z.push(Z0.x,Z0.y,Z0.z,D.x,D.y,D.z),Z.add(c(k.r*i,V0.distanceTo(F0),"x",26),A.bar);for(let N0 of[-1,1])Z.add(c(11,30,"x",26),A.grey,N0*(f-26),0,0),Z.add(c(11.4,2,"x",26),A.steel,N0*(f-41),0,0),Z.add(c(3.6,5,"y",6),A.steel,N0*(f-26),12,0),Z.add(c(11.6,13,"x",26),A.pink,N0*(l0/2+9),0,0),Z.add(v(7,14,7,2),A.pink,N0*(l0/2+9),11,0);Z.pop();for(let N0 of[-1,1]){let D0=N0<0?V0:F0;Z.add(v(12,34,34,4),A.gloss,N0*(f-9),D0.y,D0.z),Z.add(c(6,4,"x",6),A.steel,N0*(f-16),D0.y+12,D0.z+(x?11:-11))}}),t8.forEach((k)=>{let x=V.bars[k.s>0?1:0],V0=(k0/i-x.a[0])/(x.b[0]-x.a[0]),F0=(x.a[1]+(x.b[1]-x.a[1])*V0)*i,Z0=(x.a[2]+(x.b[2]-x.a[2])*V0)*i,N0=Z0+k.s*12.5,D0=P0[1]-20,S7=F0-D0;Z.add(v(20,S7+16,3,1),A.white,k0-4,D0+S7/2+8,N0);for(let h0=D0+18;h0<F0-16;h0+=22)Z.add(Z8(3.4,14),A.hole,k0-4,h0,N0+1.7,0,0,0,!1),Z.add(Z8(3.4,14),A.hole,k0-4,h0,N0-1.7,0,j0,0,!1);Z.add(c(11.5,16,"x",24),A.gloss,k0-4,F0,Z0),Z.add(v(16,9,16,2),A.gloss,k0-4,F0,Z0+k.s*8),Z.add(v(20,7,Math.abs(N0-k.z)+10,2),A.white,k0-4,P0[1]-9,(N0+k.z)/2),Z.add(v(15,9,13,2.5),A.white,k0-1,P0[1]-4,k.z)}),u7(Z.build(e8));let I=new B.Group;t7.add(I);let e=V.hooks.map((k)=>{let x=[m0(k.wire[0][0]),...k.wire.map((q0)=>m0(q0[1]))],V0=new B.Group,F0=new B.Group,Z0=m0(k.pivot),N0=new B.Vector3(k.R[2],k.R[5],k.R[8]);I.add(V0),V0.add(F0),F0.position.copy(Z0);let D0=k.rw*i,S7=(q0,M8)=>{let h7=new B.CatmullRomCurve3(M8,!1,"centripetal"),B7=new B.Mesh(new B.TubeGeometry(h7,Math.max(30,M8.length*8),D0,16,!1),A.brass);B7.castShadow=B7.receiveShadow=!0,q0.add(B7),u7([B7])};S7(V0,x.slice(0,k.hinge+1)),S7(F0,x.slice(k.hinge).map((q0)=>q0.clone().sub(Z0)));let h0=new w0;h0.add(c(D0*1.22,6.2,"z",18),A.steel);let d0=h0.build(V0);u7(d0),d0.forEach((q0)=>{q0.position.copy(Z0),q0.quaternion.setFromUnitVectors(new B.Vector3(0,0,1),N0)});let D7=new B.Mesh(new B.SphereGeometry(D0*1.16,18,14),A.brass);D7.position.copy(x.at(-1)).sub(Z0),D7.castShadow=!0,F0.add(D7),u7([D7]);let E0=new B.Group;E0.matrixAutoUpdate=!1,E0.matrix.copy(h9(k.R,k.origin)),I.add(E0);let W0=new B.Shape;W0.moveTo(-16.6,0.6),W0.lineTo(16.6,0.6),W0.lineTo(11.4,13.6),W0.lineTo(-11.4,13.6),W0.closePath();let j8=new B.ExtrudeGeometry(W0,{depth:20.4,bevelEnabled:!0,bevelSize:1.5,bevelThickness:1.5,bevelSegments:4});j8.translate(0,0,-10.2);let I7=new B.Mesh(j8,A.yellow);I7.castShadow=I7.receiveShadow=!0,E0.add(I7),u7([I7]);let r0=new w0;r0.add(c(7,1.4,"y",26),A.steel,0,15.7,0),r0.add(c(5.6,4.6,"y",6),A.steel,0,18.6,0);for(let q0=21.6;q0<26.4;q0+=1.1)r0.add(l7(D0+0.05,0.32,"y",18),A.brass,0,q0,0);for(let q0 of[-1,1])r0.add(c(2.8,1.6,"z",18),A.steel,q0*7.5,7,12),r0.add(v(3.6,0.7,0.5,0.2),A.hole,q0*7.5,7,12.9,0,0,0.6,!1);return u7(r0.build(E0)),{G:V0,gate:F0,axis:N0}});q8={hooks:I,wires:e},J7.geometry.dispose(),J7.geometry=new B.TorusGeometry(V.Rc*i,V.rt*i,22,120);let Y0=V.rt*i+2.4;W7.forEach((k,x)=>{k.geometry.dispose(),k.geometry=new B.TorusGeometry(x?3.1:Y0,x?0.8:1,10,32)}),V7.material=a7(Y.setup.package),z7.material=V7.material,_7.ready=!1,A7=[],F7.setDrawRange(0,0),x9[2].g.visible=!!Y.setup.descentButton,O7=U8=0,n9(0)}let L7=new B.Vector3,g6=new B.Vector3,H0=new B.Vector3,P8=new B.Quaternion,y6=new B.Quaternion,b7=new B.Matrix4,W6=new B.Vector3(1,1,1),b6=new B.Vector3,U8=0,O7=0;function m9(Y,V,j,Z,G,D){L7.copy(Z).sub(j);let I=L7.length()||0.000001;if(L7.multiplyScalar(1/I),P8.setFromUnitVectors(K8,L7),G)P8.multiply(y6.setFromAxisAngle(K8,G));Y.setMatrixAt(V,b7.compose(g6.copy(j).add(Z).multiplyScalar(0.5),P8,b6.set(1,D?I:1,1)))}function k6(Y,V){let j=new B.CatmullRomCurve3(Y,!1,"centripetal"),Z=j.getPoints(Y.length*5);Z.push(V);let G=0,D=0,I=4.75,e=[];for(let Y0=1;Y0<Z.length;Y0++){let k=Z[Y0-1],x=Z[Y0],V0=k.distanceTo(x);while(D<=V0&&G<Q9)e.push(k.clone().lerp(x,V0?D/V0:0)),D+=I,G++;D-=V0}e.forEach((Y0,k)=>{if(Q8.setMatrixAt(k,b7.compose(Y0,P8.identity(),W6)),k)m9(Y8,k-1,e[k-1],Y0,0,!0)}),Q8.count=G,Y8.count=Math.max(0,G-1),Q8.instanceMatrix.needsUpdate=Y8.instanceMatrix.needsUpdate=!0}function x6(Y,V,j,Z){let{p:G,q:D}=_7,I=w7+1;if(!_7.ready){for(let k=0;k<I;k++){let x=k/w7;G[k]=V.clone().lerp(j,x).add(new B.Vector3(Math.sin(x*j0)*10,-Math.sin(x*j0)*4,0)),D[k]=G[k].clone()}_7.ready=!0,Y=0.6}let e=Math.min(90,Math.max(1,Math.round(Y*240))),Y0=0.004166666666666667;for(let k=0;k<e;k++){for(let x=1;x<I;x++){if(x===I-1&&!Z)continue;H0.copy(G[x]).sub(D[x]).multiplyScalar(0.985),D[x].copy(G[x]),G[x].add(H0),G[x].y-=9810*Y0*Y0}for(let x=0;x<10;x++){if(G[0].copy(V),!Z)G[I-1].copy(j);for(let V0=1;V0<I;V0++){let F0=G[V0-1],Z0=G[V0];H0.copy(Z0).sub(F0);let N0=H0.length()||0.000001;if(N0<=T8&&!(V0===1&&N0<T8*0.98))continue;if(H0.multiplyScalar((N0-T8)/N0*0.5),V0===1)Z0.addScaledVector(H0,-2);else if(V0===I-1&&!Z)F0.addScaledVector(H0,2);else F0.add(H0),Z0.sub(H0)}}for(let x=1;x<I;x++)if(x<I-1||Z)G[x].y=Math.max(G[x].y,P0[1]+3)}}function n9(Y){let{P:V,x:j,np:Z}=z,G=(z.head[0]+z.drift[0])*i,D=z.head[1]*i,I=(z.head[2]+z.drift[1])*i,e=z.head[0]*i,Y0=z.head[2]*i;X7.position.set(G,D,I),g7.position.z=Y0,y7.position.set(e,0,Y0);let k=n-100-D;H7.rotation.z=(G-e)/k,H7.rotation.x=-(I-Y0)/k;let x=k-96,V0=Math.min(x,Math.max(70,x*0.42)),F0=Math.min(x,Math.max(110,x*0.72));[x,F0,V0].forEach((I0,v0)=>{p9[v0].scale.y=I0,p9[v0].position.y=96+x-I0/2}),H6.forEach((I0,v0)=>{I0.position.y=96+x-[F0,V0][v0]+4}),z8.position.set(-31,84,-8),z8.scale.y=(x+18)/230;let Z0=m0(j[0]);if(U7.visible=V.rootLen>0,U7.visible)L7.set(G,D,I),H0.copy(Z0).sub(L7),U7.scale.y=H0.length(),U7.position.copy(L7).addScaledVector(H0,0.5),U7.quaternion.setFromUnitVectors(K8,H0.normalize());let N0=z.ring,D0=m0(N0.c),S7=m0(j[Z-1]);J7.position.copy(D0),J7.quaternion.set(...N0.q);let h0=new B.Vector3(0,0,1).applyQuaternion(J7.quaternion),d0=S7.clone().sub(D0);if(d0.addScaledVector(h0,-d0.dot(h0)),d0.lengthSq()<0.000001)d0.set(0,1,0);d0.normalize();let D7=D0.clone().addScaledVector(d0,V.Rc*i),E0=m0(j[Z-2]).sub(D7).normalize(),W0=new B.Vector3().crossVectors(h0,d0).normalize();if(E0.addScaledVector(W0,-E0.dot(W0)),E0.lengthSq()<0.00001)E0.copy(d0);E0.normalize();let j8=V.rt*i+2.4,I7=D7.clone().addScaledVector(E0,j8-1-V.rt*i),r0=new B.Vector3().crossVectors(E0,W0);W7[0].position.copy(I7),W7[0].quaternion.setFromRotationMatrix(b7.makeBasis(r0,E0,W0));let q0=I7.clone().addScaledVector(E0,j8+2.4);W7[1].position.copy(q0),W7[1].quaternion.setFromRotationMatrix(b7.makeBasis(W0,E0,r0.clone().negate()));let M8=q0.clone().addScaledVector(E0,6.6);_8.position.copy(M8),_8.quaternion.setFromUnitVectors(K8,E0);let h7=[];for(let I0=0;I0<Z-2;I0++)h7.push(m0(j[I0]));let B7=M8.clone().addScaledVector(E0,4);if(h7.at(-1).distanceTo(B7)<5)h7.pop();k6([...h7,B7],B7);let u8=z.board.b*i;t7.position.set(V.U[0]*u8,V.U[1]*u8,V.U[2]*u8),V.hooks.forEach((I0,v0)=>{let{G:H8,gate:G8,axis:c6}=q8.wires[v0];H8.position.set(I0.flex[0]*i,I0.flex[1]*i,I0.flex[2]*i),G8.quaternion.setFromAxisAngle(c6,I0.angle)});let j7=z.delivery;V7.position.set(j7.x*i,j7.y*i,j7.z*i),V7.rotation.z=j7.angle,c7.rotation.z=j7.gate;let r6=z.P.boardR,X6=t8[0],s6=(k0+14)/i-r.cx,a6=new B.Vector3(k0+14,V.boardBox.c[1]*i+r6[3]*s6*i-y0/2-3+u8,X6.z-3),d7=new B.Vector3(k0,P0[1]+20+15*j7.pull,X6.z);if(x6(Y,a6,d7,j7.open),j7.open)d7.copy(_7.p[w7]);t8.forEach((I0,v0)=>{I0.pin.position.set(d7.x,d7.y-20,v0?2*P0[2]-d7.z:d7.z)});for(let I0=0;I0<2;I0++)for(let v0=0;v0<w7;v0++){let H8=(G8)=>I0?G8.clone().setZ(2*P0[2]-G8.z):G8;m9(Z7,I0*w7+v0,H8(_7.p[v0]),H8(_7.p[v0+1]),v0%2?j0/2:0)}if(Z7.instanceMatrix.needsUpdate=!0,O7+=(-U8*120-O7*5)*Y,U8=W8(U8+O7*Y,0,0.6),P7.rotation.x=-U8,X8.visible&&Y>0){if(A7.push(D0.x,D0.y,D0.z),A7.length>Y9*3)A7.splice(0,A7.length-Y9*3);F7.attributes.position.array.set(A7),F7.attributes.position.needsUpdate=!0,F7.setDrawRange(0,A7.length/3)}}function h6(Y){if(Y.type==="landed")O7=5.2;else if(Y.type==="impact"&&Y.surface==="tray")O7=Math.max(O7,Y.speed*1.6)}let J8=new B.Group,V8=new B.Group;q.add(J8,V8);let v8=[new B.Group,new B.Group];q.add(...v8);let _9=new B.Mesh(O0(12000,12000),_0(16777215,0.34,0,{map:K0(T.floor,{repeat:[13,13],aniso:16}),envMapIntensity:0.5}));_9.rotation.x=-j0/2,_9.position.y=H-10,q.add(_9);let X9=new B.MeshBasicMaterial({map:K0(T.wall,{repeat:[2,1]})}),U9=()=>X9.color.setScalar(N.room?1:0.24);{for(let[Z,G,D]of[[0,-4200,0],[0,4200,j0],[-4800,0,j0/2],[4800,0,-j0/2]]){let I=new B.Mesh(O0(12000,3200),X9);I.position.set(Z,H+1600,G),I.rotation.y=D,J8.add(I)}let Y=new B.Mesh(O0(12000,12000),_0(12170928,0.95,0,{envMapIntensity:0.35}));Y.rotation.x=j0/2,Y.position.y=2150,J8.add(Y);let V=new B.InstancedMesh(v(1180,14,150,4),b0(16774886,4),24),j=0;for(let Z=-3750;Z<=3750;Z+=1500)for(let G=-3300;G<=3300;G+=2200)V.setMatrixAt(j++,b7.makeTranslation(Z,2138,G));J8.add(V),T.signs.forEach((Z,G)=>{let D=new B.MeshBasicMaterial({map:K0(Z)});D.color.setScalar(1.3);for(let I of[1,-1]){let e=new B.Mesh(O0(1900,410),D);if(e.position.set((G-1)*2350*I,1640,-4150*I),I<0)e.rotation.y=j0;J8.add(e)}})}let J9=f*2+42,o9=["light","standard","heavy"],i9=[...W9,...f6,...r8,...s8],A8=[];for(let Y=-3;Y<=3;Y++)A8.push([Y*J9,-2150,0]),A8.push([Y*J9,2900,j0]);for(let Y of[-1000,-215,680,1465])A8.push([-2850,Y,j0/2]),A8.push([2850,Y,-j0/2]);let r9=!1;function s9(){r9=!0;let Y=A8.map(([V,j,Z])=>new B.Matrix4().makeRotationY(Z).setPosition(V,0,j));for(let{geo:V,mat:j}of i9){if(j.transparent)continue;let Z=new B.InstancedMesh(V,j,Y.length);Y.forEach((G,D)=>Z.setMatrixAt(D,G)),Z.frustumCulled=!1,V8.add(Z)}o9.forEach((V,j)=>{let Z=Y.filter((e,Y0)=>Y0%3===j),G=new B.InstancedMesh(O8,a7(V),Z.length*Y7.length),D=new B.Matrix4,I=0;for(let e of Z)for(let Y0 of Y7)G.setMatrixAt(I++,D.multiplyMatrices(e,Y0));G.frustumCulled=!1,V8.add(G)})}if(v8.forEach((Y,V)=>{let j=V?1:-1;Y.position.x=j*J9;for(let D of i9){let I=new B.Mesh(D.geo,D.mat);I.userData.crown=r8.includes(D)||s8.includes(D),Y.add(I)}let Z=o9[V*2],G=new B.InstancedMesh(O8,a7(Z),Y7.length+1);Y7.forEach((D,I)=>G.setMatrixAt(I,D)),G.setMatrixAt(Y7.length,b7.makeRotationY(0.16*j).setPosition(50,P0[1]+K7/2,P0[2])),Y.add(G);for(let D of c7.children)Y.add(new B.Mesh(D.geometry,D.material).translateX(P0[0]).translateY(P0[1]).translateZ(P0[2]));for(let D of x0.children){if(D===C7||D===$7)continue;let I=new B.Mesh(D.geometry,D.material);I.position.set(0,r.top*i-y0/2,r.cz*i).add(D.position),I.quaternion.copy(D.quaternion),I.renderOrder=D.renderOrder,Y.add(I)}for(let D of[-117,117]){let I=new B.Mesh(c(8,f*2,"x",18),A.bar);I.position.set(0,r.top*i-y0-8,r.cz*i+D),Y.add(I)}}),V8.visible=N.room,U9(),N.room)s9();let f0=new B.DirectionalLight(16776697,1.35);f0.position.set(-26,1500,34),f0.target.position.set(0,0,-20),q.add(f0,f0.target),f0.castShadow=!0,Object.assign(f0.shadow.camera,{left:-430,right:430,top:430,bottom:-430,near:250,far:2100}),f0.shadow.mapSize.set(N.shadow,N.shadow),f0.shadow.bias=-0.0006,f0.shadow.normalBias=1.1,f0.shadow.radius=0.045;let a9=new B.DirectionalLight(15397119,0.5);a9.position.set(200,300,900),q.add(a9);let d6=new B.PMREMGenerator(E);function p6(){let Y=[X7,g7,y7,Q8,Y8,...W7,_8,J7,U7,V7,t7,Z7,...k9,I8],V=Y.map((D)=>D.visible);Y.forEach((D)=>D.visible=!1);for(let D of[A.ledA,A.ledB])D.color.multiplyScalar(0.3);if(!N.room)X9.color.setRGB(0.62,0.7,1);let j=(D,I,e,Y0)=>{let k=new B.WebGLCubeRenderTarget(Y0,{type:B.HalfFloatType,generateMipmaps:!0,minFilter:B.LinearMipmapLinearFilter}),x=new B.CubeCamera(8,9000,k);x.position.set(D,I,e),x.update(E,q);let V0=d6.fromCubemap(k.texture);return k.dispose(),V0.texture};q.environment=null;let Z=j(0,640,40,256);q.environment=Z;let G=j(0,640,40,256);q.environment=G,Z.dispose(),A.glass.envMap=j(0,560,950,256),A.glass.needsUpdate=!0,Y.forEach((D,I)=>D.visible=V[I]),U9()}for(let Y of[X7,g7,y7])Y.traverse((V)=>{V.castShadow=!1});let c9=(Y)=>z.P.hooks.reduce((V,j)=>Math.abs(V.origin[2]-Y)<Math.abs(j.origin[2]-Y)?V:j).origin,l6={front:()=>({pos:[0,850,1500],tgt:[0,572,-16],H:885,W:770}),side:()=>({pos:[1420,760,-6],tgt:[0,548,-10],H:900,W:660}),hook:()=>{let Y=c9(z.head[2]).map((V)=>V*i);return{pos:[Y[0]+165,Y[1]+150,Y[2]+290],tgt:[Y[0]-6,Y[1]+44,Y[2]],H:158,W:176}},top:()=>({pos:[20,1950,40],tgt:[20,460,-12],H:600,W:790}),prize:()=>({pos:[-120,400,960],tgt:[-46,262,0],H:440,W:600}),tray:()=>({pos:[-300,-236,1150],tgt:[-248,-334,300],H:330,W:420})},T0=null,k7="front",x7=!1,V9=!1,t9=[];function m6(Y){let V=new B.Vector3(...Y.pos),j=new B.Vector3(...Y.tgt),Z=S/K,G=Math.max(Y.H/2,Y.W/2/Z),D=V.distanceTo(j),I=G/D;if(I>0.62){let e=G/0.62;V.sub(j).multiplyScalar(e/D).add(j),D=e,I=0.62}return{p:V,t:j,fov:Math.atan(I)*360/j0}}function A9(Y,V,j=0.6){let{p:Z,t:G,fov:D}=m6(l6[Y]());if(k7=Y,x7=!1,t9.forEach((I)=>I(Y)),V){T0=null,_.position.copy(Z),M.target.copy(G),_.fov=D,_.updateProjectionMatrix(),M.update();return}T0={t:0,d:j,p0:_.position.clone(),t0:M.target.clone(),f0:_.fov,p1:Z,t1:G,f1:D}}M.addEventListener("start",()=>{x7=!0,T0=null});let e9=!0,B8=0;function w8(){if(S=Q.clientWidth||800,K=Q.clientHeight||600,_.aspect=S/K,R=Math.min(N.dpr,window.devicePixelRatio||1,Math.sqrt(F/(S*K))),N===c0.high&&R<1.25)R=Math.min(1.25,Math.sqrt(F/(S*K)));E.setPixelRatio(R),E.setSize(S,K,!1),d.size(Math.round(S*R),Math.round(K*R),N.msaa),_.updateProjectionMatrix()}function Q6(){if(!Q.clientWidth||!Q.clientHeight)return;if(w8(),V9){if(!x7)A9(k7,!0);M9(0)}}function Y6(Y,V=!1){e9=V;let j=c0[Y];if(!j)return;if(N=j,F=j.pixels,j.room&&!r9)s9();if(V8.visible=j.room,U9(),f0.shadow.mapSize.x!==j.shadow)f0.shadow.mapSize.set(j.shadow,j.shadow),f0.shadow.map?.dispose(),f0.shadow.map=null;if(w8(),V9)M9(0)}function n6(Y){if(!e9||Y>0.4||Y<=0)return null;if(B8=Y>0.028?B8+1:Math.max(0,B8-1.5),B8<45)return null;if(B8=0,F>N.floor)return F=Math.max(N.floor,F*0.72),w8(),null;let V=N===c0.high?"mid":N===c0.mid?"low":null;if(V)Y6(V,!0);return V}let i0=0,B9=0,f8=new B.Color;function o6(Y,V){i0+=Y;let j=z.delivery,Z=j.detected,G=j.open,D=Math.sin(i0*0.5);B9+=Y*(Z?1.3:0),f8.setHSL(Z?B9%1:G?0.1:0.535+0.03*D,1,0.55),A.ledA.color.copy(f8).multiplyScalar(G&&!Z?2.6+2.4*Math.sin(i0*16):4.1),f8.setHSL(Z?(B9+0.5)%1:G?0.08:0.92+0.02*D,1,0.62),A.ledB.color.copy(f8).multiplyScalar(G&&!Z?2.6-2.4*Math.sin(i0*16):4.1),E8.intensity+=((Z?90000*(0.85+0.15*Math.sin(i0*10)):30000)-E8.intensity)*Math.min(1,Y*6);for(let I of x9){let e=V.lit[I.id],Y0=V.held[I.id];I.press+=((Y0?1:0)-I.press)*(1-Math.exp(-Y*32)),I.top.position.y=6-6*I.press;let k=Y0?2.6:e?1.15+0.75*Math.sin(i0*6.2):0.1;I.mat.emissiveIntensity+=(k-I.mat.emissiveIntensity)*(1-Math.exp(-Y*18)),I.halo.material.color.copy(I.halo.material.userData.base).multiplyScalar(Y0?6:e?2.2+1.4*Math.sin(i0*6.2):0.25)}P.paint(V.lcd)}function j9(Y){let V=Y.position,j=V.y>n-60,Z=[-1,1].map((G)=>G*V.x>f+20&&V.z<Math.abs(V.x)*1.25);o8.visible=i8.visible=X7.visible=g7.visible=y7.visible=!j,[0,1].forEach((G)=>{b9[G].q.visible=!Z[G]&&!j,k9[G].visible=!Z[G]&&!j,v8[G].visible=!Z[G]});for(let G of v8)for(let D of G.children)if(D.userData.crown)D.visible=!j;I8.visible=V.z>l&&!j}let _6=(Y,V,j)=>({ao:N.ao,aoRadius:W8(V*0.06,14,70),dof:k7==="top"&&Y===_&&!x7?0:N.dof,focus:V,far0:Math.max(150,V*0.08),far1:Math.max(560,V*(k7==="side"?0.95:0.6)),bloom:0.06,exposure:1,time:j,vignette:0.26});function M9(Y){if(T0){T0.t=Math.min(1,T0.t+Y/T0.d);let x=FQ(T0.t);if(_.position.lerpVectors(T0.p0,T0.p1,x),M.target.lerpVectors(T0.t0,T0.t1,x),_.fov=T0.f0+(T0.f1-T0.f0)*x,T0.t>=1)T0=null}M.update();let V=_.position.distanceTo(M.target);_.near=W8(V*0.05,8,70),_.updateProjectionMatrix(),_.updateMatrixWorld(),j9(_),E.info.reset(),E.shadowMap.autoUpdate=!0,E.setScissorTest(!1),E.setViewport(0,0,S,K),d.render(q,_,_6(_,V,i0));let j=N.scope&&["front","side","top"].includes(k7)&&!x7&&!T0;if(J.hidden=!j,!j||!J.offsetWidth)return;let Z=J.offsetWidth-4,G=J.offsetHeight-4;if(!a)a=F9(E);let D=Math.max(1.25,R);a.size(Math.round(Z*D),Math.round(G*D),4);let I=c9(z.ring.c[2]).map((x)=>x*i),e=z.board.b*i;U.position.set(I[0]+118,I[1]+150+e,I[2]+232),U.aspect=Z/G,U.fov=29,U.updateProjectionMatrix(),U.lookAt(I[0]-3,I[1]+31+e,I[2]),U.updateMatrixWorld(),j9(U),E.shadowMap.autoUpdate=!1;let Y0=J.offsetLeft+2,k=K-J.offsetTop-G-2;E.setViewport(Y0,k,Z,G),E.setScissor(Y0,k,Z,G),E.setScissorTest(!0),a.render(q,U,{..._6(U,292,i0),dof:N.dof?7:0,vignette:0.1}),E.setScissorTest(!1),E.setViewport(0,0,S,K),E.shadowMap.autoUpdate=!0}function i6(Y){l9(Y),w8(),j9({position:new B.Vector3(0,700,1000)}),q.updateMatrixWorld(!0),p6(),A9("front",!0),V9=!0,new ResizeObserver(Q6).observe(Q)}return{start:i6,build:l9,sync:n9,event:h6,lights:o6,draw:M9,setView:A9,resize:Q6,setQuality:Y6,watch:n6,onView:t9,controls:M,cam:_,sc:q,rend:E,T:B,mat:A,get view(){return k7},get userMoved(){return x7},get tier(){return Object.keys(c0).find((Y)=>c0[Y]===N)},get info(){return{...E.info.render,dpr:R,w:S,h:K}},trail(Y){X8.visible=Y,A7=[],F7.setDrawRange(0,0)}}}function F6(Q,X=!0){let J,$,L,C=0,N=0,F=0,S,K,R,z,b,E,d,a={},q=Q,_=(H,g=1)=>Math.min(g,Math.max(0,H)),U=(H,g,y)=>{let u=J.createGain();return u.gain.value=y,H.connect(u),u.connect(g),u.gain};function M(H,g="sine"){let y=J.createOscillator();return y.type=g,y.frequency.value=H,y}function O(H,g,y=!1){let u=J.createBufferSource(),W=J.createBiquadFilter();return u.buffer=z,u.loop=y,W.type="bandpass",W.frequency.value=H,W.Q.value=g,u.connect(W),{src:u,filter:W}}function T(){let H=J.createGain(),g=M(80,"triangle"),y=M(550),u=O(900,1.8,!0);U(g,H,0.48),U(y,H,0.18),U(u.filter,H,0.9);let W=M(23);U(W,y.frequency,7),g.start(),y.start(),u.src.start(),W.start();let Q0=U(H,K,0);return(B0,t,_0)=>{let G0=J.currentTime;Q0.setTargetAtTime(B0*0.19,G0,0.033),g.frequency.setTargetAtTime(t,G0,0.038),y.frequency.setTargetAtTime(t*(6.08-_0*0.33),G0,0.032),u.filter.frequency.setTargetAtTime(250+t*9,G0,0.06)}}function P(){if(J&&q&&!document.hidden&&J.state!=="running")J.resume().catch(()=>{})}function r(){if(J)return P();if(!q)return;try{J=new(window.AudioContext||window.webkitAudioContext)({latencyHint:"interactive"}),z=J.createBuffer(1,J.sampleRate*2,J.sampleRate);let H=z.getChannelData(0);for(let W=0;W<H.length;W++)H[W]=Math.random()*2-1;let g=J.createDynamicsCompressor();g.threshold.value=-13,g.ratio.value=4,g.attack.value=0.004,S=J.createGain(),S.gain.value=0.65,S.connect(g),g.connect(J.destination),R=J.createGain(),R.connect(S);for(let W of[0.014,0.032,0.057]){let Q0=J.createDelay(0.1);Q0.delayTime.value=W,R.connect(Q0),U(Q0,S,0.15*(1-W*11))}K=J.createStereoPanner?J.createStereoPanner():J.createGain(),K.connect(R),b=T(),E=T();let y=O(1550,0.8,!0);y.src.start(),d=U(y.filter,R,0);let u=O(180,0.75,!0);if(u.src.start(),U(u.filter,R,0.069),X)l(!0);P()}catch{J?.close().catch(()=>{}),J=null}}function h(H,g,y,u,W,Q0){let B0=J.currentTime+W,t=U(g,Q0,0);t.setValueAtTime(0,B0),t.linearRampToValueAtTime(Math.max(0.0002,y),B0+0.002),t.exponentialRampToValueAtTime(0.0001,B0+u),H.start(B0),H.stop(B0+u+0.005)}function s(H,g,y,u=0,W=R,Q0=H){if(!J||!q)return;let B0=M(H);B0.frequency.exponentialRampToValueAtTime(Q0,J.currentTime+u+y),h(B0,B0,g,y,u,W)}function p(H,g,y,u=0,W=R){if(!J||!q)return;let Q0=O(H,1.05);h(Q0.src,Q0.filter,g,y,u,W)}function A0(H,g,y,u=0,W=K){for(let[Q0,B0]of[[1,1],[2.41,0.48],[4.15,0.24]])s(H*Q0,g*B0,y/Math.sqrt(Q0),u,W);p(H*2,g*0.84,0.033,u,W)}function f(H,g=190,y=0){s(g,H*0.72,0.156,y,R,g*0.58),p(g*3,H*2,0.137,y),p(g*9,H*0.58,0.048,y)}function l(H){if(X=H,!J)return;if(!$){$=J.createGain(),$.gain.value=0,$.connect(S);for(let[_0,G0,b0,u0]of[[430,0.5,0.05,0.09],[980,1.1,0.017,0.16],[2500,0.9,0.005,0.23]]){let A=O(_0,G0,!0),f9=U(A.filter,$,b0),L8=M(u0);U(L8,f9,b0*0.45),A.src.start(),L8.start()}L=J.createBiquadFilter(),L.type="bandpass",L.frequency.value=1150,L.Q.value=0.42,L.connect($);let B0=J.createDelay(0.5),t=J.createGain();B0.delayTime.value=0.21,t.gain.value=0.28,L.connect(B0),B0.connect(t),t.connect(B0),t.connect($)}if($.gain.setTargetAtTime(H?1.5:0,J.currentTime,0.4),clearInterval(C),C=0,!H)return;let g=0.23809523809523808,y=(B0)=>440*2**((B0-69)/12),u=[[48,55,64,67],[45,52,60,64],[53,57,60,65],[55,59,62,67]],W=[79,-1,76,79,81,-1,79,-1,76,-1,72,74,76,-1,-1,-1,77,-1,76,74,72,-1,69,-1,71,72,74,-1,79,-1,-1,-1],Q0=(B0,t,_0,G0,b0)=>{let u0=M(B0,b0),A=J.createGain();A.gain.setValueAtTime(0.0001,t),A.gain.linearRampToValueAtTime(G0,t+0.012),A.gain.exponentialRampToValueAtTime(0.0001,t+_0),u0.connect(A),A.connect(L),u0.start(t),u0.stop(t+_0+0.02)};N=J.currentTime+0.3,C=setInterval(()=>{if(J.state!=="running"||document.hidden||!q){N=Math.max(N,J.currentTime+0.1);return}if(N<J.currentTime)N=J.currentTime+0.05;while(N<J.currentTime+0.5){let B0=u[(F>>3)%4],t=F%8;if(t%4===0)Q0(y(B0[0]),N,0.32,0.06,"triangle");Q0(y(B0[[1,2,3,2,1,3,2,3][t]]),N,0.15,0.018,"square");let _0=W[F%32];if(_0>0&&(F>>5)%4!==3)Q0(y(_0),N,0.22,0.03,"triangle");if(Math.random()<0.008)for(let G0=0;G0<5;G0++)Q0(y(84+[0,4,7,12,16][G0]),N+G0*0.09,0.2,0.012,"sine");F++,N+=g}},120)}function M0(H,g){if(!J||!q)return;let y=g.delivery.spec.mass;switch(H.type){case"state":if(["descend","ascend","bottom","return","toppause"].includes(H.state))p(1820,0.16,0.047),f(0.095,302,0.013);break;case"latch":A0(810,0.136,0.21),f(0.18,280,0.024);for(let u=0;u<6;u++)p(3100+Math.random()*1900,0.09-u*0.011,0.022,0.03+u*0.041+Math.random()*0.014);break;case"gate-stop":A0(518,_(H.speed/4)*0.14,0.26);break;case"board-drop":f(_(H.speed)*0.31,164),A0(660,0.072,0.23);break;case"board-release":A0(1490,0.075,0.12);break;case"stall":s(144,0.089,0.22,0,K,47);break;case"impact":if(f(_(H.speed*Math.sqrt(y)*0.44,0.46),(H.surface==="tray"?125:220)/(0.74+y)),H.surface==="rack")A0(565,_(H.speed)*0.08,0.23);break;case"win":[0,7,11,14,16,19,24].forEach((u,W)=>{let Q0=329.63*2**(u/12);s(Q0,0.14,0.44,W*0.091),s(Q0*2,0.038,0.24,W*0.091)});break}}function n(H){let g=H.peak;if(J&&q){let y=Math.hypot(H.headV[0],H.headV[2]),u=H.headV[1],W=u>0,Q0=_(H.board.b/0.009),B0=_(Math.abs(u)/0.115);K.pan?.setTargetAtTime(H.head[0]*1.6,J.currentTime,0.035),b(_(y/0.14),46+y*564+(H.state==="movez"?9:0),0),E(B0*(0.86+0.45*Q0),36+B0*(W?108:74),Q0),d.setTargetAtTime(_(H.delivery.slide)*0.255,J.currentTime,0.018);for(let t of["hook","board","chain","bar"]){if(g[t]<0.038||J.currentTime-(a[t]??-1)<0.058)continue;a[t]=J.currentTime;let _0=_(Math.sqrt(g[t])*0.33,0.23);if(t==="hook")A0(69.60000000000001/H.P.D,_0,0.34);if(t==="board")f(_0,325);if(t==="chain")A0(2620,_0*0.36,0.107);if(t==="bar")A0(930,_0*1.1,0.42),f(_0*0.5,240)}}g.hook=g.board=g.chain=g.bar=0}return{init:r,wake:P,event:M0,update:n,sleep(){if(J)J.suspend().catch(()=>{})},get on(){return q},get ambience(){return X},set ambience(H){l(H)},get context(){return J},get output(){return S},set on(H){if(q=H,q)r();if(J)S.gain.setTargetAtTime(q?0.65:0,J.currentTime,0.009)},button(H){p(H?2160:3200,0.26,0.047),f(0.12,H?275:363,0.005)},coin(H){let g=H===500?1250:1670;A0(g,0.175,0.25,0,R),A0(g*0.87,0.105,0.175,0.064,R),f(0.2,215,0.14),s(880,0.099,0.196,0.19),s(1318.5,0.095,0.203,0.27)}}}var{HookMachine:D6,WORLD:LQ,OPTIONS:gQ,DEFAULT_SETUP:z9}=window.HookPhysics,m=(Q)=>document.getElementById(Q),R0={get(Q,X){try{let J=localStorage.getItem("hookdai:"+Q);return J?JSON.parse(J):X}catch(J){return X}},set(Q,X){try{localStorage.setItem("hookdai:"+Q,JSON.stringify(X))}catch(J){}}},k8=window.claude?.hot,q7={setup:R0.get("setup",null),preset:R0.get("preset","basic"),log:R0.get("log",[]),spent:R0.get("spent",0),gets:R0.get("gets",0),budget:R0.get("budget",1000),secret:R0.get("secret",!1)},x8=[{id:"basic",name:"横向きフック",tag:"練習台",note:"開いた側が左。まずはここから",setup:{}},{id:"back",name:"奥向きフック",tag:"縦ゆれ",note:"手前に来たときに奥へ押す",setup:{hookDir:"back"}},{id:"front",name:"手前向きフック",tag:"むずかしい",note:"まっすぐは入りにくい。ななめから",setup:{hookDir:"front"}},{id:"L",name:"L字フック",tag:"横から",note:"真上やすべらせが使えない",setup:{hookType:"L"}},{id:"triple",name:"フック3本",tag:"いちばん奥",note:"まず1本にしぼる",setup:{hookType:"triple",hookZ:0}},{id:"bigring",name:"大きいリング",tag:"すべる板",note:"すべりと回転を使う",setup:{ringSize:"big",slippery:!0}},{id:"edge",name:"下降ぎりぎり",tag:"見つけたらラッキー",note:"板にぎりぎりつかない深さ",setup:{descent:"edge"}},{id:"button",name:"自分で下ろせる台",tag:"周期の練習",note:"③で下ろす。もう一度で止まる",setup:{descentButton:!0}},{id:"tilt",name:"傾いた板",tag:"すべる先を読む",note:"左が低く、よくすべる",setup:{tilt:"left",slippery:!0}},{id:"swingroot",name:"根元がゆれる台",tag:"読みにくい",note:"撤退の判断の練習にも",setup:{rootSwing:!0,drive:"wavy"}},{id:"random",name:"おまかせ",tag:"設定はひみつ",note:"入れる前に7つを見る",random:!0}],L9=[{group:"① 景品",key:"prizePrice",label:"買うといくら",options:[[800,"800円"],[1500,"1,500円"],[3000,"3,000円"]]},{key:"package",label:"箱の種類",options:[["light","軽量 105g"],["standard","標準 205g"],["heavy","重量 335g"]]},{group:"② リング",key:"ringSize",label:"大きさ",options:[["small","小 40mm"],["mid","中 48mm"],["big","大 60mm"]]},{key:"ringThick",label:"厚み",options:[["thin","細い"],["mid","ふつう"],["thick","太い"]]},{key:"ringWeight",label:"重さ",options:[["light","軽い"],["mid","ふつう"],["heavy","重い"]]},{group:"③ チェーン",key:"chainLen",label:"長さ",options:[[0.15,"15cm"],[0.22,"22cm"],[0.3,"30cm"]]},{key:"rootSwing",label:"根元",options:[[!1,"動かない"],[!0,"ゆれる"]]},{group:"④ フック",key:"hookType",label:"形",options:[["q","はてな"],["L","L字"],["triple","3本"]]},{key:"hookDir",label:"開いた側",options:[["left","左"],["right","右"],["back","奥"],["front","手前"]]},{key:"hookYaw",label:"角度",range:[-20,20,5],unit:"°",scale:1},{group:"⑤ 板",key:"tilt",label:"傾き",options:[["none","なし"],["front","手前が低い"],["back","奥が低い"],["left","左が低い"],["right","右が低い"]]},{key:"slippery",label:"すべり",options:[[!1,"ふつう"],[!0,"よくすべる"]]},{key:"hookX",label:"フックの左右",range:[-0.08,0.12,0.01],unit:"cm",scale:100},{key:"hookZ",label:"フックの前後",range:[-0.08,0.06,0.01],unit:"cm",scale:100},{group:"⑥ どこまで下りるか",key:"descent",label:"深さ",options:[["edge","ぎりぎり"],["normal","ふつう"],["deep","深い"]]},{key:"descentButton",label:"下降ボタン",options:[[!1,"なし（自動）"],[!0,"あり（自分で）"]]},{group:"⑦ 機械のくせ",key:"drive",label:"動き方",options:[["brisk","きびきび"],["smooth","なめらか"],["wavy","波打つ"]]},{key:"speed",label:"速さ",options:[[0.09,"ゆっくり"],[0.12,"ふつう"],[0.15,"はやい"]]},{key:"drift",label:"下りと上りのずれ",options:[[!1,"なし"],[!0,"あり"]]}],O9={get:["取れた!!","r-get"],lift:["掛かったけど外れた","r-lift"],top:["てっぺんに当たった","r-top"],touch:["当たったけど入らず","r-touch"],miss:["フックに届かず","r-miss"]},I6=["","①","②","③","④","⑤"],OQ={x:["","右はし","右からもどる","まん中","左はし","左からもどる"],z:["","手前はし","手前からもどる","まん中","奥はし","奥からもどる"]},Q7=q7.preset||"basic",m7=!!q7.secret,z0=Object.assign({},z9,q7.setup||{}),S9=new D6(z0),w=S9,C0=!1;w.spent=q7.spent||0;w.gets=q7.gets||0;w.log=q7.log||[];w.playNo=w.log.length?w.log[0].no:0;var e0=q7.budget||1000;function T7(){R0.set("setup",z0),R0.set("preset",Q7),R0.set("log",w.log.slice(0,60)),R0.set("spent",w.spent),R0.set("gets",w.gets),R0.set("budget",e0),R0.set("secret",m7)}k8?.snapshot?.(()=>({setup:z0,preset:Q7,log:w.log.slice(0,60),spent:w.spent,gets:w.gets,budget:e0,secret:m7}));function SQ(){let Q=(J)=>J[Math.floor(Math.random()*J.length)],X={};for(let J of L9)if(J.options)X[J.key]=Q(J.options)[0];else{let[$,L,C]=J.range;X[J.key]=+($+C*Math.floor(Math.random()*((L-$)/C+1))).toFixed(3)}if(X.prizePrice=Q([800,1500,3000]),Math.random()<0.7)X.descentButton=!1;if(Math.random()<0.6)X.rootSwing=!1;if(X.hookType==="triple")X.hookZ=0;return X}var J0=null,L6=(Q)=>{let X=m("loading");if(X)X.textContent=Q},DQ=matchMedia("(pointer: coarse)").matches||Math.min(screen.width,screen.height)<700,n0=R0.get("quality","auto");function P9(){for(let Q of Object.values(E9))Q.t=0,Q.last=null,Q.vals.length=0;J0.build(w)}var S0=F6(R0.get("sound",!0),R0.get("ambience",!0));m("tSound").setAttribute("aria-pressed",String(S0.on));var t0={slow:!1,trail:!1,clock:!0};function D9(Q){let X=m("btn"+Q);if(C0||X.getAttribute("aria-disabled")==="true"||X.classList.contains("down"))return;m8(performance.now()),S0.init(),S0.button(!0),X.classList.add("down"),w.press(Q),s7()}function p0(Q){if(C0)return;let X=m("btn"+Q);if(X.classList.contains("down"))m8(performance.now()),S0.button(!1);X.classList.remove("down"),w.release(Q),s7()}for(let Q of[1,2,3]){let X=m("btn"+Q);X.addEventListener("pointerdown",(J)=>{J.preventDefault();try{X.setPointerCapture?.(J.pointerId)}catch($){}if(J.pointerType==="touch"&&X.getAttribute("aria-disabled")!=="true")try{navigator.vibrate?.(12)}catch($){}D9(Q)}),X.addEventListener("pointerup",()=>p0(Q)),X.addEventListener("pointercancel",()=>p0(Q)),X.addEventListener("lostpointercapture",()=>p0(Q)),X.addEventListener("contextmenu",(J)=>J.preventDefault()),X.addEventListener("keydown",(J)=>{if((J.key===" "||J.key==="Enter")&&!J.repeat)J.preventDefault(),D9(Q)}),X.addEventListener("keyup",(J)=>{if(J.key===" "||J.key==="Enter")p0(Q)})}var R6={"1":1,ArrowRight:1,"2":2,ArrowUp:2,"3":3,ArrowDown:3};window.addEventListener("keydown",(Q)=>{if(Q.target.closest("input, select, textarea")||Q.ctrlKey||Q.metaKey||Q.altKey)return;let X=R6[Q.key];if(X){if(Q.preventDefault(),!Q.repeat)D9(X);return}if((Q.key==="c"||Q.key==="C")&&!Q.repeat)v9(100);if((Q.key==="s"||Q.key==="S")&&!Q.repeat)p8("tSlow","slow")});window.addEventListener("keyup",(Q)=>{let X=R6[Q.key];if(X)p0(X)});window.addEventListener("blur",()=>{p0(1),p0(2),p0(3)});document.addEventListener("visibilitychange",()=>{if(document.hidden)p0(1),p0(2),p0(3),S0.sleep();else S0.wake()});for(let Q of["pointerup","touchend","click"])window.addEventListener(Q,()=>S0.wake(),{capture:!0,passive:!0});document.addEventListener("gesturestart",(Q)=>Q.preventDefault());function v9(Q){if(C0)return;m8(performance.now()),S0.init(),S0.coin(Q),w.insert(Q),o7(),T7(),s7()}m("coin100").addEventListener("click",()=>v9(100));m("coin500").addEventListener("click",()=>v9(500));function p8(Q,X){if(t0[X]=!t0[X],m(Q).setAttribute("aria-pressed",String(t0[X])),X==="trail")J0.trail(t0.trail);if(X==="clock")m("clock").hidden=!t0.clock}m("tSlow").addEventListener("click",()=>p8("tSlow","slow"));m("tTrail").addEventListener("click",()=>p8("tTrail","trail"));m("tClock").addEventListener("click",()=>p8("tClock","clock"));m("tSound").addEventListener("click",()=>{S0.on=!S0.on,R0.set("sound",S0.on),m("tSound").setAttribute("aria-pressed",String(S0.on))});function l8(){if(!C0&&S9.state!=="idle")return;if(C0=!C0,clearTimeout(d8),m("toast").className="toast",C0)S0.init(),S0.coin(100),w=window.HookPhysics.createDemo();else w=S9;if(window.__hook.machine=w,m("demo").textContent=C0?"■ 終了":"▶ お手本",m("coin100").disabled=m("coin500").disabled=C0,m("btn3").hidden=!w.setup.descentButton,m("pane-note").inert=C0,C0)document.querySelector('[data-tab="machine"]').click();w.drainEvents(),P9(),F8(),i7(),s7(),J0.setView("front",!0),r7(!1),E7=performance.now()}m("demo").addEventListener("click",l8);function F8(){let Q=m("pane-machine"),X=x8.find(($)=>$.id===Q7),J=C0?"basic":Q7;Q.innerHTML=`<div class="chooser"><h2>台を選ぶ</h2><span>全 ${x8.length} 台</span></div>
+    <div class="presets">${x8.map(($,L)=>`<button type="button" class="preset" data-preset="${$.id}" aria-pressed="${$.id===J}" ${$8()?"disabled":""}>
+      <span class="num">${String(L+1).padStart(2,"0")}</span><span class="desc"><b>${$.name}</b><small>${$.note}</small></span>
+      ${$.id===J?'<span class="selected">✓</span>':'<span class="next">›</span>'}</button>`).join("")}</div>`,Q.querySelectorAll("[data-preset]").forEach(($)=>$.addEventListener("click",()=>IQ($.dataset.preset))),m("machineName").textContent=C0?"お手本　横向きフック":X?X.name+"　/　"+X.tag:"カスタムの台"}function $8(){return C0||!["idle","ready"].includes(w.state)}function IQ(Q){if($8()){F8();return}let X=x8.find((J)=>J.id===Q);Q7=Q,m7=!!X.random,z0=Object.assign({},z9,X.random?SQ():X.setup),I9(),r7(!1)}function I9(){if(w.applySetup(z0),w.events=w.events.filter((Q)=>Q.type!=="geometry"),P9(),m("btn3").hidden=!z0.descentButton,F8(),i7(),n7(),T7(),J0.view==="hook")J0.setView("hook")}function i7(){let Q=m("pane-seven");if(m7){Q.innerHTML='<h2>100円入れる前に見る7つのところ</h2><div class="secret">この台の設定はひみつです。正面と横から、リング・チェーン・フックの向き・板の傾き・どこまで下りるか・機械のくせを見てから遊びましょう。<br><button type="button" id="reveal">答え合わせ（設定を見る）</button></div>',m("reveal").addEventListener("click",()=>{m7=!1,T7(),i7()});return}let X='<h2>100円入れる前に見る7つのところ</h2><p class="lede">本の第3章の7項目です。ひとつずつ変えて、どう変わるか確かめられます。</p>';if($8())X+='<p class="locked">遊んでいる途中は変えられません。</p>';for(let J of L9){if(J.group)X+=`<div class="group-title">${J.group}</div>`;if(X+=`<div class="field"><span>${J.label}</span>`,J.options)X+=`<div class="seg" role="group" aria-label="${J.label}">${J.options.map(([$,L])=>`<button type="button" data-key="${J.key}" data-val='${JSON.stringify($)}' aria-pressed="${z0[J.key]===$}">${L}</button>`).join("")}</div>`;else{let[$,L,C]=J.range,N=z0[J.key];X+=`<div class="range"><input type="range" id="rg-${J.key}" data-key="${J.key}" min="${$}" max="${L}" step="${C}" value="${N}"><output>${(N*J.scale).toFixed(0)}${J.unit}</output></div>`}X+="</div>"}Q.innerHTML=X,Q.querySelectorAll(".seg button").forEach((J)=>J.addEventListener("click",()=>{if($8())return;if(z0[J.dataset.key]=JSON.parse(J.dataset.val),Q7="custom",z0.hookType==="triple")z0.hookZ=Math.max(-0.04,Math.min(0.04,z0.hookZ));I9()})),Q.querySelectorAll("input[type=range]").forEach((J)=>{let $=L9.find((L)=>L.key===J.dataset.key);J.addEventListener("input",()=>{J.nextElementSibling.textContent=(J.value*$.scale).toFixed(0)+$.unit}),J.addEventListener("change",()=>{if($8())return;z0[J.dataset.key]=+J.value,Q7="custom",I9()})})}function b8(Q){return!Q?"—":Q.amp<0.003?"・":I6[Q.no]}function n7(){let Q=m("pane-note"),X=w.log,J=w.gets?Math.round(w.spent/w.gets):null,$=z0.prizePrice,L="";if(w.spent>=e0)L=`<div class="warnline">決めた予算（${e0.toLocaleString()}円）に届きました。本の第7章「やめるのも、技」を思い出しましょう。</div>`;else if(!w.gets&&w.spent>=$)L=`<div class="warnline">使った金額が、景品を買う値段（${$.toLocaleString()}円）をこえました。</div>`;let C="";for(let F of X.slice(0,40)){let S=F.landing?`${F.landing.open>=0?"開いた側":"反対側"} ${Math.abs(F.landing.open*100).toFixed(1)}`:"着かず";C+=`<tr><td>${F.no}</td><td>${F.hold[0].toFixed(2)}秒 ${b8(F.pressK[0])}→${b8(F.releaseK[0])}</td><td>${F.wait===void 0?"—":F.wait.toFixed(2)}</td><td>${F.hold[1].toFixed(2)}秒 ${b8(F.pressK[1])}→${b8(F.releaseK[1])}</td><td>${S}</td><td>${(F.maxLift*1000).toFixed(1)}</td><td class="res"><b class="${O9[F.result][1]}">${O9[F.result][0]}</b></td></tr>`}Q.innerHTML=`<h2>親子ノート</h2>
+    <div class="summary"><div><small>遊んだ回数</small><b>${X.length}</b></div><div><small>取れた</small><b>${w.gets}</b></div><div><small>使った金額</small><b>¥${w.spent.toLocaleString()}</b></div></div>
+    <div class="budget"><label for="budgetIn">きょうの予算</label><input id="budgetIn" type="number" min="100" step="100" value="${e0}"><span>円</span><span class="fine">景品は${$.toLocaleString()}円の想定</span></div>
+    ${L}
+    ${X.length?`<div class="log-wrap"><table class="log"><thead><tr><th>回</th><th>①横 押す→離す</th><th>間隔 秒</th><th>②奥 押す→離す</th><th>着地 cm</th><th>板の上昇 mm</th><th>結果</th></tr></thead><tbody>${C}</tbody></table></div>
     <p class="fine" style="margin-top:10px">丸数字は、ボタンを押した瞬間と離した瞬間に、リングがゆれ時計のどこにいたかです。「反対に落ちたら半周先の番号へ」「少し足りないなら、となりの番号へ」。変えるのは1回に1つだけ。</p>
-    <button type="button" id="clearLog" class="seg" style="border:1px solid #ddd5c6;background:#fff;border-radius:8px;padding:4px 10px;font-size:12.5px;color:var(--card-ink)">記録と金額を消す</button>`
-    : '<div class="empty">まだ記録がありません。100円を入れて遊ぶと、押した時間とゆれ時計の番号、着地した場所、結果がここに残ります。</div>'}`;
-  $('budgetIn').addEventListener('change', (e) => { budget = Math.max(100, +e.target.value || 1000); persist(); renderNote(); renderMeters(); });
-  const cl = $('clearLog');
-  if (cl) cl.addEventListener('click', () => {
-    if (cl.dataset.confirm !== '1') { cl.dataset.confirm = '1'; cl.textContent = 'もう一度押すと消えます'; return; }
-    machine.log = []; machine.spent = 0; machine.gets = 0; machine.playNo = 0; persist(); renderNote(); renderMeters();
-  });
-}
-document.querySelectorAll('[data-tab]').forEach((t) => t.addEventListener('click', () => {
-  if(demo && t.dataset.tab!=='machine') toggleDemo();
-  document.querySelectorAll('[data-tab]').forEach((x) => x.setAttribute('aria-selected', String(x === t)));
-  document.querySelectorAll('.pane').forEach((p) => { p.hidden = p.id !== 'pane-' + t.dataset.tab; });
-  if (t.dataset.tab === 'note') renderNote();
-  if (t.dataset.tab === 'seven') renderSeven();
-}));
-function sheet(open) { $('side').classList.toggle('open', open); }
-$('openSide').addEventListener('click', () => sheet(true));
-$('closeSide').addEventListener('click', () => sheet(false));
-$('scrim').addEventListener('click', () => sheet(false));
-window.addEventListener('keydown',e=>{ if(e.key==='Escape'){if(demo)toggleDemo();sheet(false);} });
-
-function renderMeters() {
-  $('mSpent').innerHTML = `使った金額<b>¥${machine.spent.toLocaleString()}</b>`;
-  $('mSpent').classList.toggle('over', machine.spent >= budget);
-  $('mGets').innerHTML = `取れた<b>${machine.gets}</b>`;
-  $('mPer').innerHTML = `1個あたり<b>${machine.gets ? '¥' + Math.round(machine.spent / machine.gets).toLocaleString() : '—'}</b>`;
-}
-
-// ------------------------------------------------------------------ ゆれ時計（本の第5章）
-const clockSvg = $('clockSvg');
-{
-  const cx = 80, cy = 72, R = 50;
-  let s = `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#ffb1c855" stroke-width="12"/>`;
-  s += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#ffffff22" stroke-width="12" stroke-dasharray="5 5"/>`;
-  s += `<line x1="${cx - 34}" y1="${cy}" x2="${cx + 34}" y2="${cy}" stroke="#ffffff44" stroke-width="1.5" stroke-dasharray="4 3"/>`;
-  s += `<path d="M ${cx + (R + 12) * Math.cos(-1.2)} ${cy + (R + 12) * Math.sin(-1.2)} A ${R + 12} ${R + 12} 0 0 1 ${cx + (R + 12) * Math.cos(-0.5)} ${cy + (R + 12) * Math.sin(-0.5)}" fill="none" stroke="#b3a7bf" stroke-width="2"/>`;
-  for (const [deg, no] of [[0, 1], [45, 2], [90, 3], [180, 4], [225, 5]]) {
-    const a = deg * Math.PI / 180;
-    s += `<g id="ck${no}"><circle cx="${cx + R * Math.cos(a)}" cy="${cy + R * Math.sin(a)}" r="11" fill="#2a2230" stroke="#f5efe6" stroke-width="1.5"/><text x="${cx + R * Math.cos(a)}" y="${cy + R * Math.sin(a) + 4.5}" text-anchor="middle" font-size="12" font-weight="700" fill="#f5efe6" font-family="Zen Kaku Gothic New, sans-serif">${no}</text></g>`;
-  }
-  s += `<circle id="ckDot" cx="${cx + R}" cy="${cy}" r="7" fill="#ffe06a" stroke="#16111b" stroke-width="2"/>`;
-  s += `<text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="10" fill="#b3a7bf" id="ckAxis">← 左 ・ 右 →</text>`;
-  clockSvg.innerHTML = s;
-}
-// 小画面のゆれ時計を操作盤に移動
-const mqPhone = window.matchMedia('(max-width: 540px)');
-function placeClock() {
-  const c = $('clock'), inDeck = mqPhone.matches;
-  if (inDeck) document.querySelector('.deck').prepend(c); else $('stage').insertBefore(c, document.querySelector('.views'));
-  clockSvg.setAttribute('viewBox', inDeck ? '14 8 132 130' : '0 0 160 150');
-}
-if (mqPhone.addEventListener) mqPhone.addEventListener('change', placeClock); else mqPhone.addListener(placeClock);
-placeClock();
-const per = { x: { last: null, t: 0, vals: [] }, z: { last: null, t: 0, vals: [] } };
-let clockAxisShown = 'x';
-function updateClock() {
-  const st = machine.state;
-  let axis = ['ready', 'movex', 'idle'].includes(st) ? 'x' : ['waitz', 'movez'].includes(st) ? 'z' : null;
-  const cx_ = machine.swingClock('x'), cz_ = machine.swingClock('z');
-  if (!axis) axis = cx_.amp >= cz_.amp ? 'x' : 'z';
-  const c = axis === 'x' ? cx_ : cz_;
-  // 周期：ゆれの中心を右から左へ横切る時刻の間隔
-  for (const [k, cc] of [['x', cx_], ['z', cz_]]) {
-    const pp = per[k];
-    if (pp.last !== null && pp.last > 0 && cc.u <= 0 && cc.amp > 0.004) { if (pp.t) pp.vals.push(machine.time - pp.t); pp.t = machine.time; if (pp.vals.length > 4) pp.vals.shift(); }
-    pp.last = cc.u;
-  }
-  const a = c.phi * Math.PI / 180, R = 50;
-  const dot = document.getElementById('ckDot');
-  const still = c.amp < 0.003;
-  dot.setAttribute('cx', (80 + R * Math.cos(a)).toFixed(1)); dot.setAttribute('cy', (72 + R * Math.sin(a)).toFixed(1));
-  dot.setAttribute('opacity', still ? 0.35 : 1);
-  const no = HookMachine.clockLabel(c.phi);
-  for (let i = 1; i <= 5; i++) document.getElementById('ck' + i).firstChild.setAttribute('fill', !still && i === no ? '#ffe06a' : '#2a2230');
-  for (let i = 1; i <= 5; i++) document.getElementById('ck' + i).lastChild.setAttribute('fill', !still && i === no ? '#16111b' : '#f5efe6');
-  if (axis !== clockAxisShown) { clockAxisShown = axis; $('clockTitle').textContent = axis === 'x' ? '横のゆれ' : '前後のゆれ'; document.getElementById('ckAxis').textContent = axis === 'x' ? '← 左 ・ 右 →' : '↑ 奥 ・ 手前 ↓'; }
-  $('clockName').textContent = still ? 'ほぼ止まっている' : CLOCK_NAMES[axis][no];
-  $('clockNo').textContent = still ? '—' : CIRCLED[no];
-  const pv = per[axis].vals; const pm = pv.length ? pv.reduce((s, v) => s + v, 0) / pv.length : null;
-  $('clockPer').textContent = `ゆれ ${(c.amp * 100).toFixed(1)}cm ・ 周期 ${pm ? pm.toFixed(2) + '秒' : '—'}`;
-}
-
-// ------------------------------------------------------------------ 表示の更新
-const STATUS = {
-  idle:'100円を入れてください', ready:'① 横を長押しして、右へ移動', movex:'右へ移動中　離すと停止',
-  waitz:'② 奥を長押しして、奥へ移動', movez:'奥へ移動中　離すと停止', waitdown:'③ 下降で下ろします', predesc:'まもなく下降',
-  descend: '下降中…', bottom: '着地', ascend: '上昇中…', toppause: '上昇中…', return: 'もどっています', restock: '店員さんが景品を補充して、板を置き直しています…', settling: '',
-};
-let toastTimer = 0;
-function toast(big, small, kind) {
-  const t = $('toast'); $('toastBig').textContent = big; $('toastSmall').textContent = small || '';
-  t.className = 'toast show' + (kind ? ' ' + kind : ''); clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.className = 'toast' + (kind ? ' ' + kind : ''); }, kind === 'get' ? 3600 : 2600);
-}
-function updateDeck() {
-  const st = machine.state;
-  const lit={1:st==='ready',2:st==='waitz',3:st==='waitdown'||(st==='descend'&&machine.setup.descentButton)};
-  const enabled = { 1: st === 'ready' || st === 'movex', 2: st === 'waitz' || st === 'movez', 3: lit[3] };
-  for (const n of [1, 2, 3]) {
-    const b = $('btn' + n);
-    b.setAttribute('aria-disabled', String(!enabled[n] || demo));
-    b.classList.toggle('lit',lit[n]);
-    if(demo)b.classList.toggle('down', (st==='movex' && n===1)||(st==='movez'&&n===2));
-    if (!enabled[n]) b.classList.remove('down');
-    const m = btn3D[n]; if (m) m.material.emissiveIntensity = lit[n] || (enabled[n] && b.classList.contains('down')) ? 0.55 : 0.02;
-  }
-  $('demo').disabled=!demo&&st!=='idle';
-  $('credit').textContent=String(Math.min(99,machine.credits+(st==='ready'?1:0))).padStart(2,'0');
-  let timer = '';
-  if (st === 'ready' || st === 'waitz') timer = `残り ${Math.max(0, Math.ceil(30 - machine.stateT))}秒`;
-  if (st === 'waitdown') timer = `残り ${Math.max(0, Math.ceil(10 - machine.stateT))}秒`;
-  $('timer').textContent = timer || ' ';
-  let s = STATUS[st] ?? '';
-  if(st==='descend' && machine.setup.descentButton)s='下降中　もう一度③で停止';
-  if(machine.delivery.open)s=machine.delivery.detected?'取り出し口に届きました':'ロック解除　景品が落ちます';
-  if(st==='restock')s='景品を補充中';
-  if(demo) s = 'お手本　' + ({movex:'① 横を2.54秒',waitz:'0.33秒待つ',movez:'② 奥を1.46秒',ascend:machine.delivery.open?s:'リングで板を持ち上げます'}[st] || s);
-  if ($('status').textContent!==s) $('status').textContent=s;
-}
-
-function handleEvents() {
-  for (const e of machine.drainEvents()) {
-    sfx.event(e,machine);
-    if(e.type==='latch' && !userMoved && currentView!=='prize'){ setView('prize'); camTween.duration=0.25; }
-    if(e.type==='win'){
-      if(!userMoved){setView('tray');camTween.duration=0.38;}
-      toast(demo?'GET!':'景品獲得！',demo?'お手本の再生中':'取り出し口を確認してください','get');
-      if(!demo){renderMeters();persist();}
-    }
-    if(e.type==='geometry' && dyn) buildDynamic();
-    if(e.type==='restocked' && !userMoved && currentView==='tray') setView('front');
-    if(e.type==='result') {
-      if(demo){ toggleDemo(); return; }
-      const p=e.play; renderMeters();renderNote();persist();
-      if (p.result !== 'get') {
-        const land = p.landing ? `着地：フックの${p.landing.open >= 0 ? '開いた側' : '反対側'}へ ${Math.abs(p.landing.open * 100).toFixed(1)}cm` : 'リングは板に着きませんでした';
-        toast(RESULT[p.result][0], land);
-      }
-    }
-    if(e.type==='state'){
-      if(e.state==='predesc' && demo && !userMoved)setView('hook');
-      if(e.state==='descend' && !userMoved && (currentView==='hook'||(currentView==='front' && mqPhone.matches && machine.P.hooks.some(h=>Math.hypot(h.origin[0]-machine.head[0],h.origin[2]-machine.head[2])<0.082))))setView('hook');
-      if(e.state==='return' && currentView==='hook' && !userMoved && !machine.delivery.open)setView('front');
-      if(e.state==='movex') {clearTimeout(toastTimer);$('toast').className='toast';}
-      renderMachinePane();
-      if(document.querySelector('[data-tab="seven"][aria-selected="true"]'))renderSeven();
-    }
-  }
-  sfx.update(machine);
-}
-
-// ------------------------------------------------------------------ ループ
-let last=performance.now(), lastRender=last, lag=0;
-// 入力が描画の合間に完結しても、その時間だけ駆動する。
-function integrate(now) {
-  if (now<=last) return;
-  let t=Math.min(0.4,(now-last)/1000)*(ui.slow?0.3:1);
-  last=now;
-  while(t>0.1){machine.advance(0.1);t-=0.1;}
-  machine.advance(t);
-}
-document.addEventListener('visibilitychange',()=>{ last=performance.now(); });
-function frame(now) {
-  const dt=Math.min(0.125,Math.max(0,(now-lastRender)/1000));lastRender=now;
-  integrate(now);
-
-  handleEvents();
-  syncDynamic(dt * (ui.slow ? 0.3 : 1));
-  if (ui.clock) updateClock();
-  updateDeck();
-
-  if (camTween) {
-    camTween.t=Math.min(1,camTween.t+dt/(camTween.duration||0.55));
-    const k = 1 - (1 - camTween.t) ** 3;
-    camera.position.lerpVectors(camTween.p0, camTween.p1, k); controls.target.lerpVectors(camTween.t0, camTween.t1, k);
-    if (camTween.t >= 1) camTween = null;
-  }
-  controls.update();
-  // 天井より上から見るときは、天井と看板を外して中が見えるようにする
-  const above = camera.position.y > 0.99;
-  if (ceil.visible === above) { ceil.visible = sign.visible = signFace.visible = strip.visible = !above; }
-  // 極端に遅い端末では画素数を先に削り、長押し時間と物理のずれを抑える。
-  if (dt>0.055) lag++; else lag=Math.max(0,lag-1);
-  if (lag>8 && renderer.getPixelRatio()>0.89) {
-    renderer.setPixelRatio(Math.max(0.88,renderer.getPixelRatio()*0.78));
-    lag=0;
-  }
-  for(const {side,meshes} of neighbors){
-    const visible=side*camera.position.x<0.48 || camera.position.z>Math.abs(camera.position.x)*1.15;
-    for(const mesh of meshes)mesh.visible=visible;
-  }
-  gantry.visible=headG.visible=!above;
-  for(const cable of cables)cable.visible=!above;
-  renderer.render(scene,camera);
-  drawScope();
-  requestAnimationFrame(frame);
-}
-
-function start(data) {
-  // 公開ページの更新で開き直したときは、遊んでいた記録を引き継ぐ
-  if (data && data.setup) {
-    setup = Object.assign({}, DEFAULT_SETUP, data.setup); presetId = data.preset || presetId; secret = !!data.secret; budget = data.budget || budget;
-    machine.applySetup(setup); machine.events.length = 0;
-    machine.log = data.log || []; machine.spent = data.spent || 0; machine.gets = data.gets || 0;
-    machine.playNo = machine.log.length ? machine.log[0].no : 0;
-  }
-  machine.drainEvents();
-  buildDynamic();
-  $('btn3').hidden = !setup.descentButton;
-  renderMachinePane(); renderSeven(); renderNote(); renderMeters();
-  started = true;
-  resize(); setView('front', true);
-  updateDeck();
-  $('loading').remove();
-  window.__hook = { machine, setView, THREE, scene, camera, renderer, controls, ui };
-  last=performance.now(); requestAnimationFrame(frame);
-}
-if (hot?.ready) hot.ready((d) => start(d)); else start(hot?.data);
+    <button type="button" id="clearLog" class="seg" style="border:1px solid #ddd5c6;background:#fff;border-radius:8px;padding:4px 10px;font-size:12.5px;color:var(--card-ink)">記録と金額を消す</button>`:'<div class="empty">まだ記録がありません。100円を入れて遊ぶと、押した時間とゆれ時計の番号、着地した場所、結果がここに残ります。</div>'}`,m("budgetIn").addEventListener("change",(F)=>{e0=Math.max(100,+F.target.value||1000),T7(),n7(),o7()});let N=m("clearLog");if(N)N.addEventListener("click",()=>{if(N.dataset.confirm!=="1"){N.dataset.confirm="1",N.textContent="もう一度押すと消えます";return}w.log=[],w.spent=0,w.gets=0,w.playNo=0,T7(),n7(),o7()})}document.querySelectorAll("[data-tab]").forEach((Q)=>Q.addEventListener("click",()=>{if(C0&&Q.dataset.tab!=="machine")l8();if(document.querySelectorAll("[data-tab]").forEach((X)=>X.setAttribute("aria-selected",String(X===Q))),document.querySelectorAll(".pane").forEach((X)=>{X.hidden=X.id!=="pane-"+Q.dataset.tab}),Q.dataset.tab==="note")n7();if(Q.dataset.tab==="seven")i7()}));function r7(Q){m("side").classList.toggle("open",Q)}m("openSide").addEventListener("click",()=>r7(!0));m("closeSide").addEventListener("click",()=>r7(!1));m("scrim").addEventListener("click",()=>r7(!1));window.addEventListener("keydown",(Q)=>{if(Q.key==="Escape"){if(C0)l8();r7(!1)}});function o7(){m("mSpent").innerHTML=`使った金額<b>¥${w.spent.toLocaleString()}</b>`,m("mSpent").classList.toggle("over",w.spent>=e0),m("mGets").innerHTML=`取れた<b>${w.gets}</b>`,m("mPer").innerHTML=`1個あたり<b>${w.gets?"¥"+Math.round(w.spent/w.gets).toLocaleString():"—"}</b>`}var E6=m("clockSvg");{let $='<circle cx="80" cy="72" r="50" fill="none" stroke="#ffb1c855" stroke-width="12"/>';$+='<circle cx="80" cy="72" r="50" fill="none" stroke="#ffffff22" stroke-width="12" stroke-dasharray="5 5"/>',$+='<line x1="46" y1="72" x2="114" y2="72" stroke="#ffffff44" stroke-width="1.5" stroke-dasharray="4 3"/>',$+=`<path d="M ${80+62*Math.cos(-1.2)} ${72+62*Math.sin(-1.2)} A 62 62 0 0 1 ${80+62*Math.cos(-0.5)} ${72+62*Math.sin(-0.5)}" fill="none" stroke="#b3a7bf" stroke-width="2"/>`;for(let[L,C]of[[0,1],[45,2],[90,3],[180,4],[225,5]]){let N=L*Math.PI/180;$+=`<g id="ck${C}"><circle cx="${80+50*Math.cos(N)}" cy="${72+50*Math.sin(N)}" r="11" fill="#2a2230" stroke="#f5efe6" stroke-width="1.5"/><text x="${80+50*Math.cos(N)}" y="${72+50*Math.sin(N)+4.5}" text-anchor="middle" font-size="12" font-weight="700" fill="#f5efe6" font-family="Zen Kaku Gothic New, sans-serif">${C}</text></g>`}$+='<circle id="ckDot" cx="130" cy="72" r="7" fill="#ffe06a" stroke="#16111b" stroke-width="2"/>',$+=`<text x="80" y="${"76"}" text-anchor="middle" font-size="10" fill="#b3a7bf" id="ckAxis">← 左 ・ 右 →</text>`,E6.innerHTML=$}var C8=window.matchMedia("(max-width: 540px)");function R9(){let Q=m("clock"),X=C8.matches;if(X)document.querySelector(".deck").prepend(Q);else m("stage").insertBefore(Q,document.querySelector(".views"));E6.setAttribute("viewBox",X?"14 8 132 130":"0 0 160 150")}if(C8.addEventListener)C8.addEventListener("change",R9);else C8.addListener(R9);R9();var E9={x:{last:null,t:0,vals:[]},z:{last:null,t:0,vals:[]}},O6="x";function RQ(){let Q=w.state,X=["ready","movex","idle"].includes(Q)?"x":["waitz","movez"].includes(Q)?"z":null,J=w.swingClock("x"),$=w.swingClock("z");if(!X)X=J.amp>=$.amp?"x":"z";let L=X==="x"?J:$;for(let[b,E]of[["x",J],["z",$]]){let d=E9[b];if(d.last!==null&&d.last>0&&E.u<=0&&E.amp>0.004){if(d.t)d.vals.push(w.time-d.t);if(d.t=w.time,d.vals.length>4)d.vals.shift()}d.last=E.u}let C=L.phi*Math.PI/180,N=50,F=document.getElementById("ckDot"),S=L.amp<0.003;F.setAttribute("cx",(80+N*Math.cos(C)).toFixed(1)),F.setAttribute("cy",(72+N*Math.sin(C)).toFixed(1)),F.setAttribute("opacity",S?0.35:1);let K=D6.clockLabel(L.phi);for(let b=1;b<=5;b++)document.getElementById("ck"+b).firstChild.setAttribute("fill",!S&&b===K?"#ffe06a":"#2a2230");for(let b=1;b<=5;b++)document.getElementById("ck"+b).lastChild.setAttribute("fill",!S&&b===K?"#16111b":"#f5efe6");if(X!==O6)O6=X,m("clockTitle").textContent=X==="x"?"横のゆれ":"前後のゆれ",document.getElementById("ckAxis").textContent=X==="x"?"← 左 ・ 右 →":"↑ 奥 ・ 手前 ↓";m("clockName").textContent=S?"ほぼ止まっている":OQ[X][K],m("clockNo").textContent=S?"—":I6[K];let R=E9[X].vals,z=R.length?R.reduce((b,E)=>b+E,0)/R.length:null;m("clockPer").textContent=`ゆれ ${(L.amp*100).toFixed(1)}cm ・ 周期 ${z?z.toFixed(2)+"秒":"—"}`}var EQ={idle:"100円を入れてください",ready:"① 横を長押しして、右へ移動",movex:"右へ移動中　離すと停止",waitz:"② 奥を長押しして、奥へ移動",movez:"奥へ移動中　離すと停止",waitdown:"③ 下降で下ろします",predesc:"まもなく下降",descend:"下降中…",bottom:"着地",ascend:"上昇中…",toppause:"上昇中…",return:"もどっています",restock:"店員さんが景品を補充して、板を置き直しています…",settling:""},d8=0;function T9(Q,X,J){let $=m("toast");m("toastBig").textContent=Q,m("toastSmall").textContent=X||"",$.className="toast show"+(J?" "+J:""),clearTimeout(d8),d8=setTimeout(()=>{$.className="toast"+(J?" "+J:"")},J==="get"?3600:2600)}var h8={lit:{},held:{},lcd:{credit:0,timer:null,msg:""}};function s7(){let Q=w.state,X={1:Q==="ready",2:Q==="waitz",3:Q==="waitdown"||Q==="descend"&&w.setup.descentButton},J={1:Q==="ready"||Q==="movex",2:Q==="waitz"||Q==="movez",3:X[3]};for(let C of[1,2,3]){let N=m("btn"+C);if(N.setAttribute("aria-disabled",String(!J[C]||C0)),N.classList.toggle("lit",X[C]),C0)N.classList.toggle("down",Q==="movex"&&C===1||Q==="movez"&&C===2);if(!J[C])N.classList.remove("down");h8.lit[C]=X[C],h8.held[C]=J[C]&&N.classList.contains("down")}m("demo").disabled=!C0&&Q!=="idle",m("credit").textContent=String(Math.min(99,w.credits+(Q==="ready"?1:0))).padStart(2,"0");let $="";if(Q==="ready"||Q==="waitz")$=`残り ${Math.max(0,Math.ceil(30-w.stateT))}秒`;if(Q==="waitdown")$=`残り ${Math.max(0,Math.ceil(10-w.stateT))}秒`;m("timer").textContent=$||" ";let L=EQ[Q]??"";if(Q==="descend"&&w.setup.descentButton)L="下降中　もう一度③で停止";if(w.delivery.open)L=w.delivery.detected?"取り出し口に届きました":"ロック解除　景品が落ちます";if(Q==="restock")L="景品を補充中";if(C0)L="お手本　"+({movex:"① 横を2.54秒",waitz:"0.33秒待つ",movez:"② 奥を1.46秒",ascend:w.delivery.open?L:"リングで板を持ち上げます"}[Q]||L);if(m("status").textContent!==L)m("status").textContent=L;h8.lcd={credit:Math.min(99,w.credits+(Q==="ready"?1:0)),timer:$?+$.match(/\d+/)[0]:null,msg:Q==="idle"?"100円を入れてね":Q==="ready"?"①を長押し！":Q==="waitz"?"②を長押し！":w.delivery.detected?"おめでとう!!":C0?"お手本 再生中":"がんばれ!"}}function TQ(){for(let Q of w.drainEvents()){if(S0.event(Q,w),J0.event(Q),Q.type==="latch"&&!J0.userMoved&&J0.view!=="prize")J0.setView("prize",!1,0.3);if(Q.type==="win"){if(!J0.userMoved)J0.setView("tray",!1,0.42);if(T9(C0?"GET!":"景品獲得！",C0?"お手本の再生中":"取り出し口を確認してください","get"),!C0)o7(),T7()}if(Q.type==="geometry")P9();if(Q.type==="restocked"&&!J0.userMoved&&J0.view==="tray")J0.setView("front");if(Q.type==="result"){if(C0){l8();return}let X=Q.play;if(o7(),n7(),T7(),X.result!=="get"){let J=X.landing?`着地：フックの${X.landing.open>=0?"開いた側":"反対側"}へ ${Math.abs(X.landing.open*100).toFixed(1)}cm`:"リングは板に着きませんでした";T9(O9[X.result][0],J)}}if(Q.type==="state"){if(Q.state==="predesc"&&C0&&!J0.userMoved)J0.setView("hook");if(Q.state==="descend"&&!J0.userMoved&&(J0.view==="hook"||J0.view==="front"&&C8.matches&&w.P.hooks.some((X)=>Math.hypot(X.origin[0]-w.head[0],X.origin[2]-w.head[2])<0.082)))J0.setView("hook");if(Q.state==="return"&&J0.view==="hook"&&!J0.userMoved&&!w.delivery.open)J0.setView("front");if(Q.state==="movex")clearTimeout(d8),m("toast").className="toast";if(F8(),document.querySelector('[data-tab="seven"][aria-selected="true"]'))i7()}}S0.update(w)}var E7=performance.now(),q9=E7;function m8(Q){if(Q<=E7)return;let X=Math.min(0.4,(Q-E7)/1000)*(t0.slow?0.3:1);E7=Q;while(X>0.1)w.advance(0.1),X-=0.1;w.advance(X)}document.addEventListener("visibilitychange",()=>{E7=performance.now()});function K9(Q){let X=Math.min(0.125,Math.max(0,(Q-q9)/1000));if(q9=Q,m8(Q),TQ(),J0.sync(X*(t0.slow?0.3:1)),t0.clock)RQ();s7(),J0.lights(X,h8),J0.draw(X);let J=J0.watch(X);if(J)T9("画質を「"+{mid:"標準",low:"軽い"}[J]+"」にしました","なめらかに動くように自動で調整します");requestAnimationFrame(K9)}function qQ(Q){if(Q&&Q.setup)z0=Object.assign({},z9,Q.setup),Q7=Q.preset||Q7,m7=!!Q.secret,e0=Q.budget||e0,w.applySetup(z0),w.events.length=0,w.log=Q.log||[],w.spent=Q.spent||0,w.gets=Q.gets||0,w.playNo=w.log.length?w.log[0].no:0;if(w.drainEvents(),m("btn3").hidden=!z0.descentButton,F8(),i7(),n7(),o7(),J0.start(w),n0!=="auto")J0.setQuality(n0);s7(),m("loading").remove(),window.__hook={machine:w,stage:J0,ui:t0,sfx:S0,frame:K9},E7=q9=performance.now(),requestAnimationFrame(K9)}async function S6(Q){try{let X=await $6(window.__ART__||{});L6("ライトを点けています…"),await new Promise((J)=>setTimeout(J,30)),J0=C6({host:m("stage"),canvas:m("view"),scope:m("scope"),art:X,WORLD:LQ,quality:n0==="auto"?DQ?"low":"high":n0}),J0.onView.push((J)=>document.querySelectorAll("[data-view]").forEach(($)=>$.setAttribute("aria-pressed",String($.dataset.view===J)))),qQ(Q)}catch(X){console.error(X),L6("この端末では3Dを表示できませんでした。ページを読み込み直してください。")}}document.querySelectorAll("[data-view]").forEach((Q)=>Q.addEventListener("click",()=>J0?.setView(Q.dataset.view)));m("scope").addEventListener("click",()=>J0?.setView("hook"));function w9(){document.querySelectorAll("[data-quality]").forEach((Q)=>Q.setAttribute("aria-pressed",String(Q.dataset.quality===n0))),document.querySelectorAll("[data-ambience]").forEach((Q)=>Q.setAttribute("aria-pressed",String(Q.dataset.ambience==="1"===S0.ambience)))}document.querySelectorAll("[data-quality]").forEach((Q)=>Q.addEventListener("click",()=>{n0=Q.dataset.quality,R0.set("quality",n0),J0?.setQuality(n0==="auto"?J0.tier:n0,n0==="auto"),w9()}));document.querySelectorAll("[data-ambience]").forEach((Q)=>Q.addEventListener("click",()=>{S0.ambience=Q.dataset.ambience==="1",R0.set("ambience",S0.ambience),w9()}));w9();if(k8?.ready)k8.ready((Q)=>S6(Q));else S6(k8?.data);
 </script>
 
 </body>

@@ -74,4 +74,32 @@ for (const setup of cases) {
   assert.equal(m.log[0].result,'miss'); assert.equal(m.gets,0);
   assert.equal(m.delivery.open,false);
 }
-console.log('OK: full cycle at 4 frame rates, 3 packages, 11 machine configurations');
+// ケースを載せる鉄の棒：リングは当たって音が出るが、すり抜けない
+function barGap(P, r) {
+  const [x,y,z,w] = r.q; let gap = 1;
+  for (let i=0;i<48;i++) {
+    const a = i/48*Math.PI*2, lx = Math.cos(a)*P.Rc, ly = Math.sin(a)*P.Rc;
+    const tx = -2*z*ly, ty = 2*z*lx, tz = 2*(x*ly-y*lx);
+    const p = [lx+w*tx+y*tz-z*ty, ly+w*ty+z*tx-x*tz, w*tz+x*ty-y*tx].map((v,k) => v+r.c[k]);
+    for (const b of P.bars) {
+      const d = [0,1,2].map(k => b.b[k]-b.a[k]), n = d.reduce((s,v) => s+v*v, 0);
+      const t = Math.min(1, Math.max(0, d.reduce((s,v,k) => s+(p[k]-b.a[k])*v, 0)/n));
+      gap = Math.min(gap, Math.hypot(...[0,1,2].map(k => p[k]-b.a[k]-d[k]*t)) - P.rt - b.r);
+    }
+  }
+  return gap;
+}
+let touched = 0;
+for (const hold of [0.4,0.7,2.2,2.5]) {
+  const m = new HookMachine({descent:'deep',chainLen:0.30}, () => 0.5);
+  m.insert(100); m.press(1); advanceUntil(m, m => m.state === 'waitz', 10); m.press(2);
+  let peak = 0;
+  for (let t=0; m.state !== 'idle' && t < 25; t += 1/60) {
+    m.advance(1/60); if (m.state === 'movez' && t >= hold) m.release(2);
+    assert.ok(barGap(m.P, m.ring) > -0.0008, 'the ring must not pass through a bar');
+    peak = Math.max(peak, m.peak.bar);
+  }
+  assert.equal(m.state,'idle'); if (peak > 0) touched++;
+}
+assert.ok(touched >= 3, 'these plays must actually reach a bar');
+console.log('OK: full cycle at 4 frame rates, 3 packages, 11 machine configurations, 4 bar hits');
