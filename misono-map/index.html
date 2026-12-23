@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b8583">
+<meta name="description" content="さいたま市・浦和美園を、国の3D都市データと航空写真から実寸で起こした3Dマップ。見おろす・歩く・飛ぶ・めぐるの4つの見かたで楽しめます。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23fbfcfb%22%2F%3E%3Cpath%20d%3D%22M10%2040V22l14-8%2014%208v18z%22%20fill%3D%22%2310242b%22%2F%3E%3Cpath%20d%3D%22M40%2040V18h14v22z%22%20fill%3D%22%23536870%22%2F%3E%3Crect%20y%3D%2242%22%20width%3D%2264%22%20height%3D%2212%22%20fill%3D%22%230b8583%22%2F%3E%3Crect%20y%3D%2250%22%20width%3D%2264%22%20height%3D%224%22%20fill%3D%22%23f3bf0b%22%2F%3E%3C%2Fsvg%3E">
+<title>MISONO 01 ｜ 浦和美園 リアル3Dマップ</title>
+<meta name="claude:search" content="さいたま市・浦和美園の実寸3Dマップ。国土交通省PLATEAUの建物データと国土地理院の航空写真から、駅、埼玉スタジアム2002、イオンモール、マンション街、電車、車、街路樹まで再現している。見おろす・歩く・飛ぶ・めぐるの4つの見かたと、時刻や雲の変更、店や施設の検索ができる。Google Earthやストリートビューのように街を見て回る3D都市地図。">
+<style>
+:root{--ink:#10242b;--sub:#536870;--paper:#fbfcfb;--line:#d5dedd;--sr:#0b8583;--srd:#076462;--tile:#f3bf0b;--r:10px;--font:"BIZ UDPGothic","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI",Meiryo,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#b9cbd6;color:var(--ink);font:14px/1.6 var(--font);-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid var(--tile);outline-offset:2px;border-radius:6px}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}#view:active{cursor:grabbing}
+.ui{position:fixed;opacity:0;transition:opacity .6s}.ready .ui{opacity:1}.clean .ui,.clean #labels{opacity:0!important;pointer-events:none}
+.plate{background:var(--paper);border-radius:var(--r);box-shadow:0 1px 2px #0b1d2433,0 8px 24px #0b1d2426}
+/* 駅名標 */
+#sign{left:16px;top:16px;width:264px;overflow:hidden}
+#sign h1{font-size:25px;line-height:1.15;margin:0;padding:12px 16px 1px;letter-spacing:.1em;font-weight:700}
+#sign p{margin:0;padding:0 16px 9px;font-size:12px;color:var(--sub)}
+#sign .band{display:flex;height:24px;background:var(--sr);color:#fff;font-size:12px;align-items:center;justify-content:space-between;padding:0 16px;position:relative;font-weight:700}
+#menu{left:16px;top:122px;display:flex;gap:8px}
+#menu button{padding:0 14px;height:40px;background:var(--paper);border-radius:var(--r);box-shadow:0 1px 2px #0b1d2433,0 6px 18px #0b1d2422;font-weight:700}
+#menu button:hover{background:#fff;color:var(--srd)}#menu button[aria-expanded=true]{background:var(--ink);color:#fff}
+.panel{z-index:4;left:16px;top:172px;width:304px;max-height:calc(100dvh - 268px);overflow:auto;padding:10px}
+.panel h2{font-size:13px;margin:10px 6px 6px;color:var(--sub);font-weight:700}.panel h2:first-child{margin-top:4px}
+#find{width:100%;height:42px;border:1px solid var(--line);border-radius:8px;padding:0 12px;background:#fff;font-size:16px}
+.list{list-style:none;margin:6px 0 0;padding:0}.list button{display:block;width:100%;text-align:left;padding:9px 8px;border-radius:8px;line-height:1.35}
+.list li+li button{border-top:1px solid var(--line);border-radius:0}.list button:hover{background:#e7f1f0;border-radius:8px}.list b{display:block;font-size:15px}.list span{color:var(--sub);font-size:12px}.none{padding:12px 8px;color:var(--sub)}
+.row{display:flex;align-items:center;gap:10px;margin:0 6px 8px}.row output{font-size:20px;font-weight:700;min-width:64px;font-variant-numeric:tabular-nums}
+input[type=range]{flex:1;min-width:0;height:28px;accent-color:var(--sr);margin:0}
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 6px 4px}.chips button{height:36px;border:1px solid var(--line);border-radius:8px;background:#fff}.chips button[aria-pressed=true]{background:var(--sr);border-color:var(--sr);color:#fff;font-weight:700}
+#lay label{display:flex;align-items:center;gap:10px;min-height:38px;padding:0 6px;border-radius:8px;cursor:pointer}#lay label:hover{background:#e7f1f0}#lay input{width:19px;height:19px;accent-color:var(--sr)}
+/* 見かた */
+#modes{left:50%;bottom:22px;transform:translateX(-50%);display:flex;padding:5px;gap:3px}
+#modes button{height:46px;min-width:88px;border-radius:7px;font-weight:700;font-size:15px;white-space:nowrap}#modes button:hover{background:#e7f1f0}#modes button[aria-pressed=true]{background:var(--sr);color:#fff;box-shadow:inset 0 -4px 0 var(--tile)}
+#hint{left:50%;bottom:86px;transform:translateX(-50%);background:#10242bd9;color:#fff;padding:6px 14px;border-radius:7px;font-size:13px;pointer-events:none;opacity:0!important;white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis}.ready #hint.on{opacity:1!important}
+#nav{right:16px;bottom:22px;display:flex;align-items:flex-end;gap:10px}
+#nav .col{display:grid;gap:6px}#nav .col button{width:42px;height:42px;background:var(--paper);border-radius:var(--r);box-shadow:0 1px 2px #0b1d2433,0 6px 18px #0b1d2422;font-size:22px;line-height:1;display:grid;place-items:center}#nav .col button:hover{color:var(--srd);background:#fff}
+#north i{display:block;width:0;height:28px;position:relative}#north i:before,#north i:after{content:"";position:absolute;left:-6px;border:6px solid transparent}#north i:before{top:-6px;border-bottom:14px solid #c9342b}#north i:after{bottom:-6px;border-top:14px solid #9fb0b4}
+#mini{width:176px;aspect-ratio:2604/2716;background:#8a9a86 center/100% 100%;border:4px solid var(--paper);border-radius:var(--r);box-shadow:0 1px 2px #0b1d2433,0 8px 24px #0b1d2433;position:relative;cursor:crosshair;overflow:hidden;padding:0}
+#me{position:absolute;width:0;height:0;pointer-events:none}#me:before{content:"";position:absolute;left:-17px;top:-32px;border:17px solid transparent;border-top:32px solid #f3bf0bb8;border-bottom:0}#me:after{content:"";position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:#c9342b;border:2px solid #fff}
+#credit{left:16px;bottom:16px;max-width:min(310px,calc(50vw - 230px));font-size:11px;line-height:1.5;color:#fff;text-shadow:0 0 3px #0b1d24,0 1px 5px #0b1d24}#credit a{color:inherit}
+#card{right:16px;top:16px;width:300px;padding:14px 16px 14px}#card h2{margin:0 34px 4px 0;font-size:18px;line-height:1.35}#cS{margin:0 0 6px;font-size:13px;color:#33474e}#card dl{display:grid;grid-template-columns:auto 1fr;gap:0 16px;margin:8px 0 0}#card dt{color:var(--sub);font-size:13px;padding:4px 0}#card dd{margin:0;text-align:right;font-weight:700;padding:4px 0;font-variant-numeric:tabular-nums}#cN{margin:8px 0 0;font-size:11px;color:var(--sub);line-height:1.5}#cN:empty{display:none}#cX{position:absolute;right:6px;top:6px;width:38px;height:38px;font-size:20px;border-radius:8px}#cX:hover{background:#e7f1f0}#cA{display:flex;gap:8px;margin-top:12px}#cA:empty{display:none}#cA button{flex:1;height:40px;border-radius:8px;background:var(--sr);color:#fff;font-weight:700}#cA button+button{background:#fff;color:var(--srd);box-shadow:inset 0 0 0 1.5px var(--sr)}
+#cap{left:50%;bottom:104px;transform:translateX(-50%);width:min(620px,calc(100vw - 32px));text-align:center;color:#fff;opacity:0!important;transition:opacity .7s;pointer-events:none;text-shadow:0 1px 3px #06141a,0 0 22px #06141ad0}.ready #cap.on{opacity:1!important}#capT{font-size:clamp(24px,3.6vw,38px);font-weight:700;letter-spacing:.06em;line-height:1.25}#capS{font-size:15px}
+#labels{position:fixed;inset:0;overflow:hidden;pointer-events:none}.nolabel #labels{display:none}.lb{position:absolute;left:0;top:0;opacity:0;transition:opacity .25s;will-change:transform;white-space:nowrap;padding-bottom:9px}.lb.on{opacity:1}.lb span{display:block;background:#fbfcfbeb;padding:1px 8px;border-radius:5px;font-size:12px;box-shadow:0 1px 4px #0b1d2447}.lb:after{content:"";position:absolute;left:50%;bottom:1px;width:2px;height:8px;margin-left:-1px;background:#fbfcfb}.lb.big span{background:var(--sr);color:#fff;font-weight:700;font-size:14px;padding:3px 11px;box-shadow:inset 0 -3px 0 var(--tile),0 2px 6px #0b1d2455;padding-bottom:6px}.lb.area span{background:none;box-shadow:none;color:#fff;font-weight:700;font-size:15px;letter-spacing:.1em;text-shadow:0 0 4px #10242b,0 1px 8px #10242b}.lb.area:after{display:none}.lb.green span{color:#1c5a2c}
+#stick{left:22px;bottom:92px;width:116px;height:116px;border-radius:50%;background:#fbfcfb4d;border:2px solid #fbfcfbb0;touch-action:none;display:none}#knob{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:var(--paper);box-shadow:0 2px 8px #0b1d2455}
+@media(pointer:coarse){[data-mode=walk] #stick,[data-mode=fly] #stick{display:block}}
+#load{position:fixed;inset:0;background:var(--paper);display:grid;place-content:center;z-index:9;transition:opacity .8s}#load.off{opacity:0;pointer-events:none}#load .in{width:min(420px,calc(100vw - 48px))}#load .ttl{font-size:46px;letter-spacing:.14em;font-weight:700;line-height:1.1}#load .rd{color:var(--sub);margin:4px 0 22px}#load .bar{height:26px;background:#dfe8e7;position:relative;overflow:hidden}#lbar{position:absolute;inset:0;background:var(--sr);transform:scaleX(0);transform-origin:0 0;transition:transform .3s}#load .st{display:flex;justify-content:space-between;margin-top:8px;font-size:13px}#lsub{font-size:13px;color:var(--sub);margin:6px 0 0}#load.err .bar,#load.err .num{display:none}#load.err #lmsg{font-size:17px;font-weight:700}
+@media(max-width:1080px){#credit{max-width:220px;bottom:92px}}
+@media(max-width:760px){#hint{bottom:214px!important}#sign{left:10px;top:10px;width:196px}#sign h1{font-size:19px;padding:8px 12px 0}#sign p{display:none}#sign .band{height:20px;font-size:11px;padding:0 12px;margin-top:6px}#menu{left:10px;top:78px}#menu button{height:38px;padding:0 12px}.panel{left:10px;right:10px;width:auto;top:124px;max-height:calc(100dvh - 226px)}#modes{bottom:14px;left:10px;right:10px;transform:none}#modes button{flex:1;min-width:0;font-size:14px}#nav{right:10px;bottom:82px}#mini{width:92px;border-width:3px}#nav .col button{width:40px;height:40px}#zin,#zout{display:none!important}#hint{bottom:78px;top:auto;font-size:12px}#card{left:10px;right:10px;width:auto;top:auto;bottom:80px}#credit{left:10px;bottom:auto;top:12px;left:216px;right:8px;max-width:none;font-size:9.5px;line-height:1.35}#stick{left:16px;bottom:84px}#cap{bottom:96px}}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="浦和美園の3Dマップ"></canvas>
+<div id="labels" aria-hidden="true"></div>
+<header id="sign" class="ui plate"><h1>浦和美園</h1><p>うらわみその　Urawa-Misono</p><div class="band"><span>MISONO 01</span><span>リアル3Dマップ</span></div></header>
+<nav id="menu" class="ui"><button id="bPlace" aria-expanded="false" aria-controls="pPlace">場所をさがす</button><button id="bView" aria-expanded="false" aria-controls="pView">時刻と表示</button></nav>
+<section id="pPlace" class="ui plate panel" hidden><input id="find" type="search" placeholder="店名・施設名でさがす" aria-label="店名・施設名でさがす" autocomplete="off"><ul id="found" class="list"></ul><ul id="places" class="list"></ul></section>
+<section id="pView" class="ui plate panel" hidden><h2>時刻（10月上旬の太陽）</h2><div class="row"><output id="tm">9:36</output><input id="time" type="range" min="4" max="21" step="0.05" value="9.6" aria-label="時刻"></div><div class="chips"><button data-h="6.2">朝</button><button data-h="9.6">午前</button><button data-h="16.9">夕方</button><button data-h="19">夜</button></div><h2>雲の量</h2><div class="row"><input id="cloud" type="range" min="0" max="1" step="0.02" value="0.42" aria-label="雲の量"></div><h2>表示</h2><form id="lay"><label><input type="checkbox" name="label" checked>地名とお店の名前</label><label><input type="checkbox" name="car" checked>車</label><label><input type="checkbox" name="people" checked>歩行者</label><label><input type="checkbox" name="photo">地面を航空写真のままにする</label><label><input type="checkbox" name="fine" checked>細かい陰影（重いときは切る）</label></form></section>
+<aside id="card" class="ui plate" hidden><h2 id="cT"></h2><button id="cX" aria-label="閉じる">×</button><p id="cS"></p><dl id="cD"></dl><p id="cN"></p><div id="cA"></div></aside>
+<div id="cap" class="ui"><div id="capT"></div><div id="capS"></div></div>
+<div id="hint" class="ui"></div>
+<div id="stick" class="ui"><div id="knob"></div></div>
+<div id="modes" class="ui plate" role="group" aria-label="見かた"><button data-m="orbit">見おろす</button><button data-m="walk">歩く</button><button data-m="fly">飛ぶ</button><button data-m="tour">めぐる</button></div>
+<div id="nav" class="ui"><div class="col"><button id="north" aria-label="北を上にする"><i></i></button><button id="zin" aria-label="近づく">＋</button><button id="zout" aria-label="離れる">－</button></div><button id="mini" aria-label="全体図。押した場所へ移動"><div id="me"></div></button></div>
+<footer id="credit" class="ui">出典：<a href="https://www.mlit.go.jp/plateau/" target="_blank" rel="noopener">国土交通省 PLATEAU</a>（さいたま市2025年度、加工）／<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">国土地理院</a> 写真・標高（加工）／© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</footer>
+<div id="load"><div class="in"><div class="ttl">浦和美園</div><div class="rd">うらわみその　Urawa-Misono</div><div class="bar"><div id="lbar"></div></div><div class="st"><span id="lmsg">準備中</span><span class="num"><span id="lpct">0</span>%</span></div><p id="lsub"></p></div></div>
+<script type="module" src="app.js?v=aa740724"></script>
+</body>
+</html>

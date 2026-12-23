@@ -11,6 +11,7 @@
 | BRIDGE LAB REAL ― 橋渡しクレーン | 橋渡し台を3Dと物理計算で再現したクレーンゲーム（全7台、練習／実戦、スマホのタッチ操作対応） | `crane-game/` |
 | フック台シミュレーター | リングをフックに掛ける「フック台」を、実物に近い3Dと物理計算で再現したシミュレーター（全11台、スマホのタッチ操作対応） | `hook-sim/` |
 | 焚火 ― ただ、火を見つめる | 火をおこし、薪をくべて眺めるだけの焚火シミュレーター（炎は流体計算、音はその場で合成。PC推奨） | `takibi/` |
+| MISONO 01 ― 浦和美園 リアル3Dマップ | さいたま市・浦和美園を公開データから実寸で再現した3Dマップ（見おろす／歩く／飛ぶ／めぐる。PC推奨） | `misono-map/` |
 
 公開URL: https://kiyohiro00.github.io/game/
 
@@ -27,6 +28,7 @@ hook-sim/index.html フック台シミュレーター（ビルド済み。これ
 hook-sim/src/       フック台シミュレーターのソース（main.js が画面、stage.js が3D、physics.js が機械の動き。hook-sim/ で bun build.js、検証は node test.js）
 hook-sim/art/       景品の箱と背板の絵（index.html が読み込む）
 takibi/             焚火（index.html・src/・lib/ がそのまま公開される。ビルド不要）
+misono-map/         浦和美園 リアル3Dマップ（index.html・app.js・data/ がそのまま公開される。ソースは src/、misono-map/ で bun build.js。データの出典は misono-map/README.md）
 ```
 
 ## 作品を追加するには
