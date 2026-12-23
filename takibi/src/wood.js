@@ -114,7 +114,7 @@ export class Hearth {
     this.events = [];                 // 1フレーム分の出来事（音・火の粉に使う）
     this.bed = { coal: 0, T: TA, ash: 0, E: 0, burn: 0 };
     this.match = { lit: false, pos: new V3() };
-    this.blow = { amount: 0, pos: new V3(0, 0.12, 0) };
+    this.blow = { amount: 0, pos: new V3(0, 0.12, 0), rad: 0.08, power: 1 };
     this.wind = 0;
     this.pace = 1;                    // 燃え進む速さの倍率
     this.fireAcc = 0;
@@ -254,6 +254,30 @@ export class Hearth {
     const dx = (tg.x - ax)*k, dy = (tg.y - ay)*k, dz = (tg.z - az)*k;
     p.p0.x += dx*(1 - s); p.p0.y += dy*(1 - s); p.p0.z += dz*(1 - s);
     p.p1.x += dx*s; p.p1.y += dy*s; p.p1.z += dz*s;
+    // 握っているあいだは向きも保つ（ぶら下がらない）
+    const D = p.grab.dir;
+    if (D) {
+      const h = p.grab.hold || 0.1;
+      const cx = p.p0.x + (p.p1.x - p.p0.x)*s, cy = p.p0.y + (p.p1.y - p.p0.y)*s, cz = p.p0.z + (p.p1.z - p.p0.z)*s;
+      p.p0.x += (cx - D.x*s*p.L - p.p0.x)*h; p.p0.y += (cy - D.y*s*p.L - p.p0.y)*h; p.p0.z += (cz - D.z*s*p.L - p.p0.z)*h;
+      const e = (1 - s)*p.L;
+      p.p1.x += (cx + D.x*e - p.p1.x)*h; p.p1.y += (cy + D.y*e - p.p1.y)*h; p.p1.z += (cz + D.z*e - p.p1.z)*h;
+    }
+  }
+
+  // ある点が炎からどれだけ熱いか（手の反応に使う）。1 で「熱い」、2 で「持っていられない」
+  heatAt(x, y, z) {
+    let q = 0;
+    for (const p of this.pieces) {
+      const seg = p.L/(NODES - 1);
+      for (let i = 0; i < NODES; i++) {
+        const E = (p.flame[i] + 0.5*p.glow[i])*Math.min(1.5, p.rad[i]*seg/AREF); if (E < 0.02) continue;
+        const t = i/(NODES - 1), dx = x - p.p0.x - (p.p1.x - p.p0.x)*t, dy = y - p.p0.y - (p.p1.y - p.p0.y)*t, dz = z - p.p0.z - (p.p1.z - p.p0.z)*t;
+        const h2 = dx*dx + dz*dz, up = dy > -0.03 ? Math.exp(-Math.max(0, dy)/0.38)*Math.exp(-h2/0.016) : 0;
+        q += E*(0.36*up + 0.0045/(h2 + dy*dy + 0.012));
+      }
+    }
+    return q + this.bed.E*0.05/(x*x + z*z + y*y + 0.05);
   }
 
   _ground(p, e, q) {
@@ -369,8 +393,8 @@ export class Hearth {
       }
     }
     const bedTop = this.bedHeight();
-    const blowAmt = this.blow.amount, bp = this.blow.pos;
-    const blowBed = blowAmt*Math.exp(-(bp.x*bp.x + bp.z*bp.z)/0.12);
+    const blowAmt = this.blow.amount*this.blow.power, bp = this.blow.pos, br = this.blow.rad;
+    const blowBed = blowAmt*Math.exp(-(bp.x*bp.x + bp.z*bp.z)/0.12)*Math.min(1, br/0.08 + 0.35);
     const windA = Math.abs(this.wind);
     let totFlame = 0, totGlow = 0, hiss = 0, smoke = 0, cxs = 0, cys = 0, czs = 0, cw = 0;
     const crumble = [];
@@ -417,7 +441,7 @@ export class Hearth {
           q += qm;
           if (qm > 0.3) pilot = true;
         }
-        const bl = blowAmt*Math.exp(-((x - bp.x)*(x - bp.x) + (y - bp.y)*(y - bp.y) + (z - bp.z)*(z - bp.z))/0.08);
+        const bl = blowAmt*Math.exp(-((x - bp.x)*(x - bp.x) + (y - bp.y)*(y - bp.y) + (z - bp.z)*(z - bp.z))/br);
         // 自分自身の炎・熾からの戻り
         q += p.flame[i]*selfK*(1 + 0.6*bl) + 0.5*p.glow[i];
         const hLoss = 1 + 0.55*bl + 0.15*windA;

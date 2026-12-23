@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>手の確認</title>
+<style>body{margin:0;background:#222;color:#ccc;font:13px sans-serif}canvas{display:block}</style></head>
+<body><canvas id="c"></canvas>
+<script type="module">
+// 手袋の形・指のポーズ・道具の握りを、いろいろな向きから並べて確認する開発用ページ
+import * as THREE from '../lib/three.module.js';
+import { Arm, makeHandMaterials, POSES, basisZY, basisGrip, makeTongs, makePipe, TONG } from '../src/hands.js';
+const W = 480, H = 400;
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
+r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true;
+const sc = new THREE.Scene(); sc.background = new THREE.Color(0x15171a);
+sc.add(new THREE.HemisphereLight(0x8899bb, 0x443322, 1.6));
+const key = new THREE.DirectionalLight(0xffd0a0, 3.2); key.position.set(-1.2, 1.5, 1.6); sc.add(key);
+const mats = makeHandMaterials();
+window.T3 = THREE;
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const arms = { 1: new Arm(sc, 1, mats), '-1': new Arm(sc, -1, mats) };
+const cam = new THREE.PerspectiveCamera(30, W/H, 0.01, 10);
+const tongs = makeTongs(), pipe = makePipe(); sc.add(tongs, pipe);
+const rod = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 24), new THREE.MeshStandardMaterial({ color: 0x9a7348, roughness: 0.8 })); rod.geometry.rotateZ(Math.PI/2); sc.add(rod);
+window.view = async (name, items) => {
+  // items: [{pose, side, dir:[x,y,z], prop, opt}]
+  const cols = Math.min(4, items.length), rows = Math.ceil(items.length/cols);
+  r.setSize(W*cols, H*rows, false); r.setScissorTest(true); r.autoClear = false; r.setScissor(0, 0, W*cols, H*rows); r.setViewport(0, 0, W*cols, H*rows); r.clear();
+  items.forEach((it, i) => {
+    const s = it.side || 1, a = arms[s], o = arms[-s]; o.root.visible = false; a.root.visible = true;
+    a.pose = JSON.parse(JSON.stringify(typeof it.pose === 'string' ? POSES[it.pose] : it.pose)); a.poseT = a.pose;
+    const q = new THREE.Quaternion(); a.snap(V(0, 0, 0), q);
+    a.update(1/60, V(0, 0, 0), q, V(0.12*s, -0.10, -0.50), 20);
+    tongs.visible = it.prop === 'tongs'; pipe.visible = it.prop === 'pipe'; rod.visible = it.prop === 'rod';
+    const op = it.opt || {}, ang = op.ang ?? 0.85, c = V(...(op.c || [0.002, -0.03, 0.066])); c.x *= s;
+    const ax = V(Math.cos(ang)*s, 0, Math.sin(ang));
+    const pr = it.prop === 'tongs' ? tongs : it.prop === 'pipe' ? pipe : rod;
+    if (it.prop) {
+      const Y = V(0, 1, 0), X = V(0, 0, 0).crossVectors(Y, ax), m = new THREE.Matrix4();
+      if (it.prop === 'rod') { m.makeBasis(ax, Y, V(0, 0, 0).crossVectors(ax, Y)); pr.scale.set(op.L || 0.3, op.r || 0.01, op.r || 0.01); } else m.makeBasis(X, Y, ax);
+      pr.quaternion.setFromRotationMatrix(m);
+      if (it.prop === 'tongs') { tongs.userData.setOpen(op.open ?? 0.05); c.y = -0.0185 - tongs.userData.half; }
+      pr.position.copy(c); if (it.prop === 'pipe') pr.position.addScaledVector(ax, -0.2);
+    }
+    const d = V(...(it.dir || [0.3, 0.5, 0.9])).normalize(), at = V(0, -0.01, 0.07);
+    cam.position.copy(at).addScaledVector(d, it.dist || 0.52); cam.up.set(0, 1, 0.001); cam.lookAt(at);
+    const x = (i % cols)*W, y = (rows - 1 - Math.floor(i/cols))*H;
+    r.setViewport(x, y, W, H); r.setScissor(x, y, W, H); r.render(sc, cam);
+  });
+  const res = await fetch('http://localhost:8611/' + name, { method: 'POST', body: r.domElement.toDataURL('image/jpeg', 0.92) });
+  return res.text();
+};
+window.ready = true;
+</script></body></html>

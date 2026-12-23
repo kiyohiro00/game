@@ -80,7 +80,8 @@
   #pace button{ padding: 5px 14px; font-size: 13px; letter-spacing: .14em; color: var(--ink-dim); border-radius: 2px; }
   #pace button.on{ color: #1a0f08; background: #f0a25c; }
   @media (max-width: 720px){
-    #tools button{ min-width: 0; padding: 9px 9px 8px; font-size: 13px; }
+    #tools{ max-width: calc(100vw - 16px); }
+    #tools button{ min-width: 0; padding: 9px 7px 8px; font-size: 12.5px; letter-spacing: .06em; text-indent: .06em; }
     #blowBtn{ bottom: 92px; right: 12px; }
     #hint{ bottom: 150px; }
     #help .card{ padding: 24px 22px; }
@@ -102,11 +103,12 @@
 <div id="hint"></div>
 <div id="tip"></div>
 <div id="tools" class="ui">
-  <button data-tool="hand" class="on">火ばさみ<small>0</small></button>
+  <button data-tool="hand" class="on">手ぶら<small>0</small></button>
   <button data-tool="tinder">火口<small>1</small></button>
   <button data-tool="kindling">細枝<small>2</small></button>
   <button data-tool="log">薪<small>3</small></button>
   <button data-tool="match">マッチ<small>4</small></button>
+  <button data-tool="pipe">火吹き竹<small>5</small></button>
 </div>
 <button id="blowBtn" class="ui">息を吹く<small>Space 長押し</small></button>
 
@@ -121,17 +123,19 @@
       <li>細枝に火が回ったら、薪を二、三本。一本だけでは火はもたない。寄り添わせると、互いの熱で燃えつづける。</li>
     </ol>
     <h3>火を守る</h3>
-    <p>炎が小さくなったら薪をくべる。炎が消えても、赤い熾（おき）が残っていれば、薪をのせて息を吹きかけるとまた燃え上がる。湿った薪はシューと鳴き、白い煙を出してなかなか燃えない。火ばさみで薪を寄せたり、熾をつついて空気を入れたりもできる。息は、吸ってから細く長く。切れたら自然に吸いなおす。</p>
+    <p>炎が小さくなったら薪をくべる。炎が消えても、赤い熾（おき）が残っていれば、薪をのせて息を吹きかけるとまた燃え上がる。湿った薪はシューと鳴き、白い煙を出してなかなか燃えない。火ばさみで薪を寄せたり、熾をつついて空気を入れたりもできる。息は、吸ってから細く長く。切れたら自然に吸いなおす。強い炎の上に手を出しつづけると、熱くて手が引ける。</p>
     <h3>操作</h3>
     <table>
-      <tr><td>1 / 2 / 3 / 4</td><td>火口・細枝・薪・マッチを手に取る（手元の実物をクリックしてもよい）</td></tr>
-      <tr><td>クリック</td><td>薪を置く ／ （火ばさみ）熾をつつく</td></tr>
-      <tr><td>ドラッグ（薪の上）</td><td>火ばさみで薪をつかんで動かす</td></tr>
-      <tr><td>ホイール ・ Q / E</td><td>持っている薪の向き ・ 傾き</td></tr>
-      <tr><td>Space 長押し</td><td>カーソルのあたりへ息を吹く</td></tr>
-      <tr><td>ドラッグ（何もない所）</td><td>あたりを見回す。見上げれば星空</td></tr>
+      <tr><td>1 / 2 / 3 / 4 / 5</td><td>火口・細枝・薪・マッチ・火吹き竹を手に取る（手元の実物をクリックしてもよい）</td></tr>
+      <tr><td>クリック</td><td>持っている物を、そっと置く</td></tr>
+      <tr><td>薪の上でドラッグ</td><td>火ばさみでつかんで動かす。離すと静かに下ろす</td></tr>
+      <tr><td>炉の中をクリック</td><td>火ばさみで熾をつつき、空気を入れる</td></tr>
+      <tr><td>ホイール ・ Q / E</td><td>持っている（つかんでいる）薪の向き ・ 傾き</td></tr>
+      <tr><td>Space 長押し</td><td>屈みこんで、カーソルのあたりへ息を吹く。火吹き竹なら一点へ強く</td></tr>
+      <tr><td>G</td><td>手をかざして暖まる（しばらく眺めていても、ときどき手をかざす）</td></tr>
+      <tr><td>何もない所をドラッグ</td><td>あたりを見回す。見上げれば星空</td></tr>
       <tr><td>ホイール（手ぶらのとき）</td><td>火に身を寄せる ／ 離れる</td></tr>
-      <tr><td>0 ・ Esc ・ 右クリック</td><td>手を空ける</td></tr>
+      <tr><td>0 ・ Esc ・ 右クリック</td><td>持っている物を戻して、手を空ける</td></tr>
       <tr><td>F ・ U ・ H</td><td>全画面 ・ 表示を消す ・ この手引き</td></tr>
     </table>
     <h3>薪の燃える速さ</h3>

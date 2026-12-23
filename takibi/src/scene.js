@@ -2,6 +2,7 @@
 import * as THREE from '../lib/three.module.js';
 import { PIT_R } from './wood.js';
 import { staticPiece } from './logs.js';
+import { makeTongs, makePipe } from './hands.js';
 
 function mulberry(a) {
   return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0)/4294967296; };
@@ -299,9 +300,9 @@ export function buildScene(scene) {
 
   // 光
   const illum = 0.5 - 0.5*Math.cos(phase*Math.PI*2);
-  const hemi = new THREE.HemisphereLight(new THREE.Color(0.10, 0.14, 0.26), new THREE.Color(0.02, 0.02, 0.022), 3.0 + 3.0*illum);   // 星明かり。火が無いときに眼が慣れて見える程度
+  const hemi = new THREE.HemisphereLight(new THREE.Color(0.10, 0.14, 0.26), new THREE.Color(0.02, 0.02, 0.022), 2.4 + 1.7*illum);   // 星明かり。火が無いときに眼が慣れて見える程度
   scene.add(hemi);
-  const moon = new THREE.DirectionalLight(new THREE.Color(0.55, 0.68, 1.0), 0.05 + 1.6*illum);
+  const moon = new THREE.DirectionalLight(new THREE.Color(0.55, 0.68, 1.0), 0.05 + 0.95*illum);
   moon.position.copy(moonDir).multiplyScalar(30);
   scene.add(moon);
   const fireLight = new THREE.PointLight(new THREE.Color(1.0, 0.47, 0.15), 0, 0, 1.6);   // 眼の順応ぶんだけ、物理より少し遠くまで届かせる
@@ -498,13 +499,14 @@ export function buildScene(scene) {
     const g = new THREE.Group();
     const rows = [[5, 0], [4, 1], [3, 2], [2, 3]];
     for (const [n, lvl] of rows) for (let i = 0; i < n; i++) {
-      const L = 0.34 + rng()*0.06, r = 0.04 + rng()*0.012;
-      const m = staticPiece('log', Math.floor(rng()*1e6), L, r, rng()*1000);
-      m.position.set((rng() - 0.5)*0.03, 0.045 + lvl*0.072, (i - (n - 1)/2)*0.092 + (rng() - 0.5)*0.01);
+      const L = 0.36 + rng()*0.08, r = 0.040 + rng()*0.018, shape = Math.floor(rng()*1e6), seed = rng()*1000;
+      const m = staticPiece('log', shape, L, r, seed);
+      m.userData.spec = { kind: 'log', L, r, shape, seed }; m.userData.lvl = lvl;
+      m.position.set((rng() - 0.5)*0.03, 0.046 + lvl*0.076, (i - (n - 1)/2)*0.096 + (rng() - 0.5)*0.01);
       m.rotation.set(rng()*6.28, (rng() - 0.5)*0.12, (rng() - 0.5)*0.05, 'YZX');
       g.add(m);
     }
-    g.position.set(0.98, 0, 0.5); g.rotation.y = 0.5;
+    g.position.set(0.94, 0, 0.66); g.rotation.y = 0.62;
     scene.add(g); addPick(g, 'log');
     out.logPile = g;
   }
@@ -512,14 +514,15 @@ export function buildScene(scene) {
   {
     const g = new THREE.Group();
     for (let i = 0; i < 34; i++) {
-      const L = 0.26 + rng()*0.08, r = 0.006 + rng()*0.003;
-      const m = staticPiece('kindling', Math.floor(rng()*1e6), L, r, rng()*1000);
+      const L = 0.24 + rng()*0.10, r = 0.007 + rng()*0.004, shape = Math.floor(rng()*1e6), seed = rng()*1000;
+      const m = staticPiece('kindling', shape, L, r, seed);
       const lvl = Math.floor(i/9);
+      m.userData.spec = { kind: 'kindling', L, r, shape, seed }; m.userData.lvl = lvl;
       m.position.set((rng() - 0.5)*0.05, 0.01 + lvl*0.014 + rng()*0.006, ((i % 9) - 4)*0.017 + (rng() - 0.5)*0.012);
       m.rotation.set(rng()*6.28, (rng() - 0.5)*0.35, (rng() - 0.5)*0.08, 'YZX');
       g.add(m);
     }
-    g.position.set(-0.8, 0, 0.66); g.rotation.y = -0.45;
+    g.position.set(-0.66, 0, 0.82); g.rotation.y = -0.55;
     scene.add(g); addPick(g, 'kindling');
     out.kindlingPile = g;
   }
@@ -536,7 +539,7 @@ export function buildScene(scene) {
     const top = new THREE.Mesh(new THREE.CircleGeometry(0.165, 20), new THREE.MeshStandardMaterial({ map: topT, roughness: 0.85 }));
     top.rotation.x = -Math.PI/2; top.position.y = 0.27; top.receiveShadow = true;
     stump.add(body, top);
-    stump.position.set(-1.02, 0, 0.26);
+    stump.position.set(-0.90, 0, 0.40);
     scene.add(stump);
     // マッチ箱
     const mc = canvas(256, 128), mx = mc.getContext('2d');
@@ -546,18 +549,44 @@ export function buildScene(scene) {
     mx.fillStyle = '#e9dcc0'; mx.beginPath(); mx.moveTo(128, 40); mx.quadraticCurveTo(146, 62, 128, 86); mx.quadraticCurveTo(112, 64, 128, 40); mx.fill();
     mx.fillStyle = '#1d2b4a'; mx.font = 'bold 15px serif'; mx.textAlign = 'center'; mx.fillText('安全燐寸', 128, 110);
     const mt = new THREE.CanvasTexture(mc); mt.colorSpace = THREE.SRGBColorSpace;
-    const side = new THREE.MeshStandardMaterial({ color: 0x3a2418, roughness: 0.9 });
+    // 外箱（筒）と、引き出せる中箱。長い側面が側薬（擦る面）
+    const box = new THREE.Group();
+    const strike = new THREE.MeshStandardMaterial({ color: 0x3a2016, roughness: 0.95 });
+    const paper = new THREE.MeshStandardMaterial({ color: 0xcdbb98, roughness: 0.9 });
     const face = new THREE.MeshStandardMaterial({ map: mt, roughness: 0.75 });
-    const box = new THREE.Mesh(new THREE.BoxGeometry(0.058, 0.017, 0.037), [side, side, face, face, side, side]);
-    box.position.set(-0.97, 0.279, 0.32); box.rotation.y = 0.5; box.castShadow = true;
+    const slab = (w, h, d, x, y, z, m, par = box) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = true; par.add(o); return o; };
+    slab(0.058, 0.0010, 0.037, 0, 0.0080, 0, [paper, paper, face, paper, paper, paper]);
+    slab(0.058, 0.0010, 0.037, 0, -0.0080, 0, [paper, paper, paper, face, paper, paper]);
+    slab(0.058, 0.0160, 0.0010, 0, 0, 0.0180, strike); slab(0.058, 0.0160, 0.0010, 0, 0, -0.0180, strike);
+    const tray = new THREE.Group(); box.add(tray); box.userData.tray = tray;
+    slab(0.056, 0.0008, 0.034, 0, -0.0068, 0, paper, tray); slab(0.056, 0.012, 0.0008, 0, -0.001, 0.0168, paper, tray); slab(0.056, 0.012, 0.0008, 0, -0.001, -0.0168, paper, tray);
+    slab(0.0008, 0.012, 0.034, 0.0276, -0.001, 0, paper, tray); slab(0.0008, 0.012, 0.034, -0.0276, -0.001, 0, paper, tray);
+    const wood = new THREE.MeshStandardMaterial({ color: 0xd8c39a, roughness: 0.85 }), red = new THREE.MeshStandardMaterial({ color: 0x7a1a14, roughness: 0.7 });
+    for (let i = 0; i < 22; i++) { const z = ((i % 11) - 5)*0.0029, y = -0.0052 + Math.floor(i/11)*0.0026; slab(0.046, 0.0020, 0.0020, -0.002, y, z, wood, tray); slab(0.0046, 0.0028, 0.0028, 0.0215, y, z, red, tray); }
+    box.position.set(-0.85, 0.2795, 0.46); box.rotation.y = 0.5;
     scene.add(box); addPick(box, 'match');
-    out.matchBox = box;
-    const nest = staticPiece('tinder', 1, 0.11, 0.045, 3);
-    nest.position.set(-1.07, 0.305, 0.21);
-    scene.add(nest); addPick(nest, 'tinder');
-    const nest2 = staticPiece('tinder', 2, 0.10, 0.04, 8);
-    nest2.position.set(-0.99, 0.3, 0.17); nest2.rotation.y = 1;
-    scene.add(nest2); addPick(nest2, 'tinder');
+    out.matchBox = box; out.matchHome = { pos: box.position.clone(), quat: box.quaternion.clone() };
+    out.nests = [];
+    [[-0.95, 0.307, 0.35, 0], [-0.87, 0.302, 0.315, 1], [-0.985, 0.302, 0.445, 2.2]].forEach((q, i) => {
+      const L = 0.105 - i*0.004, r = 0.043 - i*0.002, seed = 3 + i*5;
+      const m = staticPiece('tinder', i + 1, L, r, seed); m.userData.spec = { kind: 'tinder', L, r, shape: i + 1, seed };
+      m.position.set(q[0], q[1], q[2]); m.rotation.y = q[3]; scene.add(m); addPick(m, 'tinder'); out.nests.push(m);
+    });
+  }
+  // 火ばさみと火吹き竹：使わないときは炉の石に立てかけてある
+  {
+    const lean = (ang) => out.stones.reduce((b, q) => { const d = Math.abs(Math.atan2(Math.sin(Math.atan2(q.z, q.x) - ang), Math.cos(Math.atan2(q.z, q.x) - ang))); return !b || d < b.d ? { d, q } : b; }, null).q;
+    const put = (obj, tip, butt, roll) => {      // +Z を tip へ向けて置く
+      const z = new THREE.Vector3().subVectors(tip, butt).normalize(), x = new THREE.Vector3(0, 1, 0).cross(z).normalize(), y = new THREE.Vector3().crossVectors(z, x);
+      obj.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), roll)); return z;
+    };
+    const s1 = lean(0.98), tongs = makeTongs();
+    { const top = new THREE.Vector3(s1.x*0.97, s1.y + s1.R*0.80, s1.z*0.97), butt = new THREE.Vector3(s1.x*0.97 + 0.12, 0.012, s1.z*0.97 + 0.36); const z = put(tongs, top, butt, Math.PI/2); tongs.position.copy(butt).addScaledVector(z, 0.105); tongs.userData.setOpen(0.02); }
+    scene.add(tongs); addPick(tongs, 'hand'); out.tongs = tongs; out.tongsHome = { pos: tongs.position.clone(), quat: tongs.quaternion.clone() };
+    // 火吹き竹は、吸い口を薪の山にあずけ、先を地面につけて寝かせる
+    const pipe = makePipe();
+    { const mouth = new THREE.Vector3(0.84, 0.112, 0.94), z = put(pipe, new THREE.Vector3(0.52, 0.013, 0.50), mouth, 0); pipe.position.copy(mouth); void z; }
+    scene.add(pipe); addPick(pipe, 'pipe'); out.pipe = pipe; out.pipeHome = { pos: pipe.position.clone(), quat: pipe.quaternion.clone() };
   }
   // 向かいの丸太（腰掛け）
   {

@@ -5,7 +5,7 @@
 import * as THREE from '../lib/three.module.js';
 
 // シミュレーション領域（ワールド座標・メートル）。z=0 の鉛直面。
-export const DOMAIN = { x0: -1.2, y0: -0.06, w: 2.4, h: 3.2 };
+export const DOMAIN = { x0: -0.78, y0: -0.06, w: 1.56, h: 2.08 };
 export const MAX_EMITTERS = 48;
 
 const VERT = /* glsl */`
@@ -188,7 +188,11 @@ void main(){
   S *= exp(-uDt*uSmokeDecay);
   float edge = smoothstep(0.0, 0.05, vUv.x)*smoothstep(1.0, 0.95, vUv.x)*smoothstep(1.0, 0.9, vUv.y);
   edge *= smoothstep(uGround - 0.025, uGround, p.y);   // 地面の下には何も溜めない
-  outColor = vec4(T*edge, F*edge, S*edge, 1.0);
+  // 細かなむら：噴き出し口で刻み、流れに乗せて引き伸ばす → 筋や渦の模様になる
+  float mark = vnoise(vec2(p.x*62.0 + 5.0*vnoise(vec2(uTime*1.3, p.x*9.0)), p.y*30.0 - uTime*9.0));
+  float A = mix(d.a, mark, clamp((src.r*0.9 + src.g*0.12)*uDt*14.0, 0.0, 1.0));
+  A = mix(A, 0.5, uDt*0.55);
+  outColor = vec4(T*edge, F*edge, S*edge, A);
 }
 `;
 
@@ -211,8 +215,8 @@ class DoubleRT {
 export class FireFluid {
   constructor(renderer, opts = {}) {
     this.renderer = renderer;
-    const sw = opts.simW || 128, sh = opts.simH || 176;
-    const dw = opts.dyeW || 384, dh = opts.dyeH || 512;
+    const sw = opts.simW || 132, sh = opts.simH || 176;
+    const dw = opts.dyeW || 480, dh = opts.dyeH || 640;
     this.simW = sw; this.simH = sh;
     this.vel = new DoubleRT(sw, sh, THREE.LinearFilter);
     this.dye = new DoubleRT(dw, dh, THREE.LinearFilter);
@@ -252,7 +256,7 @@ export class FireFluid {
     this.mCurl = mat(CURL_FRAG, { uVel: { value: null }, uTexel: { value: texel } });
     this.mVort = mat(VORT_FRAG, {
       uVel: { value: null }, uCurl: { value: null }, uTexel: { value: texel },
-      uDt: { value: 0 }, uCurlK: { value: 6.0 },
+      uDt: { value: 0 }, uCurlK: { value: 9.0 },
     });
     this.mDiv = mat(DIV_FRAG, {
       uVel: { value: null }, uTexel: { value: texel }, uSize: { value: size },
@@ -269,12 +273,12 @@ export class FireFluid {
       uCoolLin: { value: 0.75 }, uCoolCub: { value: 5.6 }, uFuelDecay: { value: 0.5 }, uSmokeDecay: { value: 0.22 },
     });
 
-    this.time = 0;
+    this.time = opts.seed || 0;
     this.acc = 0;
     this.wind = 0;
     this.blow = 0;
     this.blowPos = new THREE.Vector2(DOMAIN.w / 2, 0.3);
-    this.pressureIters = opts.pressureIters || 36;
+    this.pressureIters = opts.pressureIters || 30;
     this.emitCount = 0;
     this.clear();
   }
@@ -364,24 +368,16 @@ export class FireFluid {
 // ───────── 炎の描画 ─────────
 // シミュレーションの温度場を黒体放射の色に写し、細かな筋を重ねて描く。
 const FIRE_VERT = /* glsl */`
-uniform vec3 uCam;
-uniform float uPlaneZ;
 varying vec2 vUv;
-void main(){
-  vUv = uv;
-  // z=0 面の板を、カメラから見て同じ位置に重なるよう uPlaneZ の面へ写す
-  float s = (uCam.z - uPlaneZ)/max(uCam.z - position.z, 1e-3);
-  vec3 p = uCam + (position - uCam)*s;
-  gl_Position = projectionMatrix*viewMatrix*vec4(p, 1.0);
-}
+void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }
 `;
 
 const FIRE_FRAG = /* glsl */`
 precision highp float;
 uniform sampler2D uDye;
-uniform float uTime, uGain, uSmokeDensity, uWeight;
+uniform float uTime, uGain, uSmokeDensity, uExpo;
 uniform vec3 uSmokeLit, uSmokeAmb;
-uniform vec2 uSize;
+uniform vec2 uSize, uTexel;
 varying vec2 vUv;
 float hash21(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
 float vnoise(vec2 p){
@@ -392,49 +388,50 @@ float vnoise(vec2 p){
 float fbm(vec2 p){ float a = 0.5, s = 0.0; for(int i=0;i<3;i++){ s += a*vnoise(p); p = p*2.03+vec2(7.1,3.7); a *= 0.5; } return s; }
 void main(){
   vec2 p = vUv*uSize;
-  // 上へ流れる細かい筋で参照位置をずらし、解像度より細い「舌」を作る
-  float n1 = fbm(vec2(p.x*26.0, p.y*11.0 - uTime*3.4));
-  float n2 = fbm(vec2(p.x*58.0 + 3.0, p.y*24.0 - uTime*5.2));
-  vec2 off = vec2((n1-0.44)*0.020 + (n2-0.44)*0.008, (n2-0.44)*0.012);
+  // 上へ流れる細かな揺らぎで参照位置をずらし、格子より細い舌の縁を作る
+  float n1 = fbm(vec2(p.x*24.0, p.y*10.0 - uTime*3.2));
+  float n2 = fbm(vec2(p.x*56.0 + 3.0, p.y*24.0 - uTime*5.0));
   vec4 d0 = texture2D(uDye, vUv);
-  float warp = smoothstep(0.1, 0.5, d0.r);
-  vec4 d = texture2D(uDye, vUv + off*warp/uSize*2.4);
-  float T = d.r;
-  // 発光：温度のしきい値から立ち上がる
-  float e = smoothstep(0.34, 1.30, T);
-  float e2 = e*e*(0.5 + 0.5*e);
-  // 黒体放射ふう：暗赤 → 橙 → 黄。芯だけがわずかに白む
-  vec3 c = mix(vec3(1.0, 0.11, 0.008), vec3(1.0, 0.33, 0.04), smoothstep(0.0, 0.40, e));
-  c = mix(c, vec3(1.0, 0.56, 0.13), smoothstep(0.35, 0.85, e));
-  c = mix(c, vec3(1.0, 0.70, 0.30), smoothstep(0.88, 1.0, e));
-  // 縦に流れる筋と、未燃ガスの濃い芯（根元）は暗い。炎は薄い膜として光り、ところどころ向こうが透ける
-  float streak = 0.34 + 1.15*n1 + 0.5*(n2 - 0.44);
-  streak *= smoothstep(0.16, 0.42, n1 + 0.35*e);
-  float core = 1.0 - 0.72*smoothstep(0.10, 0.75, d.g);
-  vec3 emis = c*e2*uGain*streak*core;
-  // 根元の青い炎（未燃ガスが多く、煤がまだ光っていない所）
-  float blue = smoothstep(0.05, 0.5, d.g)*smoothstep(0.22, 0.6, T)*(1.0 - 0.6*e);
-  emis += vec3(0.03, 0.09, 0.30)*blue*uGain*0.045;
+  vec2 off = vec2((n1 - 0.44)*0.030 + (n2 - 0.44)*0.012, (n2 - 0.44)*0.016)*smoothstep(0.1, 0.5, d0.r);
+  vec4 d = texture2D(uDye, vUv + off/uSize);
+  // 流れに運ばれたむら（A）で、膜の濃いところと薄いところを分ける
+  float vein = smoothstep(0.24, 0.74, d.a*0.80 + n1*0.36);
+  float T = d.r*(0.80 + 0.34*vein);
+  float e = smoothstep(0.36, 1.26, T);
+  // 輪郭：温度の変わり目ほど明るい薄膜。内側の濃いガスは暗く抜ける
+  float gx = texture2D(uDye, vUv + vec2(uTexel.x*2.0, 0.0)).r - texture2D(uDye, vUv - vec2(uTexel.x*2.0, 0.0)).r;
+  float gy = texture2D(uDye, vUv + vec2(0.0, uTexel.y*2.0)).r - texture2D(uDye, vUv - vec2(0.0, uTexel.y*2.0)).r;
+  float rim = clamp(length(vec2(gx, gy))*2.2, 0.0, 1.0);
+  float core = 1.0 - 0.80*smoothstep(0.12, 0.70, d.g);
+  // 実写の炎から測った色：縁の暗い橙 → 橙 → 黄 → 黄白。露出後の明るさで決める
+  float A = (0.34*e + 3.9*pow(e, 2.6)*(0.45 + 0.75*vein))*core*(0.80 + 0.55*rim);
+  vec3 c = mix(vec3(1.0, 0.185, 0.020), vec3(1.0, 0.300, 0.036), smoothstep(0.05, 0.45, e));
+  c = mix(c, vec3(1.0, 0.405, 0.062), smoothstep(0.45, 1.0, e));
+  vec3 emis = c*A*uGain/pow(max(uExpo, 0.2), 0.86);
+  // 根元のわずかな青（煤がまだ光っていないところ）
+  float blue = smoothstep(0.05, 0.5, d.g)*smoothstep(0.22, 0.6, T)*(1.0 - 0.75*e);
+  emis += vec3(0.02, 0.07, 0.24)*blue*0.10;
   // 煙：火に下から照らされる
   float sm = 1.0 - exp(-d.b*uSmokeDensity*(0.75 + 0.6*n1));
   sm *= 1.0 - smoothstep(0.25, 0.7, e);
   float lit = exp(-max(p.y - 0.1, 0.0)*1.5);
   vec3 smokeCol = uSmokeAmb + uSmokeLit*lit;
-  gl_FragColor = vec4(emis + smokeCol*sm, sm)*uWeight;
+  float al = max(sm, 0.62*smoothstep(0.25, 0.85, e)*core);        // 濃い炎は向こう側を隠す
+  gl_FragColor = vec4(emis + smokeCol*sm, al);
 }
 `;
 
-export function makeFireMesh(fluid, planeZ, weight) {
+export function makeFireMesh(fluid, planeZ) {
   const geo = new THREE.PlaneGeometry(DOMAIN.w, DOMAIN.h);
   geo.translate(DOMAIN.x0 + DOMAIN.w / 2, DOMAIN.y0 + DOMAIN.h / 2, 0);
+  const im = fluid.dye.read;
   const mat = new THREE.ShaderMaterial({
     vertexShader: FIRE_VERT, fragmentShader: FIRE_FRAG,
     uniforms: {
-      uDye: { value: fluid.texture }, uTime: { value: 0 }, uGain: { value: 4.0 },
-      uSmokeDensity: { value: 1.1 }, uWeight: { value: weight },
+      uDye: { value: fluid.texture }, uTime: { value: 0 }, uGain: { value: 1.0 }, uExpo: { value: 1 },
+      uSmokeDensity: { value: 0.9 },
       uSmokeLit: { value: new THREE.Color(0.5, 0.2, 0.06) }, uSmokeAmb: { value: new THREE.Color(0.012, 0.014, 0.02) },
-      uSize: { value: new THREE.Vector2(DOMAIN.w, DOMAIN.h) },
-      uCam: { value: new THREE.Vector3(0, 1, 2) }, uPlaneZ: { value: planeZ },
+      uSize: { value: new THREE.Vector2(DOMAIN.w, DOMAIN.h) }, uTexel: { value: new THREE.Vector2(1/im.width, 1/im.height) },
     },
     transparent: true, depthWrite: false, depthTest: true,
     blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
@@ -443,7 +440,8 @@ export function makeFireMesh(fluid, planeZ, weight) {
     side: THREE.DoubleSide,
   });
   const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.z = planeZ;
   mesh.frustumCulled = false;
-  mesh.renderOrder = 10;
+  mesh.renderOrder = 10 + planeZ;      // 奥から順に重ねる
   return mesh;
 }

@@ -42,7 +42,7 @@ void main(){
 const FINAL = HEAD + /* glsl */`
 uniform sampler2D uScene, uBloom;
 uniform vec2 uRes;
-uniform float uTime, uExposure, uBloomAmt, uHaze, uWarm, uFade, uGrain;
+uniform float uTime, uExposure, uBloomAmt, uHaze, uWarm, uFade, uGrain, uBlink;
 uniform vec3 uFireA, uFireB;   // 画面上の火の根元(xy)・陽炎の幅(z) / 上端(xy)
 float h21(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
 float h12(vec2 p){ vec3 p3 = fract(vec3(p.xyx)*0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y)*p3.z); }
@@ -74,11 +74,15 @@ void main(){
   vec2 vc = vUv - 0.5;
   float vig = 1.0 - smoothstep(0.25, 0.95, length(vc*vec2(1.0, 0.85))*1.25);
   col *= mix(0.42, 1.0, vig);
-  col += vec3(0.020, 0.007, 0.001)*uWarm*(1.0 - vig);
+  col += vec3(0.0045, 0.0014, 0.0003)*uWarm*(1.0 - vig);
   col = aces(col);
   col = pow(col, vec3(1.0/2.2));
   float g = h12(floor(vUv*uRes) + floor(fract(uTime*7.31)*977.0)) - 0.5;
   col += g*uGrain*(0.6 + 0.4*(1.0 - dot(col, vec3(0.33))));
+  // まぶた：上下から閉じる。閉じきっても火の赤みがわずかに透ける
+  float lid = uBlink*0.62, yy = vUv.y - 0.03*sin(vUv.x*3.14159);
+  float open = smoothstep(lid - 0.10, lid + 0.02, yy + 0.12*(1.0 - uBlink))*smoothstep(lid*0.80 - 0.10, lid*0.80 + 0.02, 1.0 - vUv.y + 0.12*(1.0 - uBlink));
+  col = mix(vec3(0.030, 0.008, 0.004)*min(1.0, uWarm + 0.4), col, mix(1.0, open, step(0.001, uBlink)));
   col *= uFade;
   outColor = vec4(col, 1.0);
 }
@@ -94,11 +98,11 @@ export class Post {
     this.quad = new THREE.Mesh(geo, null); this.quad.frustumCulled = false; this.scene.add(this.quad);
     const mat = (frag, uniforms) => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false, blending: THREE.NoBlending });
     this.mDown = mat(DOWN, { uTex: { value: null }, uTexel: { value: new THREE.Vector2() }, uFirst: { value: 0 } });
-    this.mUp = mat(UP, { uTex: { value: null }, uAdd: { value: null }, uTexel: { value: new THREE.Vector2() }, uMix: { value: 0.6 } });
+    this.mUp = mat(UP, { uTex: { value: null }, uAdd: { value: null }, uTexel: { value: new THREE.Vector2() }, uMix: { value: 0.52 } });
     this.mFinal = mat(FINAL, {
       uScene: { value: null }, uBloom: { value: null }, uRes: { value: new THREE.Vector2(1, 1) },
-      uTime: { value: 0 }, uExposure: { value: 1 }, uBloomAmt: { value: 0.11 }, uHaze: { value: 0 }, uWarm: { value: 0 },
-      uFade: { value: 1 }, uGrain: { value: 0.028 },
+      uTime: { value: 0 }, uExposure: { value: 1 }, uBloomAmt: { value: 0.055 }, uHaze: { value: 0 }, uWarm: { value: 0 },
+      uFade: { value: 1 }, uGrain: { value: 0.024 }, uBlink: { value: 0 },
       uFireA: { value: new THREE.Vector3(0.5, 0.4, 0.05) }, uFireB: { value: new THREE.Vector3(0.5, 0.9, 0) },
     });
     this.levels = 6;
