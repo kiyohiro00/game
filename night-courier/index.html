@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>NIGHT COURIER — 夜明けの配達人</title>
+<meta name="description" content="封鎖された街を、薬をかかえて夜明けまでに駆け抜ける。リアルな身のこなしの3Dパルクールアクション。">
+<meta name="theme-color" content="#05080b"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--ink:#e9ecec;--dim:#93a0a6;--lamp:#f0a24a;--hair:rgba(233,236,236,.22);--sl:max(18px,env(safe-area-inset-left));--sr:max(18px,env(safe-area-inset-right));--st:max(14px,env(safe-area-inset-top));--sb:max(14px,env(safe-area-inset-bottom))}
+html,body{height:100%;background:#04070a;color:var(--ink);overflow:hidden;font-family:"Hiragino Sans","Yu Gothic UI","Yu Gothic","Noto Sans JP",sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+.touch body{touch-action:none}
+#stage{position:fixed;inset:0;overflow:hidden}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.mincho{font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP",serif}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible{outline:2px solid var(--lamp);outline-offset:4px}
+.scr{position:absolute;inset:0;visibility:hidden;opacity:0;transition:opacity .5s,visibility 0s .5s;pointer-events:none}
+.scr.on{visibility:visible;opacity:1;transition:opacity .7s}
+/* 読み込み */
+#loading{background:#04070a;display:flex;flex-direction:column;justify-content:flex-end;padding:0 var(--sl) calc(var(--sb) + 26px)}
+#loading div{height:1px;background:var(--hair);position:relative}#bar{position:absolute;left:0;top:0;height:1px;width:0;background:var(--lamp);transition:width .3s}
+#loading p{font-size:12px;color:var(--dim);margin-bottom:14px}#err{display:none;color:#ff9c86}
+/* タイトル */
+#title.on{pointer-events:auto}
+#title::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(3,6,9,.86) 0,rgba(3,6,9,.55) 34%,rgba(3,6,9,0) 62%)}
+.tt{position:absolute;left:calc(var(--sl) + 4vw);bottom:calc(var(--sb) + 5vh);width:min(420px,84vw);max-height:92vh}
+.tt h1{font-weight:400;font-size:clamp(34px,6.4vh + 1.4vw,82px);line-height:1.02;letter-spacing:.01em}
+.tt h1 span{display:block}
+.tt .ja{font-size:clamp(14px,2.1vh,19px);margin-top:1.1em;letter-spacing:.32em;color:var(--lamp)}
+.tt .lead{font-size:clamp(12px,1.75vh,14px);line-height:1.95;color:#c4ccce;margin-top:1.3em}
+#go{margin-top:clamp(14px,3.2vh,34px);padding:.85em 2.1em .85em 0;font-size:clamp(15px,2.2vh,19px);border-bottom:1px solid var(--lamp);display:block;min-height:46px;text-align:left;transition:padding .25s}
+#go:hover{padding-left:.6em}
+#chaps{display:flex;gap:18px;margin-top:clamp(12px,2.6vh,26px)}
+.chap{flex:1;text-align:left;border-top:1px solid var(--hair);padding:9px 0 4px;min-height:44px;font-size:12.5px;transition:border-color .2s}.chap:not(:disabled):hover{border-color:var(--ink)}
+.chap i,.chap em{display:block;font-style:normal;color:var(--dim);font-size:10.5px}.chap span{display:block;margin:3px 0;white-space:nowrap}.chap:disabled{opacity:.42;cursor:default}
+.keys{position:absolute;right:calc(var(--sr) + 1vw);bottom:calc(var(--sb) + 5vh);font-size:11.5px;color:#aab4b8;line-height:2.05;text-align:right}.keys b{font-weight:500;color:var(--ink);margin-right:.8em}
+.tools{position:absolute;right:var(--sr);top:var(--st);display:flex;gap:6px;pointer-events:auto}
+.tools button{height:44px;min-width:52px;padding:0 10px;font-size:11.5px;color:#c9d0d2;text-shadow:0 1px 4px #000}
+/* 進行中の表示 */
+#hud .tools button{opacity:.75}
+#lt{position:absolute;left:var(--sl);top:calc(var(--st) + 10px);display:flex;gap:7px}#lt i{width:19px;height:13px;border:1px solid rgba(233,236,236,.5);position:relative;opacity:.65}#lt i::after{content:"";position:absolute;left:1px;right:1px;top:-1px;height:7px;border:1px solid currentColor;border-top:0;border-left-color:transparent;border-right-color:transparent;clip-path:polygon(0 0,50% 100%,100% 0,92% 0,50% 80%,8% 0);background:currentColor;opacity:.6}#lt i.g{background:#efe4ca;border-color:#efe4ca;color:#8c4a2c;opacity:1}
+#chap{position:absolute;left:calc(var(--sl) + 3vw);top:24%;opacity:0;text-shadow:0 1px 14px rgba(0,0,0,.8)}#chap i{font-style:normal;font-size:13px;color:var(--lamp);display:block;margin-bottom:8px}#chap b{font-weight:400;font-size:clamp(26px,5vh,46px);font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP",serif}#chap.go{animation:chap 5.4s both}@keyframes chap{0%{opacity:0}16%,74%{opacity:1}100%{opacity:0}}
+#sub,#hint{position:absolute;left:50%;transform:translateX(-50%);max-width:min(620px,78vw);text-align:center;opacity:0;transition:opacity .3s;text-shadow:0 1px 3px #000,0 0 14px rgba(0,0,0,.85);line-height:1.6}#sub.on,#hint.on{opacity:1}
+#sub{bottom:calc(var(--sb) + 7%);font-size:clamp(14px,2.2vh,18px)}#sub i{font-style:normal;color:var(--lamp);font-size:.8em;margin-right:.9em}
+#hint{top:15%;font-size:clamp(13px,2vh,16px);width:max-content}#hint b{font-weight:600;color:#ffd9a6;margin:0 .15em}
+#letter{position:absolute;right:calc(var(--sr) + 2vw);top:22%;width:min(270px,58vw);background:#ece2cb;color:#33291d;padding:15px 18px 17px;opacity:0;transform:translateY(8px) rotate(.6deg);transition:.45s;box-shadow:0 12px 34px rgba(0,0,0,.5);font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP",serif}#letter.on{opacity:1;transform:rotate(.6deg)}#letter b{font-size:11px;font-weight:400;color:#8c4a2c}#letter p{font-size:14px;line-height:1.85;margin-top:6px}
+#ck{position:absolute;right:var(--sr);bottom:calc(var(--sb) + 4px);font-size:11.5px;color:var(--dim);opacity:0}#ck.go{animation:ck 2.4s}@keyframes ck{0%,100%{opacity:0}20%,70%{opacity:1}}.touch #ck{bottom:auto;top:calc(var(--st) + 48px)}
+#br{position:absolute;left:50%;top:9%;width:150px;margin-left:-75px;font-size:11px;color:#bfe0ea;text-align:center;opacity:0;transition:.3s}#br.on{opacity:1}#br div{height:3px;background:rgba(190,225,235,.22);margin-top:6px}#brb{height:3px;background:#bfe0ea;display:block}
+#bars{position:absolute;inset:0;pointer-events:none}#bars::before,#bars::after{content:"";position:absolute;left:0;right:0;height:0;background:#000;transition:height .7s}#bars::before{top:0}#bars::after{bottom:0}#bars.on::before,#bars.on::after{height:9.5%}
+/* 中断・記録 */
+#pause.on,#clear.on{pointer-events:auto}#pause{background:rgba(3,6,9,.66)}.pan{position:absolute;left:calc(var(--sl) + 6vw);top:50%;transform:translateY(-50%);width:min(380px,80vw)}.pan h2{font-weight:400;font-size:clamp(20px,3.4vh,28px);font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP",serif}.pan p{color:var(--dim);font-size:13px;margin:10px 0 18px}.pan button{display:block;width:100%;text-align:left;border-top:1px solid var(--hair);min-height:50px;font-size:15px}.pan button:last-child{border-bottom:1px solid var(--hair)}.pan button:hover{color:var(--lamp)}
+#ending.on{pointer-events:auto}#edt{position:absolute;left:calc(var(--sl) + 7vw);right:calc(var(--sr) + 7vw);top:50%;transform:translateY(-50%);max-width:38em;text-shadow:0 1px 12px rgba(0,0,0,.7)}#edt p{margin:0 0 1.15em;font-size:clamp(14px,2.3vh,19px);line-height:1.9;opacity:0;animation:edl 2.4s ease-out forwards}#edt h2{font-weight:400;font-size:clamp(24px,5vh,46px);margin:1.1em 0 0;letter-spacing:.06em;opacity:0;animation:edl 3s ease-out forwards}#edt small{display:block;font-size:.42em;margin-top:.7em;letter-spacing:0}#edb{position:absolute;right:calc(var(--sr) + 6vw);bottom:calc(var(--sb) + 6vh);opacity:0;animation:edl 1.5s ease-out forwards}@keyframes edl{to{opacity:1}}#clear{background:#04070a}#clear dl{display:grid;grid-template-columns:1fr auto;margin:22px 0 4px;font-size:15px}#clear dt,#clear dd{padding:11px 0;border-top:1px solid var(--hair)}#clear dt{color:var(--dim)}#clear dd{text-align:right;font-variant-numeric:tabular-nums}#clear .pan p{color:var(--lamp);font-size:14px;margin:14px 0 22px}
+#wait{position:absolute;inset:0;display:none;align-items:flex-end;padding:0 var(--sl) calc(var(--sb) + 26px);background:#04070a;font-size:12px;color:var(--dim)}#wait.on{display:flex}
+/* スマホ操作 */
+#ctl{display:none}.touch #hud.on~#ctl{display:block}#pause.on~#ctl{display:none!important}
+#pad{position:absolute;left:0;bottom:0;width:46%;height:76%;touch-action:none}#base{position:fixed;left:calc(var(--sl) + 74px);top:calc(100% - var(--sb) - 78px);width:0;height:0;pointer-events:none;opacity:.5;transition:opacity .2s}#base.on{opacity:.95}#base::before{content:"";position:absolute;width:112px;height:112px;left:-56px;top:-56px;border-radius:50%;border:1.5px solid rgba(255,255,255,.34);background:rgba(8,14,18,.22)}#knob{position:absolute;width:50px;height:50px;left:-25px;top:-25px;border-radius:50%;background:rgba(236,240,240,.58)}
+.tb{position:absolute;border-radius:50%;border:1.5px solid rgba(255,255,255,.42);background:rgba(8,14,18,.34);font-size:11.5px;display:flex;align-items:center;justify-content:center;touch-action:none;color:#f1f4f4;text-shadow:0 1px 3px #000}.tb.on{background:rgba(240,162,74,.55);border-color:#ffd9a6}
+#bJ{width:86px;height:86px;right:calc(var(--sr) + 6px);bottom:calc(var(--sb) + 14px);font-size:12.5px}#bD{width:68px;height:68px;right:calc(var(--sr) + 104px);bottom:calc(var(--sb) + 6px)}#bA{width:68px;height:68px;right:calc(var(--sr) + 20px);bottom:calc(var(--sb) + 112px)}
+.touch .keys{display:none}.touch #sub{bottom:calc(var(--sb) + 5%);max-width:42vw}
+@media (max-height:460px){.tt .lead{display:none}.tt{bottom:calc(var(--sb) + 2vh)}#chaps{margin-top:10px}.pan button{min-height:44px}#clear dl{margin:10px 0 0;font-size:13px}#clear dt,#clear dd{padding:6px 0}#clear .pan p{margin:8px 0 8px}}
+@media (orientation:portrait){.touch #stage{bottom:auto;height:64%}.touch body{background:#070b0e}#title::before{background:linear-gradient(0deg,rgba(3,6,9,.94) 0,rgba(3,6,9,.4) 45%,rgba(3,6,9,0) 70%)}
+ #ui{position:fixed;inset:0}.touch #hud,.touch #bars{bottom:36%}.touch #sub{max-width:88vw;bottom:5%}.touch #pad{width:52%;height:36%}.touch #base{top:82%;left:27%}#bJ{bottom:calc(var(--sb) + 5vh)}#bD{bottom:calc(var(--sb) + 3vh)}#bA{bottom:calc(var(--sb) + 5vh + 96px)}#chap{top:20%}#hint{max-width:88vw;width:auto;min-width:80vw}.keys{display:none}.tt{left:var(--sl);right:var(--sr);width:auto}}
+@media (prefers-reduced-motion:reduce){#chap.go,#ck.go{animation-timing-function:step-end}.scr,#letter,#go{transition:none}}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="cv"></canvas></div>
+<div id="ui">
+ <div id="bars"></div>
+ <section class="scr on" id="loading"><p>街の灯りをつけています</p><p id="err" role="alert"></p><div><span id="bar"></span></div></section>
+ <section class="scr" id="title">
+  <div class="tt"><h1 class="mincho"><span>NIGHT</span><span>COURIER</span></h1><p class="ja mincho">夜明けの配達人</p><p class="lead">午前三時、街は封鎖された。<br>橋の向こうの病院へ、この薬を夜明けまでに。</p><button id="go">はじめる</button><div id="chaps"></div></div>
+  <p class="keys"><b>← →</b>走る<br><b>Space</b>ジャンプ・壁を蹴る<br><b>↓</b>しゃがむ・滑りこむ・受け身<br><b>X</b>殴る・締め落とす・レバー<br><b>↑</b>登る</p>
+  <div class="tools"><button id="full">全画面</button><button class="mute">音 ON</button></div>
+ </section>
+ <section class="scr" id="hud"><div id="lt" aria-label="手紙"></div><div id="chap"></div><div id="br">息<div><span id="brb"></span></div></div><div id="hint" role="status"></div><div id="letter"></div><div id="sub" role="status"></div><div id="ck">ここまでを記録しました</div><div class="tools"><button class="mute">音 ON</button><button id="pz">中断</button></div></section>
+ <section class="scr" id="pause"><div class="pan"><h2>ひと息つく</h2><p id="pinfo"></p><button id="res">つづける</button><button id="retry">直前からやり直す</button><button id="quit">タイトルへ戻る</button></div></section>
+ <section class="scr" id="clear"><div class="pan"><div id="cres"></div><button id="next">次の章へ</button></div></section>
+ <section class="scr" id="ending"><div id="edt"></div><button id="edb">タイトルへ</button></section>
+ <div id="ctl"><div id="pad"><div id="base"><div id="knob"></div></div></div><button class="tb" id="bA" tabindex="-1">アクション</button><button class="tb" id="bD" tabindex="-1">しゃがむ</button><button class="tb" id="bJ" tabindex="-1">ジャンプ</button></div>
+ <div id="wait">次の場所へ向かっています</div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
