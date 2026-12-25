@@ -1,8 +1,8 @@
 // 計算のたしかめ：同じ入力なら必ず同じ結果になること／途中から巻き戻しても一致すること／でたらめな入力でも壊れないこと
 // 使い方: node test/sim.mjs
-import { createWorld, step, clone, ranking } from '../js/sim.js'; import { hash, packInput } from '../js/math.js'; import { Bot } from '../js/ai.js';
+import { createWorld, step, clone, ranking } from '../js/sim.js'; import { hash, packInput } from '../js/math.js'; import { Bot } from '../js/ai.js'; import { CHARS } from '../js/chars.js';
 let ng = 0; const ok = (n, c) => { if (!c) { ng++; console.log('NG', n); } };
-const cfgOf = i => ({ stage: i % 4, gimmick: true, items: true, rule: i % 3 === 2 ? 'time' : 'stock', stocks: 2, time: i % 3 === 2 ? 40 : 0, teams: i % 5 === 4 ? 'kohaku' : false, ghost: true, seed: 1000 + i * 77, slots: [0, 1, 2, 3].slice(0, 2 + i % 3).map(k => ({ char: (i + k * (1 + i % 2)) % 6, team: k % 2, lv: 3 })) });
+const cfgOf = i => ({ stage: i % 4, gimmick: true, items: true, rule: i % 3 === 2 ? 'time' : 'stock', stocks: 2, time: i % 3 === 2 ? 40 : 0, teams: i % 5 === 4 ? 'kohaku' : false, ghost: true, seed: 1000 + i * 77, slots: [0, 1, 2, 3].slice(0, 2 + i % 3).map(k => ({ char: (i + k * (1 + i % 2)) % CHARS.length, team: k % 2, lv: 3 })) });
 let frames = 0; for (let i = 0; i < 12; i++) { // CPU同士の試合を記録して、最初から・途中から・やり直しつきで再生
   const cfg = cfgOf(i), W = createWorld(cfg), bots = cfg.slots.map((s, k) => new Bot(k, 3)), log = [], snaps = []; while (W.S.pt < 250 || W.S.ph !== 'end') { if (log.length % 500 === 0) snaps.push([log.length, clone(W.S)]); const u = bots.map(b => b.think(W)); log.push(u); step(W, u); if (log.length > 30000) { ok('決着 ' + i, false); break; } } const h = hash(W.S); frames += log.length;
   const A = createWorld(cfg); for (const u of log) step(A, u); ok('最初から ' + i, hash(A.S) === h); const m = snaps[snaps.length >> 1], B = createWorld(cfg); B.S = clone(m[1]); for (let f = m[0]; f < log.length; f++) step(B, log[f]); ok('途中から ' + i, hash(B.S) === h);
