@@ -1,0 +1,1 @@
+{ "name": "ハナビト — 夜空ふっとばし祭", "short_name": "ハナビト", "start_url": "./index.html", "scope": "./", "display": "fullscreen", "orientation": "landscape", "background_color": "#120a2a", "theme_color": "#120a2a", "icons": [{ "src": "assets/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }] }

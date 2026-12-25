@@ -1,0 +1,16 @@
+// CPU同士を大量に戦わせて、強さの偏り・試合時間・止まってしまう不具合を調べる
+import { createWorld, step, K } from '../js/sim.js'; import { Bot } from '../js/ai.js'; import { CHARS } from '../js/chars.js'; import { Worker, isMainThread, workerData, parentPort } from 'worker_threads'; import os from 'os';
+const N = +process.argv[2] || 60, lv = process.argv[3] === undefined ? 3 : +process.argv[3], n = CHARS.length, win = Array.from({ length: n }, () => Array(n).fill(0));
+let T = 0, G = 0, sd = 0, self = 0, kos = 0, long = 0; const kd = [], moves = {}, dirs = {}, killer = {}; let stuck = 0;
+function match(cfg) {
+  const last = {}; const W = createWorld(cfg, (t, o) => { if (t === 'move') { const k = CHARS[cfg.slots[o.s].char].key + '.' + o.k; moves[k] = (moves[k] || 0) + 1; } if (t === 'hit' && o.by >= 0) last[o.s] = CHARS[cfg.slots[o.by].char].key + ' ' + o.el + Math.round(o.d); if (t === 'ko') { kos++; dirs[o.dir] = (dirs[o.dir] || 0) + 1; kd.push(W.S.F[o.s].d); if (o.by < 0) self++; else killer[last[o.s]] = (killer[last[o.s]] || 0) + 1; } });
+  const bots = cfg.slots.map((s, i) => new Bot(i, s.lv)); let i = 0; while (W.S.ph !== 'end' && i < 60 * 60 * 8) { i++; step(W, bots.map(b => b.think(W))); for (const f of W.S.F) if (!Number.isFinite(f.x + f.y + f.kx + f.d)) throw new Error('NaN ' + JSON.stringify(f)); } if (W.S.ph !== 'end') { stuck++; } T += i; G++; return W;
+}
+const part = workerData || { i: 0, n: 1 };
+if (!isMainThread) for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) for (let k = part.i; k < N; k += part.n) { const sw = k & 1, W = match({ stage: k % 4, gimmick: k % 3 ? 1 : 0, items: 0, rule: 'stock', stocks: 3, time: 0, teams: 0, ghost: 0, seed: k * 977 + a * 31 + b, slots: [{ char: sw ? b : a, lv }, { char: sw ? a : b, lv }] }); const w = W.S.win; if (w >= 0) { const wa = (w === 0) !== !!sw; win[wa ? a : b][wa ? b : a]++; } }
+if (!isMainThread) parentPort.postMessage({ T, G, self, kos, stuck, kd, win, moves, dirs, killer });
+else { const c = Math.min(8, os.cpus().length); await Promise.all(Array.from({ length: c }, (_, i) => new Promise((ok, ng) => { const w = new Worker(new URL(import.meta.url), { argv: process.argv.slice(2), workerData: { i, n: c } }); w.on('error', ng); w.on('message', r => { T += r.T; G += r.G; self += r.self; kos += r.kos; stuck += r.stuck; kd.push(...r.kd); r.win.forEach((x, a) => x.forEach((v, b) => { win[a][b] += v; })); for (const [d, s] of [[moves, r.moves], [dirs, r.dirs], [killer, r.killer]]) for (const k in s) d[k] = (d[k] || 0) + s[k]; ok(); }); })));
+console.log('勝率'); CHARS.forEach((c, i) => { const w = win[i].reduce((x, y) => x + y), l = win.reduce((x, r) => x + r[i], 0); console.log(c.name.padEnd(5, '　'), (w / (w + l) * 100).toFixed(0) + '%', win[i].map((x, j) => i === j ? ' --' : String(Math.round(x / (x + win[j][i]) * 100)).padStart(3)).join(' ')); });
+kd.sort((a, b) => a - b); const q = p => Math.round(kd[Math.floor(kd.length * p)]); console.log('平均試合', (T / G / 60).toFixed(0) + '秒', '決着せず', stuck, 'KO時の熱さ 10/50/90%:', q(.1), q(.5), q(.9), '自滅', (self / kos * 100).toFixed(0) + '%', dirs);
+if (process.argv[4]) { console.log(Object.entries(moves).sort((a, b) => b[1] - a[1]).map(x => x.join(':')).join(' ')); console.log(Object.entries(killer).sort((a, b) => b[1] - a[1]).slice(0, 40).map(x => x.join(':')).join(' | ')); }
+}

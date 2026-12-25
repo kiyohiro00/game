@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>ハナビト — 夜空ふっとばし祭</title>
+<meta name="description" content="花火の精たちが、お祭りの浮島でふっとばし合う対戦アクション。スマホ1台ずつで2〜4人、1台で2人、CPU戦も。">
+<meta name="theme-color" content="#120a2a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ハナビト">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="assets/icon.png">
+<link rel="apple-touch-icon" href="assets/icon.png">
+<link rel="modulepreload" href="lib/three.custom.js">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="cv"></canvas>
+  <div id="shade"></div>
+  <div id="hud" hidden></div>
+  <div id="ui"></div>
+  <div id="fxl"></div>
+  <div id="toasts" role="status"></div>
+</div>
+<noscript>このゲームはJavaScriptを使います。設定でJavaScriptをオンにしてください。</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

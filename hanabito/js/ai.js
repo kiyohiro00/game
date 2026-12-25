@@ -1,0 +1,117 @@
+// CPU。画面の状態を見て、人間と同じ「入力」を返すだけ（特別な力は使わない）
+import { CHARS, ITEMS } from './chars.js';
+import { STAGES } from './stages.js';
+import { B, packInput, clamp } from './math.js';
+import { alive, enemies } from './sim.js';
+
+export const LEVELS = [
+  { name: 'よわい', react: 26, aggr: .035, guard: .04, smart: .15, tech: .1, press: .5 },
+  { name: 'ふつう', react: 16, aggr: .09, guard: .16, smart: .45, tech: .35, press: .75 },
+  { name: 'つよい', react: 9, aggr: .2, guard: .36, smart: .8, tech: .65, press: .95 },
+  { name: '鬼', react: 4, aggr: .42, guard: .6, smart: 1, tech: .9, press: 1 },
+];
+const R = Math.random, sg = v => v > 0 ? 1 : v < 0 ? -1 : 0;
+// 技ごとの「届く場所」を、当たり判定のデータから作る
+const REACH = CHARS.map(c => { const o = {}; for (const k in c.mv) { const h = c.mv[k].hb; if (h && h.length) o[k] = h.map(b => ({ t: b.t[0], x: b.q ? (b.p[0] + b.q[0]) / 2 : b.p[0], y: b.q ? (b.p[1] + b.q[1]) / 2 : b.p[1], r: b.r + (b.q ? .3 : 0), d: b.d, k: b.k })); } return o; });
+const GROUND = ['jab1', 'ftilt', 'utilt', 'dtilt', 'fsmash', 'usmash', 'dsmash'], AIR = ['nair', 'fair', 'bair', 'uair', 'dair'];
+
+export class Bot {
+  constructor(slot, lv) { this.s = slot; this.p = LEVELS[lv] || LEVELS[1]; this.lv = lv; this.q = []; this.tg = -1; this.tgT = 0; this.hist = []; this.mood = 0; this.moodT = 0; this.wait = 0; this.side = 1; this.prev = 0; }
+  out(x, y, b = 0, d = 0) { return packInput(clamp(Math.round(x), -3, 3), clamp(Math.round(y), -3, 3), b, d); }
+  seq(...a) { for (const [n, x, y, b, d] of a) for (let i = 0; i < n; i++) this.q.push(this.out(x, y, b || 0, d || 0)); return this.q.shift(); }
+  think(W) {
+    const r = this.decide(W); return r;
+  }
+  decide(W) {
+    const S = W.S, f = S.F[this.s], P = this.p, c = CHARS[f.c], st = STAGES[W.cfg.stage], W0 = st.W, G = S.sg, sm = P.smart;
+    this.hist.push(S.F.map(o => ({ x: o.x, y: o.y, vx: o.vx + o.kx, vy: o.vy + o.ky, st: o.st, mv: o.mv, mt: o.mt, gnd: o.gnd }))); if (this.hist.length > P.react + 1) this.hist.shift(); const seen = this.hist[0];
+    if (S.ph !== 'play') { this.q.length = 0; return 27; }
+    if (['hit', 'dead', 'held', 'frozen', 'bubble', 'dizzy', 'respawn', 'ledge'].includes(f.st)) this.q.length = 0;
+    switch (f.st) {
+      case 'dead': case 'out': return 27;
+      case 'ghost': { const E = enemies(S, f); if (!E.length) return 27; const t = E[0], dx = t.x - f.x; return this.out(Math.abs(dx) > .5 ? sg(dx) * 3 : 0, 0, Math.abs(dx) < .8 && S.f % 20 === 0 && f.a1 <= 0 && R() < .5 ? B.ATK : 0); }
+      case 'hit': case 'tumble': { const nearG = f.gnd === 0 && f.y < 1.6 && Math.abs(f.x) < W0; const b = f.st === 'tumble' || (nearG && f.ky + f.vy < 0) ? (S.f % 9 === 0 && R() < P.tech ? B.GUARD : 0) : 0; return this.out(-sg(f.x) * 3 * (R() < sm ? 1 : 0), R() < sm ? 2 : 0, b); }
+      case 'held': case 'frozen': case 'bubble': case 'dizzy': return this.out(0, 0, S.f % (P.press > .9 ? 5 : P.press > .6 ? 8 : 14) === 0 ? B.ATK : 0);
+      case 'respawn': return f.sf > 50 + this.s * 7 ? this.out(-sg(f.x), 0) : 27;
+      case 'ledge': { if (f.sf < 12) { this.wait = 14 + R() * (this.lv > 1 ? 26 : 50); return 27; } if (f.sf < this.wait) return 27; const r = R(), s = -f.lx; return r < .42 ? this.seq([2, s * 3, 0], [2, 0, 0]) : r < .66 ? this.seq([3, 0, 0, B.JUMP], [8, s * 2, 0]) : r < .84 ? this.seq([2, 0, 0, B.GUARD], [1, 0, 0]) : this.seq([2, 0, 0, B.ATK], [1, 0, 0]); }
+    }
+    if (this.q.length) return this.q.shift();
+    const off = Math.abs(f.x) > W0 + .05 && !f.gnd; if (off || (f.y < -.3 && !f.gnd)) return this.recover(f, W0, c, sm);
+    if (f.st === 'atk') { // ため攻撃・長押し技
+      const m = c.mv[f.mv]; if (m.charge && f.mt === m.charge) { const t = this.target(S, f); const near = t && Math.abs(t.x - f.x) < 2.6; return (f.ch < 8 || (!near && f.ch < 45)) ? this.out(0, 0, f.mv.startsWith('sp') ? B.SPC : B.SMASH) : 27; }
+      if (f.mv === 'spS' && c.key === 'daru') return this.out(0, 0, Math.abs(f.x + f.vx * 22) < W0 ? B.SPC : 0); if (f.mv === 'spD' && c.key === 'yuki') return this.out(0, 0, B.SPC);
+      if (f.mv.startsWith('jab') && f.mt > 5 && f.mt < 9) return this.out(0, 0, S.f % 2 ? B.ATK : 0); return 27;
+    }
+    if (f.st === 'hold') { if (f.sf < 9) return 27; const out = f.x > 0 ? 1 : -1, r = R(); const t = S.F[f.gb]; if (t && t.d < 50 && r < .4) return this.out(0, -3); if (r < .15) return this.out(0, 3); return this.out(out * 3, 0); }
+    if (!['idle', 'walk', 'run', 'crouch', 'air', 'shield', 'jsq'].includes(f.st)) return 27;
+    if (f.st === 'shield') { const t = this.target(S, f); if (f.sf > 8 && !f.ss && (!t || t.st !== 'atk' || f.sf > 40)) { const r = R(); if (t && Math.abs(t.x - f.x) < 1.6 && r < .55 * sm + .1) return this.seq([1, 0, 0, B.GUARD], [2, 0, 0, B.GUARD | B.ATK], [1, 0, 0]); if (r < .75) return 27; return this.seq([2, sg(-f.x) * 3, 0, B.GUARD], [2, 0, 0]); } return this.out(0, 0, B.GUARD); }
+    return this.neutral(W, S, f, c, W0, G, seen, P, sm);
+  }
+  target(S, f) {
+    const E = enemies(S, f); if (!E.length) return null;
+    if (this.tgT-- <= 0 || !E.some(e => e.s === this.tg)) { let b = null, bs = 1e9; for (const e of E) { const k = Math.abs(e.x - f.x) + Math.abs(e.y - f.y) * 1.3 - e.d * .012 + R() * 4 + (e.inv > 30 ? 4 : 0); if (k < bs) { bs = k; b = e; } } this.tg = b.s; this.tgT = 90 + R() * 200; } return S.F[this.tg];
+  }
+  recover(f, W0, c, sm) {
+    const s = -sg(f.x), far = Math.abs(f.x) - W0, below = f.y; if (R() > sm + .5) return this.out(s * 3, 0);
+    if (f.st === 'atk' && f.mv === 'spU') return this.out(s * 3, c.key === 'kon' ? 3 : 0);
+    if (f.vy > .03 || f.inv > 12) return this.out(s * 3, 0);
+    if (far < .7 && below < -.3 && below > -1.5) return this.out(s * 3, 0); // 崖をつかめる
+    if (far > 4.5 && below > 0 && !f.us && R() < .06 && c.key !== 'daru') return this.seq([2, s * 3, 0, B.SPC, s > 0 ? 1 : 2], [1, s * 3, 0]);
+    const lim = -.4 - Math.max(0, 2 - far) * .55; if (f.jl > 0 && below < lim + 1) return this.seq([9, s * 3, 0, B.JUMP], [3, s * 3, 0]);
+    if (f.jl <= 0 && !f.uu && (below < -1.1 || far > 3.4)) { if (c.key === 'kon') { const y = Math.min(3, Math.max(0, Math.round((-below + 1.2) / 1.4))), x = Math.min(3, Math.max(1, Math.round(far / 1.2))); return this.seq([12, s * x, y, B.SPC, 3], [10, s * x, y]); } return this.seq([3, s * 3, 0, B.SPC, 3], [4, s * 3, 0]); }
+    return this.out(s * 3, 0);
+  }
+  danger(W, S, f, W0, G, sm) { // ギミックよけ
+    if (R() > sm) return null; const k = STAGES[W.cfg.stage].key;
+    if (k === 'teppan' && G.ph === 'heat' && G.pt > 60 && f.y < 2) { const zw = W0 * 2 / 3, x0 = -W0 + zw * G.a; if (f.x > x0 - .4 && f.x < x0 + zw + .4) { const cx = x0 + zw / 2, d = G.a === 0 ? 1 : G.a === 2 ? -1 : sg(f.x - cx) || 1; return this.out(d * 3, 0); } }
+    if (k === 'fune' && G.ph === 'bolt' && G.pt < 80 && Math.abs(f.x - G.b) < 1.5) { const d = f.x > G.b ? (f.x > W0 - 1.2 ? -1 : 1) : (f.x < -W0 + 1.2 ? 1 : -1); return this.out(d * 3, 0); }
+    if (k === 'yagura' && G.ph === 'ready' && f.gnd && [64, 96, 142].includes(G.pt)) return this.seq([4, 0, 0, B.JUMP], [2, 0, 0]);
+    for (const p of S.P) if (p.tm !== f.tm && p.k === 'shaku' && Math.abs(p.x - f.x) < 4.6) return this.out(sg(f.x - p.x) * 3 || 3, 0); return null;
+  }
+  neutral(W, S, f, c, W0, G, seen, P, sm) {
+    const dg = this.danger(W, S, f, W0, G, sm); if (dg !== null) return dg;
+    const t = this.target(S, f); if (!t) return 27; const v = seen[t.s] || t, dx = v.x - f.x, dy = v.y - f.y, ad = Math.abs(dx), s = sg(dx) || f.fc, edge = W0 - Math.abs(f.x);
+    // 防御
+    if (f.gnd && v.st === 'atk' && ad < 2.5 && Math.abs(dy) < 1.8 && v.mt < 16 && R() < P.guard * .35) return this.seq([10 + R() * 8, 0, 0, B.GUARD]);
+    if (f.gnd) for (const p of S.P) if (p.tm !== f.tm && p.d > 0 && Math.abs(p.y - f.y - .8) < 1.1 && (f.x - p.x) * p.vx > 0 && Math.abs(f.x - p.x) < 1.6 && R() < P.guard * .5) return R() < .6 ? this.seq([12, 0, 0, B.GUARD]) : this.seq([5, s * 2, 0, B.JUMP], [2, s * 2, 0]);
+    // 奥義
+    if (f.gz >= 100 && !f.big && t.inv < 5 && t.st !== 'respawn' && R() < .05 + sm * .06) { const k = c.key; if (k === 'hibana' ? (ad > 1.4 && ad < 7.5 && s === f.fc) : k === 'ponta' ? t.gnd : k === 'sui' ? Math.abs(dy) < 1.8 && ad < 9 : true) return this.seq([2, 0, 0, B.ULT], [2, 0, 0]); if (k === 'hibana' && s !== f.fc && f.gnd) return this.out(s, 0); }
+    if (f.gz < 100 && f.gnd && enemies(S, f).every(e => Math.abs(e.x - f.x) > 6 || !['idle', 'run', 'walk', 'air', 'atk'].includes(e.st)) && R() < .006) return this.seq([2, 0, 0, B.ULT], [4, 0, 0]);
+    // アイテム
+    if (f.it) { if (f.itk !== 'ringo') { if (ad > 1.2 && ad < 7 && Math.abs(dy) < 1.6 && R() < .1) return this.seq([2, s * 2, 0, B.ATK], [2, 0, 0]); } else if (ad < 2 && Math.abs(dy) < 1.2 && R() < P.aggr) return R() < .35 ? this.seq([3, s, 0, B.SMASH, s > 0 ? 1 : 2], [2, 0, 0]) : this.seq([2, s, 0, B.ATK], [2, 0, 0]); }
+    else if (S.I.length && ad > 1.5) { let b = null; for (const it of S.I) if (it.st < 2 && Math.abs(it.x - f.x) < 3.2 && Math.abs(it.y - f.y) < 1.4 && (!ITEMS[it.k].eat || (it.k === 'tako' ? f.d > 20 : f.gz < 90))) b = it; if (b && f.gnd) { const d = b.x - f.x; if (Math.abs(d) < .8 && !ITEMS[b.k].eat) return this.seq([2, 0, 0, B.ATK], [2, 0, 0]); return this.out(sg(d) * 3, 0); } }
+    // 攻撃：届く技から選ぶ
+    if (t.inv < 8 && t.st !== 'respawn' && R() < P.aggr * (v.st === 'land' || v.st === 'dizzy' || v.st === 'frozen' || v.st === 'getup' ? 2.5 : 1)) { const m = this.pick(f, v, t, dx, dy, s, c); if (m) return m; }
+    // 遠距離ワザ
+    if (ad > 2.6 && ad < 8 && Math.abs(dy) < 1.3 && R() < P.aggr * .22) { const k = c.key; if (f.gnd && s !== f.fc) return this.out(s, 0); if (['hibana', 'sui', 'kon', 'daru', 'yuki'].includes(k)) return this.seq([k === 'daru' || (k === 'yuki' && R() < .4) ? 50 : 2, 0, 0, B.SPC], [3, 0, 0]); }
+    if (R() < P.aggr * .05) { const k = c.key; if (k === 'hibana' || k === 'kon') return this.seq([2, 0, -3, B.SPC, 4], [2, 0, 0]); if (ad > 2 && ad < 4.5 && Math.abs(dy) < 1 && edge > 3) return this.seq([k === 'daru' ? 30 : 2, s * 3, 0, B.SPC, s > 0 ? 1 : 2], [2, 0, 0]); }
+    return this.moveTo(f, t, v, dx, dy, ad, s, W0, G, P, sm, edge, c);
+  }
+  pick(f, v, t, dx, dy, s, c) {
+    const L = REACH[f.c], C = [], add = (k, w, fn) => C.push([k, w, fn]); const kill = t.d > 75, test = (k, face) => { for (const h of L[k] || []) { const tt = Math.min(h.t, 16), ex = dx + (v.vx - f.vx * .7) * tt, ey = dy + (t.gnd ? 0 : v.vy * tt * .6) - (f.gnd ? 0 : f.vy * tt * .5); const X = ex * face - h.x, Y = ey + .75 - h.y; if (X * X + Y * Y * .7 < (h.r + .42) * (h.r + .42)) return h; } return null; };
+    if (f.gnd) {
+      for (const k of GROUND) { const h = test(k, s); if (!h) continue; const sm = k.endsWith('smash'); let w = sm ? (kill ? 5 : .7) : k === 'jab1' ? 1.4 : 2; if (sm && ['dizzy', 'frozen', 'land', 'getup'].includes(v.st)) w = 8; add(k, w, () => { const S1 = s > 0 ? 1 : 2; if (k === 'jab1') return this.seq([2, f.fc === s ? 0 : s, 0, B.ATK], [2, 0, 0]); if (k === 'ftilt') return this.seq([2, s, 0, B.ATK], [1, 0, 0]); if (k === 'utilt') return this.seq([2, 0, 3, B.ATK], [1, 0, 0]); if (k === 'dtilt') return this.seq([1, s, 0], [2, 0, -3, B.ATK], [1, 0, 0]); return this.seq([2, 0, 0, B.SMASH, k === 'fsmash' ? S1 : k === 'usmash' ? 3 : 4], [1, 0, 0]); }); }
+      if (Math.abs(dx) < 1.35 && Math.abs(dy) < .7) add('grab', t.st === 'shield' ? 9 : 1.2, () => this.seq([1, s, 0], [2, 0, 0, B.GUARD | B.ATK], [2, 0, 0]));
+      if (c.key === 'ponta' && Math.abs(dx) < 1.6) add('spN', 1.2, () => this.seq([kill ? 24 : 2, 0, 0, B.SPC], [2, 0, 0])); if (c.key === 'yuki' && Math.abs(dx) < 1.8) add('spD', 1, () => this.seq([40, 0, -3, B.SPC, 4], [2, 0, 0])); if (c.key === 'sui' && v.st === 'atk' && Math.abs(dx) < 2) add('spD', 3, () => this.seq([2, 0, -3, B.SPC, 4], [2, 0, 0])); if (c.key === 'ponta' && v.st === 'atk') add('kettle', 1, () => this.seq([2, 0, -3, B.SPC, 4], [2, 0, 0]));
+    } else {
+      for (const k of AIR) { const h = test(k, k === 'bair' ? f.fc : f.fc); if (!h) continue; let w = kill && (k === 'bair' || k === 'uair') ? 4 : 2; if (k === 'dair') w = Math.abs(f.x) > 6 ? 3 : .8; add(k, w, () => k === 'nair' ? this.seq([2, 0, 0, B.ATK], [1, 0, 0]) : k === 'fair' ? this.seq([2, f.fc * 3, 0, B.ATK], [1, f.fc, 0]) : k === 'bair' ? this.seq([2, -f.fc * 3, 0, B.ATK], [1, 0, 0]) : k === 'uair' ? this.seq([2, 0, 3, B.ATK], [1, 0, 0]) : this.seq([2, 0, -3, B.ATK], [1, 0, 0])); }
+    }
+    if (!C.length) return null; let sum = 0; for (const x of C) sum += x[1]; let r = R() * sum; for (const x of C) { r -= x[1]; if (r <= 0) return x[2](); } return C[0][2]();
+  }
+  moveTo(f, t, v, dx, dy, ad, s, W0, G, P, sm, edge, c) {
+    if (--this.moodT < 0) { const r = R(); this.mood = r < .62 + sm * .1 ? 0 : r < .84 ? 1 : 2; this.moodT = 30 + R() * 60; this.side = R() < .5 ? 1 : -1; if (this.lv === 0 && R() < .3) this.mood = 2; }
+    const offT = Math.abs(t.x) > W0 + .3;
+    if (offT) { // 場外の相手：崖ぎわで待つ。強いCPUは追いかける
+      const ex = sg(t.x) * (W0 - .9), d = ex - f.x; if (this.lv >= 2 && f.gnd && Math.abs(d) < 1 && f.d < 110 && Math.abs(t.x) < W0 + 3.4 && t.y > -2.5 && t.y < 3 && t.st !== 'ledge' && R() < .02) return this.seq([6, sg(t.x) * 3, 0, B.JUMP], [6, sg(t.x) * 2, 0], [2, sg(t.x) * 3, 0, B.ATK], [10, -sg(t.x) * 3, 0]); return Math.abs(d) > .5 ? this.out(sg(d) * (Math.abs(d) > 2 ? 3 : 2), 0) : this.out(sg(t.x) === f.fc ? 0 : sg(t.x), 0);
+    }
+    let gx = this.mood === 0 ? s : this.mood === 1 ? (ad < 2.6 ? -s : ad > 4 ? s : 0) : 0; if (ad < .75 && f.gnd && Math.abs(dy) < 1) gx = this.mood === 0 ? 0 : -s;
+    if (edge < .7 && gx === sg(f.x)) gx = 0; if (!f.gnd && Math.abs(f.x + f.vx * 20) > W0 - .3) gx = -sg(f.x);
+    if (f.gnd) {
+      if (dy > 1.5 && ad < 3.2 && R() < .06 + sm * .05) return this.seq([10, gx * 2, 0, B.JUMP], [5, gx * 2, 0]);
+      if (dy < -1.2 && f.pl >= 0 && R() < .08 + sm * .1) return this.seq([2, 0, -3], [2, 0, 0]);
+      if (ad < 3.4 && ad > 1.4 && this.mood === 0 && R() < .012 + sm * .02) return this.seq([R() < .5 ? 3 : 10, s * 3, 0, B.JUMP], [4, s * 3, 0]);
+      if (this.mood === 1 && R() < .008) return this.seq([2, -s * 3, 0, B.GUARD], [2, 0, 0]);
+    } else { if (dy > 1.6 && f.vy < .02 && f.jl > 0 && ad < 3 && R() < .08) return this.seq([8, gx * 2, 0, B.JUMP], [2, gx, 0]); if (f.vy < 0 && dy < -.8 && R() < .02 * sm) return this.seq([2, gx, -3], [1, gx, 0]); }
+    return this.out(gx * (ad > 2 || !f.gnd ? 3 : 2), 0);
+  }
+}

@@ -6,6 +6,7 @@
 
 | 作品 | 内容 | リンク |
 |---|---|---|
+| ハナビト — 夜空ふっとばし祭 | 花火の精たちがふっとばし合う、2〜4人のオンライン対戦アクション（6キャラ・4ステージ、1台で2人・CPU戦・協力戦も。スマホのタッチ操作対応） | `hanabito/` |
 | 蒼焔戦記 | ファイアーエムブレム風の戦略シミュレーションRPG（全2章） | `souen/` |
 | COMET TAIL — ルミと星の王冠 | キツネが主人公の横スクロールアクション（全4ステージ＋ボス、スマホのタッチ操作対応） | `comet-tail/` |
 | NIGHT COURIER — 夜明けの配達人 | 人の骨格と物理で動く配達人が、封鎖された夜の街を駆け抜ける3Dパルクールアクション（全3章、スマホのタッチ操作対応） | `night-courier/` |
@@ -30,6 +31,7 @@ hook-sim/index.html フック台シミュレーター（ビルド済み。これ
 hook-sim/src/       フック台シミュレーターのソース（main.js が画面、stage.js が3D、physics.js が機械の動き。hook-sim/ で bun build.js、検証は node test.js）
 hook-sim/art/       景品の箱と背板の絵（index.html が読み込む）
 takibi/             焚火（index.html・src/・lib/ がそのまま公開される。ビルド不要）
+hanabito/           ハナビト（index.html・style.css・js/・lib/・assets/ がそのまま公開される。ビルド不要。検証は node test/sim.mjs と node test/net.mjs）
 misono-map/         浦和美園 リアル3Dマップ（index.html・app.js・data/ がそのまま公開される。ソースは src/、misono-map/ で bun build.js。データの出典は misono-map/README.md）
 ```
 
