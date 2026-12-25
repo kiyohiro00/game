@@ -1,0 +1,52 @@
+// 表情をキャンバスに描く。4列×2段：通常・まばたき・攻撃・痛い / うれしい・びっくり・気合い・目回し
+import * as T from '../lib/three.custom.js';
+export const FACE = { n: 0, blink: 1, atk: 2, hurt: 3, joy: 4, wow: 5, ult: 6, dizzy: 7 };
+const TAU = Math.PI * 2;
+const ST = {
+  hibana: { ex: .47, ey: .5, ew: .125, eh: .27, iris: ['#ff8a1f', '#c2300c'], lash: '#5a1a10', brow: '#e2461c', bw: 9, cheek: '#ff9a7a', mouth: .84, blush: 1 },
+  ponta: { ex: .47, ey: .46, ew: .1, eh: .2, iris: ['#6b3b1c', '#2a140a'], lash: '#23110a', brow: '#54290f', bw: 13, patch: '#5b3219', mouth: .93, cheek: '#ffb48a' },
+  sui: { ex: .5, ey: .5, ew: .135, eh: .28, iris: ['#6ff0ff', '#1b7fd0'], lash: '#8a1730', brow: '#d8405a', bw: 5, cheek: '#ff9fb4', mouth: .83, lashes: 1, blush: 1 },
+  kon: { ex: .5, ey: .47, ew: .17, eh: .11, iris: ['#ffd23f', '#e06a10'], lash: '#2b1c46', brow: '#ff4a6e', bw: 8, fox: 1, mouth: .97, cheek: '#ff8aa0' },
+  daru: { ex: .5, ey: .4, ew: .17, eh: .24, iris: ['#38261f', '#0c0705'], lash: '#1a0f0c', brow: null, bw: 0, daru: 1, mouth: .92, cheek: '#ff9a70' },
+  yuki: { ex: .5, ey: .5, ew: .125, eh: .235, iris: ['#9fdcff', '#5a6cf0'], lash: '#3a4a86', brow: '#7aa8dc', bw: 5, half: 1, cheek: '#ff9ed0', mouth: .83, blush: 1 },
+};
+export function faceTexture(key) {
+  const S = 256, cv = document.createElement('canvas'); cv.width = S * 4; cv.height = S * 2; const g = cv.getContext('2d'), s = ST[key];
+  for (let i = 0; i < 8; i++) { g.save(); g.translate((i % 4) * S, (i >> 2) * S); g.beginPath(); g.rect(1, 1, S - 2, S - 2); g.clip(); draw(g, s, i, S); g.restore(); }
+  const t = new T.CanvasTexture(cv); t.flipY = false; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.anisotropy = 4; return t;
+}
+function draw(g, s, k, S) {
+  const cx = S / 2, cy = S * s.ey, sp = S * s.ex / 2, ew = S * s.ew, eh = S * s.eh; g.lineCap = 'round'; g.lineJoin = 'round';
+  if (s.patch) for (const d of [-1, 1]) { g.save(); g.translate(cx + d * sp * 1.12, cy + 14); g.rotate(d * .5); g.fillStyle = s.patch; g.beginPath(); g.ellipse(0, 0, ew * 2.1, eh * 1.12, 0, 0, TAU); g.fill(); g.restore(); }
+  if (s.fox) { g.strokeStyle = '#ff4a6e'; g.fillStyle = '#ff4a6e'; for (const d of [-1, 1]) { for (let j = 0; j < 3; j++) { g.lineWidth = 9 - j; g.beginPath(); g.moveTo(cx + d * (sp + 38), cy + 34 + j * 17); g.quadraticCurveTo(cx + d * (sp + 14), cy + 40 + j * 18, cx + d * (sp - 2), cy + 52 + j * 17); g.stroke(); } } g.beginPath(); g.ellipse(cx, cy - 58, 9, 21, 0, 0, TAU); g.fill(); for (const d of [-1, 1]) { g.beginPath(); g.ellipse(cx + d * 22, cy - 52, 5.5, 14, d * .35, 0, TAU); g.fill(); } }
+  if (s.blush) for (const d of [-1, 1]) { const x = cx + d * sp * 1.32, y = cy + eh * 1.02, r = g.createRadialGradient(x, y, 2, x, y, 30); r.addColorStop(0, s.cheek + 'cc'); r.addColorStop(1, s.cheek + '00'); g.fillStyle = r; g.fillRect(x - 32, y - 32, 64, 64); }
+  for (const d of [-1, 1]) {
+    g.save(); g.translate(cx + d * sp, cy); g.scale(d, 1); const L = s.lash; g.strokeStyle = L; g.fillStyle = L;
+    const line = (pts, w) => { g.lineWidth = w; g.beginPath(); g.moveTo(pts[0], pts[1]); if (pts.length === 6) g.quadraticCurveTo(...pts.slice(2)); else for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.stroke(); };
+    if (k === 1) line([-ew, 4, 0, eh * .34 + 6, ew * 1.1, 0], 11);
+    else if (k === 3) line([-ew * .9, -eh * .5, ew * .8, 0, -ew * .9, eh * .5], 13);
+    else if (k === 4) line([-ew * 1.05, 10, 0, -eh * .85, ew * 1.1, 10], 13);
+    else if (k === 7) { g.lineWidth = 8; g.beginPath(); for (let a = 0; a < 15; a += .3) { const r = a / 15 * ew * 1.25; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.stroke(); }
+    else {
+      const fierce = k === 2 || k === 6, wow = k === 5, H = wow ? eh * 1.08 : fierce ? eh * .92 : eh, W = wow ? ew * 1.05 : ew;
+      const shape = () => { g.beginPath(); if (s.fox) { g.moveTo(-W, H * .55); g.quadraticCurveTo(-W * .1, -H * 1.5, W * 1.15, -H * 1.15); g.quadraticCurveTo(W * .5, H * 1.25, -W, H * .55); } else g.ellipse(0, 0, W, H, 0, 0, TAU); };
+      g.save(); shape(); g.fillStyle = '#ffffff'; g.fill(); g.clip();
+      const ir = s.daru ? W * .5 : W * .9, iy = s.daru ? 0 : 5, gr = g.createLinearGradient(0, -H, 0, H); gr.addColorStop(0, s.iris[1]); gr.addColorStop(.45, s.iris[1]); gr.addColorStop(1, s.iris[0]); g.fillStyle = gr; g.beginPath(); if (s.fox) g.ellipse(4, 0, W * .42, H * 1.3, 0, 0, TAU); else g.ellipse(s.daru ? -W * .1 : -W * .06, iy, ir * (wow ? .62 : 1), (s.daru ? H * .5 : H * .96) * (wow ? .62 : 1), 0, 0, TAU); g.fill();
+      if (!s.fox && !s.daru) { g.fillStyle = '#1c0f18'; g.beginPath(); g.ellipse(-W * .06, 2, W * .42, H * .46, 0, 0, TAU); g.fill(); g.fillStyle = s.iris[0] + 'aa'; g.beginPath(); g.ellipse(-W * .06, H * .62, W * .5, H * .2, 0, 0, TAU); g.fill(); } else if (s.fox) { g.fillStyle = '#2b1230'; g.beginPath(); g.ellipse(4, 0, W * .15, H * .95, 0, 0, TAU); g.fill(); }
+      if (fierce || s.half) { g.fillStyle = s.half && !fierce ? 'rgba(90,110,190,.3)' : 'rgba(60,20,50,.35)'; g.fillRect(-W * 2, -H * 1.3, W * 4, H * .62); }
+      if (k === 6) { g.strokeStyle = '#fff6c0'; g.lineWidth = 6; g.beginPath(); g.ellipse(-W * .06, iy, ir * .72, H * .66, 0, 0, TAU); g.stroke(); } g.restore();
+      g.fillStyle = '#ffffff'; if (!s.fox) { g.beginPath(); g.ellipse(-W * .35 * d + W * .05, -H * .42, W * .3, H * .25, 0, 0, TAU); g.fill(); g.beginPath(); g.ellipse(W * .3 * d, H * .4, W * .14, H * .11, 0, 0, TAU); g.fill(); } else { g.beginPath(); g.arc(-W * .1, -H * .35, 5, 0, TAU); g.fill(); }
+      g.strokeStyle = L; g.lineWidth = s.fox ? 9 : s.daru ? 9 : 5; shape(); g.stroke();
+      if (!s.daru) { g.lineWidth = fierce ? 15 : 13; g.beginPath(); if (s.fox) { g.moveTo(-W * 1.05, H * .5); g.quadraticCurveTo(-W * .1, -H * 1.6, W * 1.3, -H * 1.3); } else if (fierce) { g.moveTo(-W * 1.0, -H * .42); g.lineTo(W * 1.12, -H * .92); } else if (s.half) { g.moveTo(-W * 1.05, -H * .5); g.quadraticCurveTo(0, -H * .86, W * 1.15, -H * .52); } else { g.moveTo(-W * .98, -H * .3); g.quadraticCurveTo(-W * .1, -H * 1.32, W * 1.12, -H * .34); } g.stroke(); }
+      if (s.lashes) { line([W * .9, -H * .62, W * 1.45, -H * .95], 8); line([W * 1.02, -H * .35, W * 1.55, -H * .5], 7); }
+    }
+    if (s.brow) { g.strokeStyle = s.brow; const y = -eh - 15; const a = k === 2 || k === 6 ? [-ew * .9, y + 22, ew * 1.1, y - 6] : k === 3 || k === 7 ? [-ew * .8, y - 2, ew, y + 16] : k === 5 ? [-ew * .8, y - 8, 0, y - 22, ew, y - 8] : [-ew * .8, y + 4, 0, y - 10, ew * 1.05, y + 6]; if (!s.fox || k === 2 || k === 6) line(a, s.bw); }
+    g.restore();
+  }
+  // 口
+  const my = S * s.mouth, mw = S * .075; g.strokeStyle = '#7a1f28'; g.fillStyle = '#a82436'; g.lineWidth = 7;
+  const open = (w, h, sm) => { g.beginPath(); g.moveTo(cx - w, my - h * .4); g.quadraticCurveTo(cx, my - h * (sm ? .1 : .7), cx + w, my - h * .4); g.quadraticCurveTo(cx + w * .8, my + h, cx, my + h); g.quadraticCurveTo(cx - w * .8, my + h, cx - w, my - h * .4); g.fill(); g.save(); g.clip(); g.fillStyle = '#ff8a90'; g.beginPath(); g.ellipse(cx, my + h, w * .7, h * .6, 0, 0, TAU); g.fill(); g.restore(); g.stroke(); };
+  if (s.fox) { g.lineWidth = 6; g.beginPath(); if (k === 3 || k === 7) { g.ellipse(cx, my - 12, 13, 9, 0, 0, TAU); g.fill(); } else { g.moveTo(cx - 24, my - 18); g.quadraticCurveTo(cx - 11, my - 2, cx, my - 16); g.quadraticCurveTo(cx + 11, my - 2, cx + 24, my - 18); } g.stroke(); return; }
+  if (s.patch) { if (k === 2 || k === 4 || k === 6) open(mw * .9, 13, 1); else if (k === 3 || k === 7 || k === 5) { g.beginPath(); g.ellipse(cx, my, 12, 11, 0, 0, TAU); g.fill(); g.stroke(); } else { g.lineWidth = 6; g.beginPath(); g.moveTo(cx - 24, my - 9); g.quadraticCurveTo(cx - 11, my + 7, cx, my - 6); g.quadraticCurveTo(cx + 11, my + 7, cx + 24, my - 9); g.stroke(); } return; }
+  if (k === 2 || k === 6) open(mw * 1.25, 21, 1); else if (k === 4) open(mw * 1.35, 22, 1); else if (k === 3) { g.beginPath(); g.moveTo(cx - mw, my + 8); g.quadraticCurveTo(cx - mw * .4, my - 10, cx, my + 4); g.quadraticCurveTo(cx + mw * .4, my - 10, cx + mw, my + 8); g.stroke(); } else if (k === 5 || k === 7) { g.beginPath(); g.ellipse(cx, my + 2, 13, 17, 0, 0, TAU); g.fill(); g.stroke(); } else if (s.daru) { g.lineWidth = 8; g.beginPath(); g.moveTo(cx - 30, my + 4); g.quadraticCurveTo(cx, my - 10, cx + 30, my + 4); g.stroke(); } else { g.beginPath(); g.moveTo(cx - mw * .7, my - 4); g.quadraticCurveTo(cx, my + 11, cx + mw * .7, my - 4); g.stroke(); }
+}

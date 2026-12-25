@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><style>@font-face{font-family:DelaHB;src:url(../assets/dela.woff2)}body{margin:0;background:#000}canvas{width:100vw;height:100vh;display:block}</style><canvas id="c"></canvas><script type="module">
+// 開発用：CPU同士を戦わせて、好きな時点の絵を見る
+import { View } from '../js/view.js'; import { createWorld, step } from '../js/sim.js'; import { Bot } from '../js/ai.js';
+await document.fonts.load('40px DelaHB', '祭').catch(() => 0); const v = new View(document.getElementById('c')); v.locked = true; window.v = v; let W, bots;
+window.start = async o => { const cfg = Object.assign({ stage: 0, gimmick: true, items: true, rule: 'stock', stocks: 3, time: 0, teams: false, ghost: true, seed: 5, slots: [0, 1, 2, 3].map(c => ({ char: c, team: c % 2, lv: 3 })) }, o); let ev = []; W = createWorld(cfg, (t, o) => ev.push({ t, ...o })); W.ev = ev; bots = cfg.slots.map((s, i) => new Bot(i, s.lv)); await v.setup(cfg); window.W = W; };
+const inp = () => bots.map(b => b.think(W));
+window.run = (n, draw = 1e9, hook) => { const f = hook && new Function('W', 'v', hook); for (let i = 0; i < n; i++) { if (f) f(W, v); step(W, inp()); const E = W.ev.splice(0); if (n - i <= draw) { for (const e of E) v.event(e, W.S); v.frame(W.S, 1 / 60); } } return { f: W.S.f, ph: W.S.ph, st: W.S.F.map(f => [f.st, f.mv, f.mt, Math.round(f.d), +f.x.toFixed(1), +f.y.toFixed(1)]), sg: W.S.sg.ph + W.S.sg.pt }; };
+window.until = (cond, max = 6000, draw = 24) => { const c = new Function('W', 'return ' + cond); let k = 0; while (k < max && !c(W)) { step(W, inp()); const E = W.ev.splice(0); for (const e of E) v.event(e, W.S); if (k % 3 === 0) v.fx.update(.05, v.cam); v.camera(W.S, 1 / 60, {}); k++; } return k; };
+window.ready = 1;
+</script>
