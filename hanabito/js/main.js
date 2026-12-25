@@ -27,7 +27,8 @@ function fit() {
 }
 const toLocal = e => rot ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY];
 addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 250)); addEventListener('focusout', () => setTimeout(fit, 300));
-addEventListener('contextmenu', e => e.preventDefault()); addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('touchmove', e => { if (!(e.target.closest && e.target.closest('.modal .panel, input'))) e.preventDefault(); }, { passive: false }); document.addEventListener('dblclick', e => e.preventDefault());
+addEventListener('contextmenu', e => e.preventDefault()); addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('touchmove', e => { if (e.cancelable && !(e.target.closest && e.target.closest('.modal .panel, input'))) e.preventDefault(); }, { passive: false }); // 対戦中は、画面のはしからの「戻る」スワイプや拡大を止める
+document.addEventListener('touchstart', e => { if (e.cancelable && mode === 'play' && !(e.target.closest && e.target.closest('button, .modal'))) e.preventDefault(); }, { passive: false }); document.addEventListener('dblclick', e => e.preventDefault());
 addEventListener('pointerdown', e => { audio.init(); if (e.pointerType === 'touch' && !touch) { touch = true; fit(); } }, true); addEventListener('keydown', () => audio.init(), true); addEventListener('touchend', () => audio.resume(), true);
 const buzz = p => { if (set.vib && touch && navigator.vibrate) try { navigator.vibrate(p); } catch { } };
 let wl = null; const awake = async () => { try { if (navigator.wakeLock && document.visibilityState === 'visible') wl = await navigator.wakeLock.request('screen'); } catch { } };
@@ -41,7 +42,7 @@ const hz = { a: 16.7 }; let last = 0, acc = 0, paused = false, ses = null, cfg =
 function loop(ts) {
   requestAnimationFrame(loop); const raw = Math.min(250, ts - last || 16.7); last = ts; const dt = Math.min(.05, raw / 1000); if (raw < 60) hz.a += (raw - hz.a) * .04;
   if (ses && !paused) advance(raw); if (!view || mode === 'boot') return;
-  if (mode === 'play' && ses) { const S = ses.S, F = 1000 / 60, al = hz.a < 13.4 ? clamp(acc / F, 0, 1) : 1; view.frame(S, paused ? 0 : dt, { alpha: al, prev: al < 1 ? ses.prev : null, low: touch ? -.15 : .95, slow: S.ph === 'end' && S.pt < 100 ? .35 : 1 }); if (hud) hud.update(S, dt, em, H); view.watch(dt); if (S.ph === 'end' && S.pt >= 215 && !over) { over = true; toResult(); } }
+  if (mode === 'play' && ses) { const S = ses.S, F = 1000 / 60, al = hz.a < 13.4 ? clamp(acc / F, 0, 1) : 1; view.frame(S, paused ? 0 : dt, { alpha: al, prev: al < 1 ? ses.prev : null, low: touch ? -.15 : .95, right: padList.length === 1 ? 1.7 : 0, slow: S.ph === 'end' && S.pt < 100 ? .35 : 1 }); if (hud) hud.update(S, dt, em, H); view.watch(dt); if (S.ph === 'end' && S.pt >= 215 && !over) { over = true; toResult(); } }
   else if (mode === 'show' && scene) { scene.t += dt; if (scene.tick) scene.tick(dt, scene.t); view.frameShow(dt, typeof scene.cam === 'function' ? scene.cam() : scene.cam); }
 }
 function advance(raw) {

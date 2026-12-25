@@ -322,7 +322,7 @@ const SP = {
     if (t === 14) addP(W.S, shot(f, 'senko', { x: f.x + f.fc * .5, y: f.y + .3, life: 600, r: .55, d: 7, a: 80, b: 46, kg: .74, el: 'fire', vy: -.02 }));
   },
   'hibana.ult': (W, f, t) => {
-    f.vx = f.vy = 0; if (t === 8) { const tx = clamp(f.x + f.fc * 4.4, -9, 9); addP(W.S, shot(f, 'shaku', { x: tx, y: 13, vy: -.2, life: 90, r: 4.3, d: 32, a: 50, b: 66, kg: .84, el: 'fire' })); } return false;
+    f.vx = f.vy = 0; if (t === 8) { const tx = clamp(f.x + f.fc * 4.4, -9, 9); addP(W.S, shot(f, 'shaku', { x: tx, y: 13, vy: -.2, life: 90, r: 4.1, d: 28, a: 50, b: 60, kg: .78, el: 'fire' })); } return false;
   },
   'ponta.spN': (W, f, t) => {
     if (!f.gnd) f.vy = Math.max(f.vy, -.06);
@@ -372,8 +372,8 @@ const SP = {
     const n = (t - 10) / 10; if (n >= 0 && n <= 9 && n === Math.floor(n)) {
       const E = enemies(W.S, f).filter(o => o.st !== 'respawn' && Math.abs(o.x) < 13); if (E.length) {
         const o = E[n % E.length], last = n === 9; f.fc = n % 2 ? -1 : 1; f.x = o.x - f.fc * 1.05; f.y = Math.max(o.y, -3); f.gnd = 0; f.pl = -1;
-        W.emit('slash', { s: f.s, x: o.x, y: o.y + .8, n }); if (last) { for (const e of E) hitFighter(W, e, { s: f.s, d: 10, a: 42, b: 54, k: .7, el: 'fox', fc: e.x >= 0 ? 1 : -1, x: e.x, y: e.y + .8 }); }
-        else hitFighter(W, o, { s: f.s, d: 3.4, a: 90, b: 0, k: 0, el: 'fox', fc: f.fc, x: o.x, y: o.y + .8, set: [o.gnd ? 0 : -o.x * .003, .045, 16] });
+        W.emit('slash', { s: f.s, x: o.x, y: o.y + .8, n }); if (last) { for (const e of E) hitFighter(W, e, { s: f.s, d: 8, a: 42, b: 50, k: .66, el: 'fox', fc: e.x >= 0 ? 1 : -1, x: e.x, y: e.y + .8 }); }
+        else hitFighter(W, o, { s: f.s, d: 2, a: 90, b: 0, k: 0, el: 'fox', fc: f.fc, x: o.x, y: o.y + .8, set: [o.gnd ? 0 : -o.x * .003, .045, 16] });
       }
     }
     if (t === 112) { f.x = f.a2; f.y = f.a3 + .05; W.emit('vanish', { s: f.s, x: f.x, y: f.y }); } return false;
@@ -578,7 +578,7 @@ function stepProjectiles(W) {
   if (dead.length) S.P = S.P.filter(p => !dead.includes(p));
 }
 function explode(W, p) {
-  const T = { rocket: [1, 0], senko: [1.05 + p.d * .045, 0], foxfire: [.95, 0], gbomb: [1.05, 0], shaku: [4.3, 1] }[p.k] || [1, 0]; W.emit('boom', { k: p.k, x: p.x, y: p.y, r: T[0], s: p.s });
+  const T = { rocket: [1, 0], senko: [1.05 + p.d * .045, 0], foxfire: [.95, 0], gbomb: [1.05, 0], shaku: [4.1, 1] }[p.k] || [1, 0]; W.emit('boom', { k: p.k, x: p.x, y: p.y, r: T[0], s: p.s });
   blast(W, { x: p.x, y: p.y, r: T[0], d: p.d, a: p.a, b: p.b, k: p.kg, el: p.el, s: p.s, tm: p.tm, big: T[1] });
 }
 function projHits(W, p, Q) {
