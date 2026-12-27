@@ -1,0 +1,11 @@
+// CPUだけで何試合も最後まで動かして、止まらずに決着がつくか・自分の条件が本人に送られていないかを調べる
+// 使い方: node test/match.mjs [試合数]
+import { Sim } from '../js/sim.js'; import { byId } from '../js/conds.js';
+const N = +process.argv[2] || 24, DT = 1 / 20; let bad = 0; const T = [], K = {}, first = [], how = {}, rolls = []; let draws = 0, bored = 0, sud = 0;
+for (let g = 0; g < N; g++) {
+  const n = 2 + g % 7, pace = ['slow', 'mid', 'fast'][g % 3], got = new Map(); let sim, f0 = 0, rr = 0, over = null;
+  const out = (to, m) => { if (m.e === 'die') { K[m.c] = (K[m.c] || 0) + 1; how[m.by === null ? 'じぶんで' : m.how] = (how[m.by === null ? 'じぶんで' : m.how] || 0) + 1; if (!f0) f0 = sim.t - sim.t0; } if (m.e === 'reroll') rr++; if (m.e === 'bored') bored++; if (m.e === 'sudden') sud++; if (m.e === 'over') over = m; if (to !== null) got.set(to, m); if (to === null && ['curse', 'full', 'hint'].includes(m.e)) { console.log('NG 全員に条件を送っている', m.e); bad++; } if ((m.e === 'curse' || m.e === 'full') && to !== null) { const C = m.e === 'full' ? m.s.curse : m; if (C.L[to]) { console.log('NG 本人に条件が見えている'); bad++; } } JSON.stringify(m); };
+  sim = new Sim({ seed: 100 + g, opts: { pace, limit: 4, rounds: 1, lives: g % 5 === 4 ? 2 : 1 }, players: Array.from({ length: n }, (_, i) => ({ id: i, name: 'CPU' + i, bot: i !== 0 || g % 2, on: true, lv: 1 + g % 3, col: i })) }, out); if (!sim.P[0].bot) sim.lost(0); // 1人は「通信が切れた人」としてCPUが代わる
+  while (!over && sim.t < 900) sim.step(DT); if (!over) { console.log('NG 終わらない', g, n, pace, sim.alive().length, sim.rr); bad++; continue; } T.push(sim.t - sim.t0); first.push(f0); rolls.push(rr); if (over.win.length !== 1) draws++; if (!Number.isFinite(sim.P.reduce((a, p) => a + p.x + p.y + p.z, 0))) { bad++; console.log('NG 位置がこわれた'); }
+}
+const av = a => (a.reduce((x, y) => x + y, 0) / a.length).toFixed(0); console.log(`${T.length}試合  平均${av(T)}秒（最短${Math.min(...T).toFixed(0)} 最長${Math.max(...T).toFixed(0)}）  最初の脱落まで平均${av(first)}秒  条件の引き直し平均${av(rolls)}回  サドンデス${sud}  たいくつ${bored}  生きのこり1人以外${draws}`); console.log('倒しかた', how, ' 使われた条件', Object.keys(K).length, '種類', Object.entries(K).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k, v]) => byId[k].x + v).join(' / ')); console.log(bad ? '失敗あり' : 'すべて成功'); process.exit(bad ? 1 : 0);
