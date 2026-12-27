@@ -1,0 +1,1 @@
+{ "name": "うっかり島", "short_name": "うっかり島", "start_url": "./", "display": "fullscreen", "background_color": "#0d2c34", "theme_color": "#0d2c34", "icons": [{ "src": "assets/icon.png", "sizes": "512x512", "type": "image/png" }] }

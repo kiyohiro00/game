@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
+<title>うっかり島 — やったら昇天</title>
+<meta name="description" content="自分だけが知らない「死亡条件」をよけながら、友だちに条件をやらせる3Dの島あそび。2〜8人のオンライン対戦、CPU戦も。">
+<meta name="theme-color" content="#0d2c34">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="うっかり島">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="assets/icon.png">
+<link rel="apple-touch-icon" href="assets/icon.png">
+<link rel="modulepreload" href="lib/three.custom.js">
+<link rel="preload" href="assets/maru.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fude.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="flash"></div>
+<div id="tags"></div>
+<div id="hud" hidden></div>
+<div id="way" hidden></div>
+<div id="coach" hidden></div>
+<div id="stick"><i></i></div>
+<div id="cut"></div>
+<div id="intro" hidden></div>
+<div id="death"></div>
+<div id="talk" hidden role="status"></div>
+<div id="ui"></div>
+<div id="result" hidden></div>
+<div id="panel"></div>
+<div id="wipe"></div>
+<div id="toasts" role="status"></div>
+<div id="net" hidden>通信が切れました。つなぎ直しています…</div>
+<div id="boot"><b>うっかり島</b><p>島を よういしています</p></div>
+<noscript>このゲームはJavaScriptを使います。設定でJavaScriptをオンにしてください。</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

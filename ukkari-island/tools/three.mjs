@@ -1,0 +1,5 @@
+// js/ で使っている Three.js の部品だけを1つのファイルにまとめる（作品を開くだけの人には不要）
+// 使い方: npm i three@0.188 esbuild を別の場所で実行し、そこで node <このファイル> を動かす
+import { readFileSync, readdirSync, writeFileSync } from 'fs'; import { fileURLToPath, pathToFileURL } from 'url'; import { dirname, join } from 'path';
+const root = join(dirname(fileURLToPath(import.meta.url)), '..'), { build } = await import(pathToFileURL(join(process.cwd(), 'node_modules/esbuild/lib/main.js')).href); const S = new Set(); for (const f of readdirSync(root + '/js')) for (const m of readFileSync(join(root, 'js', f), 'utf8').matchAll(/\bT\.([A-Z]\w+)/g)) S.add(m[1]);
+const L = [...S].sort(); writeFileSync('_entry.js', `export { ${L.join(', ')} } from 'three';`); await build({ entryPoints: ['_entry.js'], bundle: true, minify: true, format: 'esm', outfile: join(root, 'lib/three.custom.js'), legalComments: 'none', banner: { js: '/*! three.js r188 (使う部分だけを抜き出したもの) | Copyright 2010-2026 three.js authors | SPDX-License-Identifier: MIT */' } }); console.log(L.length, '個の部品');

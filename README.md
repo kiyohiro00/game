@@ -6,6 +6,7 @@
 
 | 作品 | 内容 | リンク |
 |---|---|---|
+| うっかり島 — やったら昇天 | 自分だけが知らない死亡条件（243種類）をよけながら、相手にやらせて脱落させる、2〜8人の3Dオンライン対戦（CPU戦も。スマホのタッチ操作対応） | `ukkari-island/` |
 | ハナビト — 夜空ふっとばし祭 | 花火の精たちがふっとばし合う、2〜4人のオンライン対戦アクション（10キャラ・4ステージ、1台で2人・CPU戦・協力戦も。スマホのタッチ操作対応） | `hanabito/` |
 | 蒼焔戦記 | ファイアーエムブレム風の戦略シミュレーションRPG（全2章） | `souen/` |
 | COMET TAIL — ルミと星の王冠 | キツネが主人公の横スクロールアクション（全4ステージ＋ボス、スマホのタッチ操作対応） | `comet-tail/` |
@@ -32,6 +33,7 @@ hook-sim/src/       フック台シミュレーターのソース（main.js が�
 hook-sim/art/       景品の箱と背板の絵（index.html が読み込む）
 takibi/             焚火（index.html・src/・lib/ がそのまま公開される。ビルド不要）
 hanabito/           ハナビト（index.html・style.css・js/・lib/・assets/ がそのまま公開される。ビルド不要。検証は node test/sim.mjs と node test/net.mjs）
+ukkari-island/      うっかり島（index.html・style.css・js/・lib/・assets/ がそのまま公開される。ビルド不要。検証は ukkari-island/README.md）
 misono-map/         浦和美園 リアル3Dマップ（index.html・app.js・data/ がそのまま公開される。ソースは src/、misono-map/ で bun build.js。データの出典は misono-map/README.md）
 ```
 
