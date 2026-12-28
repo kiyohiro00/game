@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { D, U, Mesher, rng, srgb, hAt, clamp, canvasTex } from './util.js';
 
-function leafTex(seed) {
+export function leafTex(seed) {
   const N = 512, t = canvasTex(N, N, (g, w) => { const r = rng(seed); g.clearRect(0, 0, w, w); for (let i = 0; i < 3400; i++) { const a = r() * 6.283, k = Math.sqrt(r()), d = k * (196 + 34 * Math.sin(a * 5 + seed)), x = 256 + Math.cos(a) * d, y = 256 + Math.sin(a) * d, l = 6 + r() * 7.5, v = clamp(112 + r() * 120 + (256 - y) * .12, 60, 255) | 0; g.save(); g.translate(x, y); g.rotate(r() * 6.283); g.fillStyle = `rgb(${v},${v},${(v * .84) | 0})`; g.beginPath(); g.ellipse(0, 0, l, l * .44, 0, 0, 6.283); g.fill(); g.restore(); } }); t.generateMipmaps = true; return t;
 }
 function treeGeo(seed, cards, size, trunk) {
