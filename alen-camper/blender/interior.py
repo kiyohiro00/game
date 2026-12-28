@@ -33,7 +33,7 @@ def build():
     shell_inside(); dinette(); kitchen(); beds(); ceiling(); curtains(); cabin(); fit_inside()
 
 def shell_inside():
-    wb('floor', (1.215, -.62, FZ - .02), (3.92, W, FZ), 'floor', bev=0); wb('floor2', (1.262, -W, FZ - .02), (1.545, -.62, FZ), 'floor', bev=0); wb('floor3', (2.186, -W, FZ - .02), (3.92, -.62, FZ), 'floor', bev=0)
+    wb('floor', (1.215, -.62, FZ - .02), (3.92, .62, FZ), 'floor', bev=0); wb('floor4', (1.262, .62, FZ - .02), (3.92, W, FZ), 'floor', bev=0); wb('floor2', (1.262, -W, FZ - .02), (1.545, -.62, FZ), 'floor', bev=0); wb('floor3', (2.186, -W, FZ - .02), (3.92, -.62, FZ), 'floor', bev=0)
     wb('step', (1.545, -.925, .385), (2.186, -.62, .400), 'greypl'); wb('riser', (1.545, -.625, .39), (2.186, -.615, FZ - .001), 'trimw'); wb('riser2', (1.538, -.925, .39), (1.546, -.62, FZ), 'trimw'); wb('riser3', (2.184, -.925, .39), (2.192, -.62, FZ), 'trimw'); wb('step_edge', (1.545, -.628, FZ - .012), (2.186, -.606, FZ + .003), 'alu')
     # 天井と壁の境の線
     y0 = .80; xs = np.linspace(3.895, 1.5, 70); up = INN.cast(np.stack([xs, 0 * xs + y0, 0 * xs + 2.05], -1), V(0, 0, 1), T=2)
