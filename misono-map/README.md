@@ -25,8 +25,9 @@
 - 夜は前照灯がつきます
 - `src/drive.js` が走り方と当たり判定、`src/camper.js` が車の見た目です。車のデータ `data/camper.bin` は、`alen-camper/` で `bun install` のあと `node drive.mjs`（python3 と pillow が必要）で作り直せます
 
-## 道路・車・人
+## 建物・道路・車・人
 
+- 建物は 7,983 棟。形と高さは PLATEAU、屋根の形と色は2024年の航空写真から読み取り、用途と階数に合わせて外壁・サッシ・玄関・ベランダ・雨どい・室外機などを付けました。細かい部分は近くだけ描きます。作り方は [`tools/bldg/`](tools/bldg/)
 - 道路は、航空写真（25cm/画素）で車道の端・中央分離帯・歩道・白線の位置を測り、日本の道路標示の寸法に当てはめて立体にしました。縁石、横断歩道、停止線、右左折の矢印、導流帯、点字ブロック、マンホール、電柱、街灯、信号、標識が付きます。作り方は [`tools/roads/`](tools/roads/)
 - 走る車と停まっている車は、日本でよく見る形の12種（軽2種、ハッチバック、リフトバック、ミニバン2種、SUV、タクシー、バン、軽トラック、箱型トラック、路線バス）です。特定の車種ではなく、作り方は [`tools/autos/`](tools/autos/)。前輪の切れ角、タイヤの回転、制動灯が動きに合わせて変わります
 - 停まっている車の位置と向きと色は、航空写真に写っている車に合わせています
@@ -36,12 +37,12 @@
 ## データの出典
 
 - 建物: [国土交通省 PLATEAU](https://www.mlit.go.jp/plateau/) さいたま市 2025年度（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ja)）を加工して作成
-- 道路の測定に使った航空写真: PLATEAU さいたま市 2024年度オルソ画像（CC BY 4.0）を加工
+- 道路の測定と建物の屋根に使った航空写真: PLATEAU さいたま市 2024年度オルソ画像（CC BY 4.0）を加工
 - 航空写真・標高: [国土地理院 地理院タイル](https://maps.gsi.go.jp/development/ichiran.html)（全国最新写真、標高タイル）を加工して作成
 - 道路・線路・施設名: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)。`data/map.json` は OpenStreetMap から作ったデータで、[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) で提供します。`data/street.json` と `data/walks.json` の道路のつながりと名前も OpenStreetMap によります
 - 歩く人の形と動き: [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox)（MIT、Copyright (c) 2020 Microsoft）を加工。全文は [`tools/folk/CREDITS.md`](tools/folk/CREDITS.md)
-- 路面と土・草の質感: [Poly Haven](https://polyhaven.com/)（CC0）
+- 路面・土・草・建物の壁の質感: [Poly Haven](https://polyhaven.com/)（CC0）
 
 車名と社名は各社のものです。キャンピングカーは個人が作った再現で、メーカーとは関係ありません。
 
-建物の窓や壁の柄、スタジアムの客席と外壁の細部、店の看板、信号の時間、車と人の動きは推定や簡略化したもので、実物とは異なります。
+建物の壁の色・素材・窓の配置、スタジアムの客席と外壁の細部、店の看板、信号の時間、車と人の動きは推定や簡略化したもので、実物とは異なります。

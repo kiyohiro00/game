@@ -65,8 +65,10 @@ def recess(c, d, h=-.012, bev=.014, k=.75):
     c.up(d, h, bev); sh = np.clip(-d / .03, 0, 1); c.shade((1 - sh) * (d < 0), k)
 
 
-def emblem(c, x, y, rx, ry):   # 実在の記章ではない、無地のだ円
-    e = c.d(ell(x, y, rx, ry)); c.fill(e, 'chrome'); c.up(e, .005, .01); i = c.d(ell(x, y, rx * .78, ry * .72)); c.fill(i, None, col=(.22, .225, .235), rough=.2); X, Y = c.co(); c.fill(mx(abs(Y - y) - ry * .13, i), 'chrome'); c.fill(mx(abs(abs(X - x) - rx * .30) - rx * .07, i), 'chrome')
+def emblem(c, x, y, rx, ry):   # 実在の記章ではない、文字も模様もない無地のだ円
+    e = c.d(ell(x, y, rx, ry)); m = e < 0
+    if m.any(): c.hh[m] = np.median(c.hh[m])   # 下の格子の凹凸を消す
+    c.fill(e, 'dark'); c.fill(e, 'chrome', rough=.16); c.up(e, .010, .010); q = e + min(rx, ry) * .30; c.fill(q, 'satin'); c.gap(abs(q), .0022)
 
 
 # ---- 側面 ----

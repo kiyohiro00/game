@@ -8,7 +8,7 @@ srgb = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.maximum(c, 1e-9) 
 sm = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 blur = lambda a, s: cv2.GaussianBlur(a, (0, 0), s)
 
-@lru_cache(maxsize=14)
+@lru_cache(maxsize=6)
 def tex(src, name, kind):  # kind: body_color など。0..1 の sRGB
     f = [p for p in glob.glob(f'{src}/Assets/Avatars/*/{name}/Textures/*{kind}.tga') if 'wrinkle' not in p]
     if not f: return None

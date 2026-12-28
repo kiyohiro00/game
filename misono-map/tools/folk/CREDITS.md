@@ -10,7 +10,7 @@
 
 使った人物: Business_Female_02, 03 / Business_Male_01, 02, 06 / Female_Adult_02, 03, 05, 08, 09, 12, 14, 17 / Female_Child_01 / Male_Adult_01, 03, 05, 06, 08, 09, 10 / Male_Child_01 / Sports_Female_02 / Sports_Male_04
 
-使った動き: f_walk_neutral, _01〜_04 / f_walk_slow_02 / f_walk_stroll_01 / m_walk_neutral, _01〜_03 / m_walk_cool_01, 02 / m_walk_slow_01 / m_walk_stroll_01 / m_run_slow_01 / f・m_idle_breathe_01〜03 / f・m_idle_look_around_01〜03 / f_idle_neutral_02 / m_idle_neutral_01, 02
+使った動き: f_walk_neutral, _01〜_04 / f_walk_slow_02 / f_walk_stroll_01 / m_walk_neutral, _01〜_03 / m_walk_cool_01, 02 / m_walk_slow_01 / m_walk_stroll_01 / m_run_slow_01 / f・m_idle_breathe_01〜03 / f_idle_neutral_01〜04 / m_idle_neutral_01〜04, 09
 
 手を加えたところ: 体・髪・顔を組み合わせ直し、顔の形と肌・髪の色を日本の街に合わせて変更。服は色を抜いて、あとから染められるようにした。柄やロゴは消した。背丈・頭の大きさ・歩幅を調整し、面の数を減らして3段階（近・中・遠）にした。実在の人物・学校・クラブを表すものではない。
 

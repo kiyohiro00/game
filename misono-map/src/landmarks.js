@@ -1,6 +1,7 @@
 // 駅・スタジアム・モール・看板など、場所ごとの作り込み
 import * as THREE from 'three';
 import { D, U, Mesher, rng, hex, hAt, clamp, lerp, canvasTex, pip } from './util.js';
+import { Geo, M as MAT } from './bldg-mat.js';
 
 const FONT = '"BIZ UDPGothic","Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif';
 const std = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, ...o });
@@ -15,8 +16,8 @@ const tx = (w, h, f) => canvasTex(w, h, f, { flipY: false, generateMipmaps: true
 export function skipRule(b) {
   const c = (x, z, r) => Math.hypot(b.cx - x, b.cz - z) < r; 
   if (b.cx > -775 && b.cx < -472 && b.cz > -712 && b.cz < -422 && b.a > 900) { b.solid = true; return true; } // スタジアム本体は実物の形で置く
-  if (Math.hypot(b.cx + 620, b.cz + 566) < 330 && b.a < 700 && b.h < 9 && b.cx > -850 && b.cz < -372) { b.wall = 0xe4e2dc; return 'staP'; } const t = D.map.toll; if (t?.length && Math.hypot(b.cx - t.reduce((q, p) => q + p[0], 0) / t.length, b.cz - t.reduce((q, p) => q + p[1], 0) / t.length) < 40 && b.a > 500 && b.h < 12) { D.tollB = b; return true; } if (b.use === 10 && b.a < 420 && b.h < 16) { b.wall ??= 0xe6e7e6; }
-  if (b.use === 10) { if (c(288.2, 453.1, 3)) { b.solid = true; D.sta = b; return true; } if (c(323.9, 528.8, 3) || c(306.8, 424.9, 3) || c(300.4, 450.7, 3) || c(331.5, 493.8, 3) || c(292.9, 511.6, 3)) return true; if (c(314.1, 474.6, 3)) return 'staP'; if (c(260.1, 464.8, 3)) return true; if (b.a < 420 && b.h < 16) return 'staP'; }
+  if (Math.hypot(b.cx + 620, b.cz + 566) < 330 && b.a < 700 && b.h < 9 && b.cx > -850 && b.cz < -372) { b.wall = 0xe4e2dc; return 'staP'; } const t = D.map.toll; if (t?.length && Math.hypot(b.cx - t.reduce((q, p) => q + p[0], 0) / t.length, b.cz - t.reduce((q, p) => q + p[1], 0) / t.length) < 40 && b.a > 500 && b.h < 12) { D.tollB = b; return true; } if (c(490, 623, 14) && b.a > 3000) return 'deck'; // モール隣の立体駐車場
+  if (b.use === 10 && Math.hypot(b.cx - 290, b.cz - 460) < 170) { if (b.a < 420 && b.h < 16) b.wall ??= 0xe6e7e6; if (c(288.2, 453.1, 3)) { b.solid = true; D.sta = b; return true; } if (c(323.9, 528.8, 3) || c(306.8, 424.9, 3) || c(300.4, 450.7, 3) || c(331.5, 493.8, 3) || c(292.9, 511.6, 3)) return true; if (c(314.1, 474.6, 3)) return 'staP'; if (c(260.1, 464.8, 3)) return true; if (b.a < 420 && b.h < 16) return 'staP'; }
   if (c(605.2, 832.5, 5) || (b.use === 4 && b.a > 6000)) return 'mall'; if (c(583.2, 683.4, 4) || c(452.2, 622.2, 4)) return true; return false;
 }
 
@@ -78,7 +79,9 @@ function station(scene, tex) {
   stair([341.2, 507.4], [327.0, 482.6], 5.0, 4.2, 14.2); stair([277.0, 483.6], [292.0, 509.2], 5.4, 4.2, 14.2); stair([308.8, 536.6], [296.6, 515.2], 5.0, 4.2, 14.2);
   for (const [a, c, hh] of [[[327, 482.6], [321.6, 484], 14.2], [[292, 509.2], [297.5, 513.5], 14.2]]) { M.col = W; M.box((a[0] + c[0]) / 2, g0 + 7.2, (a[1] + c[1]) / 2, 6.5, hh - 6.4, 6.4, an, true); }
   // 南側ホームの格子屋根
-  const A = [301.5, 515.1], B = [323.3, 502.7], Cc = [343.5, 544.1], Dd = [327.5, 553.3], bi = (u, v, y) => [lerp(lerp(A[0], B[0], u), lerp(Dd[0], Cc[0], u), v), g0 + y, lerp(lerp(A[1], B[1], u), lerp(Dd[1], Cc[1], u), v)]; M.col = [.80, .81, .80]; for (let i = 0; i <= 14; i++) M.bar(bi(0, i / 14, 7.0), bi(1, i / 14, 7.0), .13); for (let j = 0; j <= 8; j++) M.bar(bi(j / 8, 0, 6.8), bi(j / 8, 1, 6.8), .11); for (let i = 0; i <= 5; i++) for (const u of [0, .44, .58, 1]) { const p = bi(u, i / 5, 0); M.cyl(p[0], g0 - .3, p[2], .22, 7.2, 8); } M.col = [.84, .85, .84]; for (const [u0, u1] of [[0, .16], [.40, .62]]) { M.quad(bi(u0, 1, 7.25), bi(u1, 1, 7.25), bi(u1, 0, 7.25), bi(u0, 0, 7.25)); M.quad(bi(u0, 0, 7.15), bi(u1, 0, 7.15), bi(u1, 1, 7.15), bi(u0, 1, 7.15)); }
+  const A = [301.5, 515.1], B = [323.3, 502.7], Cc = [343.5, 544.1], Dd = [327.5, 553.3], bi = (u, v, y) => [lerp(lerp(A[0], B[0], u), lerp(Dd[0], Cc[0], u), v), g0 + y, lerp(lerp(A[1], B[1], u), lerp(Dd[1], Cc[1], u), v)]; M.col = [.80, .81, .80]; for (let i = 0; i <= 14; i++) M.bar(bi(0, i / 14, 7.0), bi(1, i / 14, 7.0), .13); for (let j = 0; j <= 8; j++) M.bar(bi(j / 8, 0, 6.8), bi(j / 8, 1, 6.8), .11); for (let i = 0; i <= 5; i++) for (const u of [0, .44, .58, 1]) { const p = bi(u, i / 5, 0); M.cyl(p[0], g0 - .3, p[2], .22, 7.2, 8); } { // 2024年の写真では、折板の屋根がホーム全体をおおっている
+    const G = new Geo(256), ys = [7.25, 7.62, 7.25, 7.62, 7.25, 7.62, 7.25], us = [0, .18, .36, .52, .67, .84, 1], n = 6, len = 46; G.D = 40; for (let k = 0; k < 6; k++) for (let i = 0; i < n; i++) { const v0 = i / n, v1 = (i + 1) / n, a = bi(us[k], v1, ys[k]), b = bi(us[k + 1], v1, ys[k + 1]), c = bi(us[k + 1], v0, ys[k + 1]), d = bi(us[k], v0, ys[k]), t = [v1 * len, 0, v1 * len, 4, v0 * len, 4, v0 * len, 0], w = (p) => [p[0], p[1] - .12, p[2]]; G.col(.74, .75, .75).mat(MAT.deck, 3, 0, 1); G.quad(a, b, c, d, t); G.col(.60, .61, .61).mat(MAT.kaku, 3, 0, 0); G.quad(w(d), w(c), w(b), w(a), t); }
+    G.col(.70, .71, .71).mat(81 - 2, 0, 0, 120); const rim = [[0, 0], [1, 0], [1, 1], [0, 1]]; rim.forEach((p, i) => { const q = rim[(i + 1) % 4], a = bi(...p, 6.95), b = bi(...q, 6.95), up = (x) => [x[0], x[1] + .62, x[2]]; G.quad(b, a, up(a), up(b)); G.quad(a, b, up(b), up(a)); }); const rm = new THREE.Mesh(G.geo(), D.wallMat); rm.castShadow = rm.receiveShadow = true; grp.add(rm); }
   // 島式ホーム
   { const p0 = [bi(.36, 0, 0), bi(.70, 0, 0)], p1 = [bi(.42, .95, 0), bi(.62, .95, 0)], y = g0 + 1.35; const pt = (p) => [p[0], y, p[2]], dn = (p) => [p[0], g0 - .1, p[2]]; M.col = [.47, .46, .43]; M.quad(pt(p1[0]), pt(p1[1]), pt(p0[1]), pt(p0[0])); M.col = [.36, .355, .34]; M.quad(dn(p0[0]), dn(p1[0]), pt(p1[0]), pt(p0[0])); M.quad(dn(p1[1]), dn(p0[1]), pt(p0[1]), pt(p1[1])); M.quad(dn(p1[0]), dn(p1[1]), pt(p1[1]), pt(p1[0])); M.col = [.70, .50, .05]; for (const [a, c, o] of [[p0[0], p1[0], 1], [p0[1], p1[1], -1]]) M.bar([a[0] + o * 1.1, y - .02, a[2] - o * .6], [c[0] + o * 1.0, y - .02, c[2] - o * .55], .035, .035); }
   // 東口バスのりばの白い波形の屋根

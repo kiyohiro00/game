@@ -80,7 +80,7 @@ export function initEnv(scene) { scene.add(sky, sun, sun.target, sun2, sun2.targ
 const tmp = new THREE.Vector3(), sx = new THREE.Vector3(), sy_ = new THREE.Vector3();
 export function fitShadow(focus, size) {
   const c = sun.shadow.camera; size = Math.pow(1.18, Math.round(Math.log(size) / Math.log(1.18)));
-  if (c.right !== size) { c.left = -size; c.right = size; c.top = size; c.bottom = -size; c.near = 10; c.far = 2600; c.updateProjectionMatrix(); sun.shadow.normalBias = size * .0011; }
+  if (c.right !== size) { c.left = -size; c.right = size; c.top = size; c.bottom = -size; c.near = 10; c.far = 2600; c.updateProjectionMatrix(); sun.shadow.normalBias = size * .0011; sun.shadow.bias = -(.07 + size * .0008) / 2590; }
   const tx = size * 2 / sun.shadow.mapSize.x; sx.crossVectors(sun.up, state.sunDir).normalize(); sy_.crossVectors(state.sunDir, sx);
   const a = Math.round(focus.dot(sx) / tx) * tx, b = Math.round(focus.dot(sy_) / tx) * tx, d = focus.dot(state.sunDir);
   tmp.copy(sx).multiplyScalar(a).addScaledVector(sy_, b).addScaledVector(state.sunDir, d); sun.target.position.copy(tmp); sun.position.copy(tmp).addScaledVector(state.sunDir, 1300); sun.target.updateMatrixWorld(); sun.updateMatrixWorld();

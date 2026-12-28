@@ -49,7 +49,9 @@ def join(L):
 def gid():  # 持ち物の絵
     if 'gear' not in sheets: sheets['gear'] = gear.sheet()
     return list(sheets).index('gear')
-sheets = {}   # 名前 → 絵(rgb, a, nrm, rgh) と島の拡大率
+class Sheets(dict):   # 名前 → 絵(rgb, 染める所, 凹凸) と島の拡大率。場所をとるので8ビットでためる
+    def __setitem__(s, k, v): super().__setitem__(k, {a: (np.clip(b, 0, 1) * 255 + .5).astype(np.uint8) if isinstance(b, np.ndarray) else b for a, b in v.items()})
+sheets = Sheets()
 def tone(img, m, sex):  # 肌を同じ色味にそろえる
     if m.sum() < 500: return
     t = lin(np.array(SKIN[sex]) / 255.); c = np.median(lin(img[m]), 0); a = lin(img[m]) * (t / c); y = (a @ np.array([.3, .6, .1]))[:, None]; r0 = t / (t @ np.array([.3, .6, .1])); img[m] = srgb(np.clip(y * (r0 + (a / (y + 1e-4) - r0) * .55), 0, 1))
@@ -83,11 +85,12 @@ def body(name, part, sex):
         if 'pleat' in B:   # 制服のスカートのひだ
             u = np.mgrid[0:Z, 0:Z][1] / Z; t = (u / B['pleat']) % 1; m = L == 1; g = .72 + .34 * sm(0, .5, t) - .5 * sm(.94, 1, t); img[m] = srgb(np.clip(lin(img[m]) * g[m][:, None], 0, 1)); nr[..., 0][m] += (.16 * sm(.5, .95, t) - .5 * sm(.95, 1, t) * 0)[m]
         if (L == 4).any(): S.dye(img, L, 4, gain=.62, con=.75)
-        [tone(img, (L == 5) & (S.spread(S.raster(uv, T, np.where((lab == 5) & (it == i), 1, -1))) == 1), sex) for i in np.unique(it[lab == 5])]; sheets[key] = dict(img=img, a=a, nr=nr, k=.40)
+        IL = S.spread(S.raster(uv, T, np.where(lab == 5, it, -1))); [tone(img, (L == 5) & (IL == i), sex) for i in np.unique(it[lab == 5])]
         if name == 'Female_Adult_12':   # 女子生徒の脚：紺のハイソックスと黒い運動靴にする
             v, u = np.mgrid[0:Z, 0:Z] / Z; m = (L == 5) & (v > .765); e = sm(.846, .85, v) * m; rib = 1 + .10 * np.sin(u * Z * 2 * np.pi / 9) * sm(.846, .85, v); base = lin(img).mean(-1); base = base / np.median(base[m]); sk = np.array([.016, .019, .034]) * (base * rib)[..., None]
             cuff = (sm(.846, .85, v) - sm(.866, .87, v)) * .35; img[:] = srgb(np.clip(lin(img) * (1 - e[..., None]) + sk * (1 + cuff[..., None]) * e[..., None], 0, 1))
             q = L == 6; g = lin(img).mean(-1); img[q] = srgb(np.clip(np.where(g[q][:, None] > .3, g[q][:, None] * .8, g[q][:, None] * .35 + .006) * [1, 1, 1.02], 0, 1))
+        sheets[key] = dict(img=img, a=a, nr=nr, k=.40)
     keep = lab != 9; y = p['P'][T][..., 1]
     if part == 'upper': keep &= (lab == 0) | ((lab == 5))
     if part == 'lower': keep &= ((lab != 0) & (lab != 5)) | ((lab == 5) & (y.max(1) < .80))
@@ -176,7 +179,8 @@ def head(c):
     h_ = hh[..., None]; img = srgb(np.clip((s * (1 - h_) + T_[..., None] * h_ * .06) / (1 - h_ + .06 * h_), 0, 1)).astype(np.float32)
     kn = 'head_' + c['n']; sheets[kn] = dict(img=img, a=hh.astype(np.float32), nr=nr.astype(np.float32), k=.30)
     u_, i = np.unique(T, return_inverse=True); n = len(u_); is_eye = eye[u_]
-    lidm = np.arange(len(uv)) >= len(uv) - lidn; out = [dict(P=p['P'][u_], N=p['N'][u_], uv=uv[u_], W=p['W'][u_], T=i.reshape(-1, 3), slot=np.full(n, 2), kind=np.zeros(n, int), acc=np.zeros(n, int), rgh=np.where(is_eye, .12, np.where(lidm[u_], .53, np.where(ext[u_], .521, np.where(hh[tuple(np.clip((uv[u_][:, ::-1] * Z).astype(int), 0, Z - 1).T)] > .5, .56, .52)))), sh=np.full(n, list(sheets).index(kn)))]
+    lidm = np.arange(len(uv)) >= len(uv) - lidn; fi = islands(uv, T); fi = fi == fi[np.argmin(np.hypot(uv[:, 0] - .5, uv[:, 1] - .45))]   # 顔から首へ続く島
+    out = [dict(P=p['P'][u_], N=p['N'][u_], uv=uv[u_], W=p['W'][u_], T=i.reshape(-1, 3), slot=np.full(n, 2), kind=np.zeros(n, int), acc=np.zeros(n, int), rgh=np.where(is_eye, .12, np.where(lidm[u_], .53, np.where(ext[u_], .521, np.where((hh[tuple(np.clip((uv[u_][:, ::-1] * Z).astype(int), 0, Z - 1).T)] > .5) | ~(fi | ext)[u_], .56, .52)))), sh=np.full(n, list(sheets).index(kn)))]
     if headmat(H, 'opacity').any():  # 透ける髪の毛・まつげ
         q = piece(H, headmat(H, 'opacity')); d, i = cKDTree(P0).query(q['P'], k=4); w = 1 / (d + 1e-4); q['P'] = q['P'] + (off[i] * w[..., None]).sum(1) / w.sum(1)[:, None]; hc_ = P0[(uv[:, 1] < .3)].mean(0); nn = q['P'] - hc_; nn[:, 1] *= np.where(nn[:, 1] < 0, .15, 1); nn /= np.linalg.norm(nn, axis=1, keepdims=True); nn = nn * .55 + (p['N'][i] * w[..., None]).sum(1) / w.sum(1)[:, None] * .45; q['N'] = nn / np.linalg.norm(nn, axis=1, keepdims=True)
         t = S.tex(SRC, c['hair'], 'opacity_color'); g = lin(t[..., :3]) @ np.array([.3, .6, .1]); T_ = srgb(strand(g, t[..., 3] > .4)); kn = 'hair_' + c['hair']
@@ -184,7 +188,7 @@ def head(c):
         isl = islands(q['uv'], q['T']); lash = np.array([(np.ptp(q['P'][isl == j], 0).max() < .045) and q['P'][isl == j][:, 0].mean() > P0[eye][:, 0].mean() - .01 for j in range(isl.max() + 1)])
         tt = q['T'][~lash[isl[q['T'][:, 0]]]]
         if len(tt):
-            sheets.setdefault(kn, dict(img=np.repeat(T_[..., None], 3, 2).astype(np.float32), a=t[..., 3], nr=np.full((Z, Z, 3), [.5, .5, 1], np.float32), k=.24))
+            sheets[kn] = (dict(img=np.repeat(T_[..., None], 3, 2).astype(np.float32), a=t[..., 3], nr=np.full((Z, Z, 3), [.5, .5, 1], np.float32), k=.24))
             u_, i = np.unique(tt, return_inverse=True); n = len(u_); out.append(dict(P=q['P'][u_], N=q['N'][u_], uv=q['uv'][u_], W=q['W'][u_], T=i.reshape(-1, 3), slot=np.full(n, 2), kind=np.ones(n, int), acc=np.zeros(n, int), rgh=np.full(n, .56), sh=np.full(n, list(sheets).index(kn))))
     return out
 
@@ -211,12 +215,14 @@ def tuck(p, J):  # 肩にかかる髪が服に埋もれないよう、外へ押�
                 for v in key[t[ih[t]]] if e > 0 else ():
                     if e > ml[v]: ml[v] = e; mv[v] = d * (e + .002)
         if not ml.any(): break
-        p['P'][h] += mv[key[h]]
+        p['P'][h] += mv[key[h]]; tt = tt[(ml[key[tt]] > 0).any(1)]
 
 def person(c):
     L = []; z = None
     for n, part in c['body']: a, zz = body(n, part, c['sex']); L += a; z = z or zz
     L += head(c); p = weld(join(L)); J, R0 = z['J'].copy(), z['R0']; P = p['P']
+    if c.get('skirt'):   # スカートの裏地は、歩くと表に突き出るので外す（布は両面描き）
+        t = p['T']; m = p['P'][t].mean(1) - J[0]; nn = p['N'][t].mean(1); r = np.hypot(m[:, 0], m[:, 2]) + 1e-6; bad = (p['slot'][t] == 1).all(1) & (m[:, 1] < -.08) & ((nn[:, 0] * m[:, 0] + nn[:, 2] * m[:, 2]) / r < -.3); print('  裏地', bad.sum(), '/', (p['slot'][t] == 1).all(1).sum()); p['T'] = t[~bad]
     tuck(p, J)
     # 体つき：脚を少し短く、頭を少し大きくして、身長に合わせる
     leg, hd = {'m': (.965, 1.045), 'f': (.965, 1.05), 'c': (.97, 1.04)}[c['sex']]; yh = J[14, 1]; f = lambda y: np.where(y < yh, y * leg, y - (1 - leg) * yh); P[:, 1] = f(P[:, 1]); J[:, 1] = f(J[:, 1])
@@ -243,7 +249,11 @@ def person(c):
     wq = []
     for nm in (c['walk'] if isinstance(c['walk'], (list, tuple)) else [c['walk']]):
         Q, X, D, sec = bake(nm, 32); X, D2, sl, mv = rig.lock(Q, X, D, fV, fW, J); wq.append((Q, X, D2, sec)); print(f"  {c['n']:10s} {nm:18s} 頂点{len(P)} 面{len(p['T'])} 歩幅 {D:.3f}→{D2:.3f}m 周期{sec:.2f}s 自然な速さ{D2 / sec:.2f}m/s すべり{sl * 1000:.1f}mm/コマ({sl / D2 * 32 * 100:.1f}%) 腰の直し{mv * 1000:.0f}mm", flush=True)
-    sec = np.load(f"{W0}/an/{c['idle']}.npz")['R'].shape[0] / 30; iq = bake(c['idle'], int(np.clip(round(sec * 5), 12, 48)))
+    sec = np.load(f"{W0}/an/{c['idle']}.npz")['R'].shape[0] / 30; n = 12   # 立ち姿は長くてゆっくり。1コマで大きく回らない（間を直線でつなぐので縮んで見える）だけの数にする
+    while n < 96:
+        q = rig.clip(f"{W0}/an/{c['idle']}.npz", R0, n, True)[0]; d = np.abs((q * np.roll(q, -1, 0)).sum(-1)).clip(0, 1); n += 6
+        if np.degrees(2 * np.arccos(d)).max() < 18: break
+    iq = bake(c['idle'], n)
     p.update(J=J, wq=[q[0] for q in wq], wx=[q[1] for q in wq], stride=[q[2] for q in wq], sec=[q[3] for q in wq], iq=iq[0], ix=iq[1], isec=iq[3]); return p
 
 people = [(c, person(c)) for c in CAST if not ONLY or c['n'] in ONLY]
@@ -278,7 +288,7 @@ for r, (sn, X0, Y0, X1, Y1, w, h) in place.items():
     sh = sheets[sn]; kx, ky = w / (X1 - X0), h / (Y1 - Y0); px, py = PAD / kx, PAD / ky; M = np.array([[1 / kx, 0, X0 - px], [0, 1 / ky, Y0 - py]]); M[:, 2] += .5 * np.array([1 / kx, 1 / ky]) - .5
     sg = .42 / min(kx, ky); g = lambda a: cv2.warpAffine(blur(a, sg), M, (w + 2 * PAD, h + 2 * PAD), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REPLICATE)
     mg = 40; ya, yb, xa, xb = max(0, Y0 - mg), min(Z, Y1 + mg), max(0, X0 - mg), min(Z, X1 + mg); M[0, 2] -= xa; M[1, 2] -= ya
-    x, y = pos[r]; cut = lambda a: g(a[ya:yb, xa:xb].astype(np.float32)); s_ = slice(y, y + h + 2 * PAD), slice(x, x + w + 2 * PAD); col[s_][..., :3] = cut(sh['img']); col[s_][..., 3] = cut(sh['a']); nrm[s_] = cut(sh['nr'])
+    x, y = pos[r]; cut = lambda a: g(a[ya:yb, xa:xb].astype(np.float32) / 255); s_ = slice(y, y + h + 2 * PAD), slice(x, x + w + 2 * PAD); col[s_][..., :3] = cut(sh['img']); col[s_][..., 3] = cut(sh['a']); nrm[s_] = cut(sh['nr'])
 for c, p in people:
     r = p['rc']; o = np.empty((len(r), 2))
     for i in np.unique(r): sn, X0, Y0, X1, Y1, w, h = place[i]; q = r == i; x, y = pos[i]; o[q] = np.c_[(x + PAD + (p['uv'][q, 0] * Z - X0) * w / (X1 - X0)) / AT, (y + PAD + (p['uv'][q, 1] * Z - Y0) * h / (Y1 - Y0)) / HT]

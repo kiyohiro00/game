@@ -6,9 +6,21 @@ const [, , W, OUT] = process.argv; await Promise.all([E.ready, S.ready]); S.useE
 const H = JSON.parse(readFileSync(W + '/stage/folk.json')), raw = readFileSync(W + '/stage/folk.raw'), A = (o, T) => { const b = raw.buffer.slice(raw.byteOffset + o[0], raw.byteOffset + o[0] + o[1]); return new T(b); };
 const NEAR = 5800, MID = 1190, FAR = 190, bufs = []; let off = 0; const put = (b) => { bufs.push(b); const o = [off, b.length]; off += b.length; return o; };
 const enc = (a, st) => put(E.encodeVertexBuffer(new Uint8Array(a.buffer, a.byteOffset, a.byteLength), a.byteLength / st, st)), idx = (a) => [...put(E.encodeIndexBuffer(new Uint8Array(Uint32Array.from(a).buffer), a.length, 4)), a.length];
+// 中景の目：片目を板1枚にして、まぶたの少し前に置く（目玉の丸みから、位置→絵の座標の対応を最小二乗で求める）
+const eyes = (o, n) => {
+  const add = {}, T = []; for (const k in o) add[k] = [];
+  for (const side of [-1, 1]) {
+    let E = []; for (let i = 0; i < n; i++) if (o.M[i * 4 + 3] === 12 && Math.sign(o.P[i * 3 + 2]) === side) E.push(i); const xm = Math.max(...E.map((i) => o.P[i * 3])); E = E.filter((i) => o.P[i * 3] > xm - .006);
+    const m = (f) => E.reduce((s, i) => s + f(i), 0) / E.length, y = (i) => o.P[i * 3 + 1], z = (i) => o.P[i * 3 + 2], my = m(y), mz = m(z), yy = m((i) => (y(i) - my) ** 2), zz = m((i) => (z(i) - mz) ** 2), yz = m((i) => (y(i) - my) * (z(i) - mz)), D = yy * zz - yz * yz;
+    const fit = [0, 1].map((c) => { const u = (i) => o.UV[i * 2 + c], mu = m(u), uy = m((i) => (u(i) - mu) * (y(i) - my)), uz = m((i) => (u(i) - mu) * (z(i) - mz)); return [mu, (uy * zz - uz * yz) / D, (uz * yy - uy * yz) / D]; }), b = n + T.length / 6 * 4;
+    for (const [dy, dz] of [[-.0045, -.0095], [-.0045, .0095], [.0045, .0095], [.0045, -.0095]]) { for (const k of ['C', 'M', 'WI', 'WW']) { const w = o[k].length / n; for (let c = 0; c < w; c++) add[k].push(o[k][E[0] * w + c]); } add.P.push(xm + .002 - Math.max(0, dz * side) * .35, my + dy, mz + dz); add.N.push(.98, .15, 0); add.UV.push(...fit.map((f) => f[0] + f[1] * dy + f[2] * dz)); }
+    T.push(b, b + 2, b + 1, b, b + 3, b + 2);
+  }
+  for (const k in o) { const t = new o[k].constructor(o[k].length + add[k].length); t.set(o[k]); t.set(add[k], o[k].length); o[k] = t; } return Uint32Array.from(T); };
 const out = { par: H.par, v: [] };
 for (const v of H.v) {
-  const n = v.nv, P = A(v.P, Float32Array), N = A(v.N, Float32Array), UV = A(v.U, Float32Array), C = A(v.C, Float32Array), M = A(v.M, Uint8Array), WI = A(v.WI, Uint8Array), WW = A(v.WW, Float32Array), T = A(v.T, Uint32Array), k = v.h / 1.7;
+  const src = { P: A(v.P, Float32Array), N: A(v.N, Float32Array), UV: A(v.U, Float32Array), C: A(v.C, Float32Array), M: A(v.M, Uint8Array), WI: A(v.WI, Uint8Array), WW: A(v.WW, Float32Array) }, eyeT = eyes(src, v.nv);
+  const n = v.nv + 8, { P, N, UV, C, M, WI, WW } = src, T = A(v.T, Uint32Array), k = v.h / 1.7;
   // 部位ごとに減らし方を変える（顔と手は残す）。属性: 法線・絵の座標
   const at = new Float32Array(n * 5); for (let i = 0; i < n; i++) { at.set(N.subarray(i * 3, i * 3 + 3), i * 5); at[i * 5 + 3] = UV[i * 2] * 4; at[i * 5 + 4] = UV[i * 2 + 1] * 4; }
   const cat = (L) => { const o = new Uint32Array(L.reduce((s, a) => s + a.length, 0)); let i = 0; for (const a of L) { o.set(a, i); i += a.length; } return o; };
@@ -22,9 +34,9 @@ for (const v of H.v) {
   const NA = red2({ 1: 330, 2: 240, 3: 190, 4: 250, 5: 230, 6: 170, 7: 216 }, .004), MA = red2({ 1: 80, 2: 54, 3: 40, 4: 64, 5: 56, 7: 34 }, .02);
   const q = share(NEAR - Math.min(sz.hair, 900) - NA.length / 3, { head: 2.1, hand: .75, rest: 2.6 });
   const near = [red(G.hair, 900, .004, .05, ['LockBorder']), NA, red(G.head, q.head, .012, .1, ['Prune']), red(G.hand, q.hand, .008, .02), red(G.rest, q.rest, .01, .06)];
-  const eye = red(grp((i) => isHead(i) && isEye(i)), 14, .001, .02, []), face = grp((i) => isHead(i) && !isEye(i) && !isLid(i));   // 中景でも黒目は残す
-  const r = share(MID - 104 - MA.length / 3, { head: 1.55, hand: .35, rest: 3 });
-  const mid = [red(G.hair, 90, .004, .02, ['Prune']), MA, eye, red(face, r.head, .012, .1), red(G.hand, r.hand, .008, .02), red(G.rest, r.rest, .01, .06)];
+  const face = grp((i) => isHead(i) && !isEye(i) && !isLid(i));
+  const r = share(MID - 94 - MA.length / 3, { head: 1.55, hand: .35, rest: 3 });
+  const mid = [red(G.hair, 90, .004, .02, ['Prune']), MA, eyeT, red(face, r.head, .012, .1), red(G.hand, r.hand, .008, .02), red(G.rest, r.rest, .01, .06)];
   // 遠景：絵を使わず、頂点の色で塗る。位置だけでつなぎ直してから減らす
   const key = new Map(), wd = new Uint32Array(n); for (let i = 0; i < n; i++) { const s = Math.round(P[i * 3] * 2e3) + ',' + Math.round(P[i * 3 + 1] * 2e3) + ',' + Math.round(P[i * 3 + 2] * 2e3) + ',' + (M[i * 4 + 2]); if (!key.has(s)) key.set(s, i); wd[i] = key.get(s); }
   const ca = new Float32Array(n * 5); for (let i = 0; i < n; i++) { for (let c = 0; c < 4; c++) ca[i * 5 + c] = C[i * 4 + c]; ca[i * 5 + 4] = M[i * 4] / 3; }
