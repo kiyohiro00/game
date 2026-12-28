@@ -16,6 +16,7 @@ AtoZ「アレンH ミライ」（マツダ ボンゴトラック）を、Blender
 | `renders/` | Cyclesで描いた高画質の画像 |
 | `src/` | ビューアーのソース |
 | `blender/` | モデルを作るPythonスクリプト |
+| `drive.mjs` | [浦和美園 3Dマップ](../misono-map/) で走らせる軽いモデル（`misono-map/data/camper.bin`）を書き出す |
 
 ## 寸法と精度
 

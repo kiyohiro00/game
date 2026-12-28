@@ -41,7 +41,9 @@ export const sun2 = new THREE.DirectionalLight(0xffffff, 0); sun2.castShadow = t
   if ( receiveShadow ) { DirectionalLightShadow d0 = directionalLightShadows[ 0 ]; directLight.color *= getShadow( directionalShadowMap[ 0 ], d0.shadowMapSize, d0.shadowIntensity, d0.shadowBias, d0.shadowRadius, vDirectionalShadowCoord[ 0 ] ); }
   #endif
   RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
-#endif`); }
+#endif`);
+  // キャンピングカーの前照灯（スポットライト）は、点いているときだけ計算する
+  const s = 'spotLight = spotLights[ i ];', i = THREE.ShaderChunk[k].indexOf(s), j = THREE.ShaderChunk[k].indexOf('RE_Direct( directLight', i); if (i < 0 || j < 0) console.error('light chunk changed'); else THREE.ShaderChunk[k] = THREE.ShaderChunk[k].slice(0, j) + 'if ( directLight.visible ) ' + THREE.ShaderChunk[k].slice(j); }
 const hemi = new THREE.HemisphereLight(0xffffff, 0x888888, 0);
 let pm, envRT, lastKey = '';
 const envScene = new THREE.Scene(); const envSky = new THREE.Mesh(sky.geometry, skyMat); envSky.scale.setScalar(50); envSky.frustumCulled = false; envScene.add(envSky);

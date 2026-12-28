@@ -12,7 +12,7 @@ writeFileSync(here + '/index.html', `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b8583">
-<meta name="description" content="さいたま市・浦和美園を、国の3D都市データと航空写真から実寸で起こした3Dマップ。見おろす・歩く・飛ぶ・めぐるの4つの見かたで楽しめます。">
+<meta name="description" content="さいたま市・浦和美園を、国の3D都市データと航空写真から実寸で起こした3Dマップ。見おろす・歩く・飛ぶ・めぐる・運転の5つの見かたで楽しめます。">
 <link rel="icon" href="${icon}">
 ${page.slice(0, cut).trim()}
 </head>
