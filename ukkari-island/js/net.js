@@ -1,6 +1,6 @@
 // 通信。ホスト（部屋を作った人）を中心に最大8人がつながる（WebRTC。ゲームの通信は端末どうしで直接やりとり）。
 // 確実に届く線＝出来事や行動、速い線＝位置（とりこぼしてもよいもの）。
-export const VER = 1, PRE = 'ukkari-island-v1-', MAX = 8;
+export const VER = 2, PRE = 'ukkari-island-v1-', MAX = 8;
 const now = () => performance.now(), enc = new TextEncoder(), dec = new TextDecoder();
 function peerOpts() { const q = new URLSearchParams(location.search).get('peer'); if (!q) return { debug: 0 }; const [host, port] = q.split(':'); return { host, port: +port, path: '/', secure: false, debug: 0, config: { iceServers: [] } }; } // ?peer= は開発用（手元の仲介サーバーを使う）
 

@@ -15,7 +15,7 @@ def jis1():  # JIS第1水準の漢字（チャットや名前で使われる字�
             try: o.add(bytes([r + 0xa0, c + 0xa0]).decode('euc_jp'))
             except UnicodeDecodeError: pass
     return o
-for src, out, ch in ((sys.argv[1], 'maru.woff2', allc | jis1()), (sys.argv[2], 'fude.woff2', fude), (sys.argv[3], 'potta.woff2', base | set(rd('js/ui.js')) | set(rd('index.html')))):
+for src, out, ch in ((sys.argv[1], 'maru.woff2', allc | jis1()), (sys.argv[2], 'fude.woff2', fude), (sys.argv[3], 'potta.woff2', base | set(rd('js/ui.js')) | set(rd('js/raid.js')) | set(rd('index.html')))):
     with tempfile.NamedTemporaryFile('w', suffix='.txt', encoding='utf8', delete=False) as f: f.write(''.join(sorted(c for c in ch if c >= ' ')))
     o = os.path.join(root, 'assets', out)
     subprocess.check_call([sys.executable, '-m', 'fontTools.subset', src, '--text-file=' + f.name, '--flavor=woff2', '--layout-features=vert', '--no-hinting', '--desubroutinize', '--output-file=' + o])
