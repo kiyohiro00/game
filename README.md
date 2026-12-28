@@ -41,6 +41,8 @@ misono-map/         浦和美園 リアル3Dマップ（index.html・app.js・da
 
 1. `作品名/index.html` を作る（フォルダ名は英小文字とハイフン）
 2. `index.html`（トップページ）の `GAMES` に1件追加する
+   - 新しいものを先頭に置く（先頭に「NEW」が付き、上の2件は大きく出る）
+   - `color`（カセットと背景の色）、`accent`（ボタンの色）、`icon`（ステッカーの絵。`ICONS` の名前）は省略できる
 3. コミットして push すると、数分でGitHub Pagesに反映される
 
 ## 蒼焔戦記のビルド

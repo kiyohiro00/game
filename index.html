@@ -5,58 +5,224 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>GAME ARCHIVE</title>
 <meta name="description" content="ブラウザで遊べる自作ゲームのコレクション">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Shippori+Mincho+B1:wght@500;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<meta name="theme-color" content="#FFD01F">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23FFD01F'/%3E%3Crect x='6' y='16' width='52' height='34' rx='13' fill='%231B1330'/%3E%3Cpath d='M18 25h6v5h5v6h-5v5h-6v-5h-5v-6h5z' fill='%23fff'/%3E%3Ccircle cx='47' cy='28' r='4.5' fill='%23FF5A47'/%3E%3Ccircle cx='39' cy='38' r='4.5' fill='%2335C8F7'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- 見出しは、英数字だけ Dela Gothic One（text= で必要な字だけ読む）、日本語は Mochiy Pop One -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&text=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!%3F-&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
 <style>
 :root{
-  --bg:#07090f; --bg2:#0d1220; --ink:#efe5cb; --muted:#97a0b6; --gold:#c9a45c; --gold-hi:#f2d99c; --line:rgba(201,164,92,.35);
-  --f-display:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif;
-  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
-  --f-latin:"Cinzel","Times New Roman",serif;
-  color-scheme:dark;
+  --ink:#1b1330; --paper:#fff; --side:#d5cfe8; --bezel:#2a2145;
+  --c:#ffd01f; --a:#ff5a47;
+  --f-display:"Dela Gothic One","Mochiy Pop One","Hiragino Maru Gothic ProN","Arial Black",sans-serif;
+  --f-body:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",system-ui,sans-serif;
+  --pad-l:max(clamp(16px,4vw,56px),env(safe-area-inset-left,0px));
+  --pad-r:max(clamp(16px,4vw,56px),env(safe-area-inset-right,0px));
+  color-scheme:light;
 }
-*{box-sizing:border-box}
-html{background:var(--bg)}
-body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 20% -10%,#1a2447 0,transparent 55%),radial-gradient(ellipse at 100% 0,#3a1b3a 0,transparent 45%),var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;
-  padding-block:max(40px,env(safe-area-inset-top,0px)) max(56px,env(safe-area-inset-bottom,0px));
-  padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
-.wrap{max-width:1040px;margin:0 auto}
-header{padding-bottom:28px;border-bottom:1px solid var(--line);margin-bottom:36px}
-.eyebrow{font-family:var(--f-latin);letter-spacing:.4em;font-size:12px;color:var(--gold)}
-h1{margin:6px 0 4px;font-family:var(--f-latin);font-weight:700;font-size:clamp(34px,7vw,64px);letter-spacing:.14em;line-height:1.1;background:linear-gradient(180deg,#fff7e0,#e2bd6a 65%,#9a6a26);-webkit-background-clip:text;background-clip:text;color:transparent}
-.lead{margin:0;color:var(--muted);font-size:14px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:22px}
-.card{display:flex;flex-direction:column;min-width:0;text-decoration:none;color:inherit;background:linear-gradient(180deg,rgba(26,33,54,.9),rgba(10,13,23,.9));border:1px solid var(--line);border-radius:3px;overflow:hidden;transition:transform .2s,border-color .2s,box-shadow .2s}
-.card:hover,.card:focus-visible{transform:translateY(-3px);border-color:var(--gold-hi);box-shadow:0 14px 36px rgba(0,0,0,.5),0 0 0 1px rgba(242,217,156,.2);outline:none}
-.thumb{aspect-ratio:16/9;background:#0a0d18 center/cover no-repeat;border-bottom:1px solid var(--line)}
-.body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:6px;flex:1}
-.title{font-family:var(--f-display);font-weight:800;font-size:22px;letter-spacing:.06em;line-height:1.25}
-.genre{font-size:12px;color:var(--gold);letter-spacing:.08em}
-.desc{margin:0;font-size:13.5px;color:#cfc8b6}
-.meta{margin-top:auto;padding-top:10px;display:flex;flex-wrap:wrap;gap:6px}
-.tag{font-size:11.5px;padding:1px 8px;border:1px solid var(--line);border-radius:2px;color:var(--muted)}
-.play{margin-top:8px;font-family:var(--f-display);font-weight:800;letter-spacing:.2em;color:var(--gold-hi);font-size:15px}
-.play::after{content:" →"}
-.empty{border:1px dashed var(--line);border-radius:3px;padding:26px;color:var(--muted);font-size:13.5px;display:flex;align-items:center;justify-content:center;text-align:center;min-height:200px}
-footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px}
-@media (prefers-reduced-motion:reduce){.card{transition:none}}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--ink)}
+body{margin:0;background:var(--paper);color:var(--ink);font:500 16px/1.7 var(--f-body);overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,p{margin:0}
+a{color:inherit}
+button{font:inherit;color:inherit;border:0;padding:0;background:none;cursor:pointer}
+:focus-visible{outline:4px solid var(--ink);outline-offset:4px;border-radius:12px}
+
+/* ステッカー（作品ごとの絵） */
+.stk{display:block;overflow:visible}
+.stk .s{fill:none;stroke-width:calc(var(--w)*1px);stroke-linecap:round;stroke-linejoin:round}
+.stk .j{stroke-width:5;stroke-linejoin:round}
+.stk .back *,.stk .cast *{stroke-width:13;stroke-linejoin:round}
+.stk .back *{stroke:#fff;fill:#fff}
+.stk .cast *{stroke:var(--ink);fill:var(--ink)}
+.stk .back .s,.stk .cast .s{fill:none;stroke-width:calc(var(--w)*1px + 13px)}
+.stk .cast{opacity:.2;transform:translate(4px,6px)}
+
+/* ── 1画面目：ゲーム機 ── */
+.hero{position:relative;isolation:isolate;overflow:hidden;background:var(--c);
+  padding:max(clamp(14px,2.4vh,28px),env(safe-area-inset-top,0px)) var(--pad-r) clamp(84px,12vh,116px) var(--pad-l)}
+.bgs,.bg{position:absolute;inset:0;z-index:-1}
+.bg{--hi:color-mix(in oklab,var(--c),#fff 26%);
+  background:repeating-conic-gradient(from 4deg at 50% 62%,var(--hi) 0 8.95deg,var(--c) 9deg 17.95deg,var(--hi) 18deg)}
+.bg::after{content:"";position:absolute;inset:0;
+  background:radial-gradient(circle,var(--ink) 0 27%,transparent 30%) 0 0/20px 20px;opacity:.13;
+  -webkit-mask:linear-gradient(20deg,#000,transparent 34%,transparent 72%,#000);mask:linear-gradient(20deg,#000,transparent 34%,transparent 72%,#000)}
+.hero::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:45px; /* 市松の境目 */
+  background:conic-gradient(var(--paper) 25%,transparent 0 50%,var(--paper) 0 75%,transparent 0) 50% 0/44px 44px}
+
+h1{display:flex;flex-wrap:wrap;justify-content:center;column-gap:.32em;font:400 min(9vw,150px,19vh)/1 var(--f-display);letter-spacing:-.02em;user-select:none}
+h1 span{display:flex}
+h1 i{display:block;font-style:normal;transform:translateY(var(--y)) rotate(var(--r));transition:transform .25s cubic-bezier(.3,1.9,.5,1)}
+h1 i:hover{transform:translateY(calc(var(--y) - .12em)) rotate(calc(var(--r)*-1))}
+.lead{word-break:auto-phrase;margin:clamp(6px,1.4vh,14px) auto 0;max-width:44em;text-align:center;font-weight:700;text-wrap:balance}
+
+.rig{position:relative;container-type:inline-size;margin:clamp(62px,10vh,86px) auto 0;width:min(100%,1040px,max(640px,calc((100svh - 356px)*2.1)))}
+.cart{position:absolute;z-index:0;left:50%;top:-58px;width:min(46%,330px);height:130px;margin-left:calc(min(46%,330px)/-2);
+  border-radius:20px 20px 0 0;background:var(--a);box-shadow:inset 0 7px 0 rgb(255 255 255/.45),inset -9px 0 0 rgb(27 19 48/.14)}
+.cart::before{content:"";position:absolute;left:18%;right:18%;top:20px;height:26px;border-radius:5px;
+  background:repeating-linear-gradient(90deg,rgb(27 19 48/.26) 0 7px,transparent 7px 15px)}
+.con{position:relative;z-index:1;display:grid;grid-template:"pad scr btn" auto/minmax(0,1fr) minmax(0,3.5fr) minmax(0,1fr);align-items:center;gap:clamp(12px,2vw,26px);
+  padding:clamp(14px,1.9vw,24px) clamp(14px,2.2vw,28px);background:var(--paper);border-radius:clamp(38px,7vw,84px);
+  box-shadow:inset 0 -5px 0 #ece8f6,0 14px 0 var(--side),0 36px 0 rgb(27 19 48/.2)}
+.bez{grid-area:scr;background:var(--bezel);border-radius:clamp(20px,2.6vw,30px);padding:clamp(9px,1.2vw,15px);box-shadow:inset 0 5px 0 rgb(0 0 0/.35)}
+.scr{position:relative;display:block;aspect-ratio:16/9;border-radius:clamp(12px,1.5vw,18px);overflow:hidden;background:#000;touch-action:pan-y;-webkit-user-drag:none}
+.scr img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;-webkit-user-drag:none;user-select:none}
+.scr::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(112deg,rgb(255 255 255/.24) 0 17%,transparent 17.2% 21%,rgb(255 255 255/.14) 21.2% 25%,transparent 25.2%)}
+.scr:focus-visible{outline-color:#fff;outline-offset:-6px}
+.lcd{display:flex;align-items:center;gap:14px;padding:clamp(9px,1.1vw,14px) 4px 2px 6px;color:#fff}
+.lcd>div{flex:1}
+.lcd span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lcd .nm{font:400 clamp(16px,2.5cqw,25px)/1.35 var(--f-display)}
+.lcd .gn{font-size:clamp(13px,1.6cqw,15px);font-weight:700;line-height:1.5;color:color-mix(in oklab,var(--c),#fff 35%)}
+.go{flex:none;display:inline-flex;align-items:center;gap:9px;min-height:46px;padding:0 20px;border-radius:99px;background:var(--a);color:var(--ink);
+  font-size:18px;font-weight:900;line-height:1;text-decoration:none;box-shadow:inset 0 -5px 0 rgb(27 19 48/.2);transition:transform .15s}
+.go::after{content:"";border-left:11px solid;border-block:7px solid transparent}
+.go:hover{transform:scale(1.06)}.go:active{transform:scale(.96)}
+.lcd .go:focus-visible{outline-color:#fff}
+
+.pad{grid-area:pad;justify-self:center;position:relative;width:min(100%,148px);aspect-ratio:1}
+.pad::before,.pad::after{content:"";position:absolute;background:var(--ink);border-radius:13px;box-shadow:0 6px 0 var(--side)}
+.pad::before{left:33%;right:33%;top:0;bottom:0}
+.pad::after{top:33%;bottom:33%;left:0;right:0;box-shadow:none}
+.pad button{position:absolute;z-index:1;top:22%;bottom:22%;width:50%;display:grid;place-items:center}
+.pad button::before{content:"";border-block:9px solid transparent;border-right:14px solid #fff;transition:transform .12s}
+.prev{left:0;padding-right:21%!important}.next{right:0;padding-left:21%!important}
+.pad .next::before{border-right:0;border-left:14px solid #fff}
+.prev:hover::before{transform:translateX(-4px)}.next:hover::before{transform:translateX(4px)}
+.pad button:active::before{transform:scale(.75)}
+.ab{grid-area:btn;justify-self:center;display:grid;align-items:start;grid-template-columns:auto auto;gap:4px clamp(2px,1cqw,10px);justify-items:center}
+.ab>*{display:grid;justify-items:center;gap:7px;font-size:14px;font-weight:900;line-height:1.2;text-decoration:none;white-space:nowrap}
+.ab>:first-child{margin-top:clamp(28px,4.4cqw,44px)}
+.ab b{display:grid;place-items:center;width:clamp(44px,7cqw,70px);aspect-ratio:1;border-radius:50%;font:400 23px/1 var(--f-display);background:var(--a);
+  box-shadow:0 7px 0 color-mix(in oklab,var(--a),var(--ink) 38%);transition:transform .08s,box-shadow .08s}
+.ab .rnd b{background:var(--c);box-shadow:0 7px 0 color-mix(in oklab,var(--c),var(--ink) 38%)}
+.ab>*:hover b{transform:translateY(2px);box-shadow:0 5px 0 color-mix(in oklab,var(--a),var(--ink) 38%)}
+.ab .rnd:hover b{box-shadow:0 5px 0 color-mix(in oklab,var(--c),var(--ink) 38%)}
+.ab>*:active b{transform:translateY(7px);box-shadow:none}
+
+.fly{position:absolute;z-index:2;pointer-events:none}
+.fly1{width:20cqw;left:max(-9cqw,-7vw);bottom:-46px;rotate:-12deg}
+.fly2{width:12cqw;right:max(-5cqw,-3vw);top:-7cqw;rotate:14deg}
+
+/* ── カセット棚 ── */
+.shelf{padding:clamp(40px,6vw,76px) var(--pad-r) clamp(56px,7vw,96px) var(--pad-l)}
+.wrap{max-width:1240px;margin:0 auto}
+.sh{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 20px;margin-bottom:clamp(40px,4.4vw,58px)}
+h2{font:400 clamp(32px,5vw,54px)/1.15 var(--f-display)}
+.sh p{font-weight:700}
+.grid{display:flex;flex-wrap:wrap;gap:clamp(46px,4.6vw,60px) clamp(20px,2.4vw,32px)}
+.card{--n:3;--g:clamp(20px,2.4vw,32px);position:relative;flex:0 0 calc((100% - var(--g)*(var(--n) - 1))/var(--n));display:flex;flex-direction:column;
+  padding:44px 14px 24px;border-radius:26px 26px 16px 16px;background:var(--c);
+  box-shadow:inset 0 7px 0 rgb(255 255 255/.5),inset 0 -9px 0 rgb(27 19 48/.15);transition:transform .28s cubic-bezier(.3,1.7,.5,1)}
+.card.big{--n:2}
+.card::before{content:"";position:absolute;left:30%;right:30%;top:17px;height:15px;border-radius:4px;background:repeating-linear-gradient(90deg,rgb(27 19 48/.26) 0 6px,transparent 6px 13px)}
+.card::after{content:"";position:absolute;z-index:-1;left:15%;right:15%;bottom:-13px;height:26px;border-radius:0 0 7px 7px; /* 端子 */
+  background:repeating-linear-gradient(90deg,#f2b632 0 9px,transparent 9px 15px) 7px 0/calc(100% - 14px) 20px no-repeat,var(--ink)}
+.shelf{isolation:isolate}
+.card:hover,.card:focus-within{transform:translateY(-12px) rotate(-.7deg)}
+.card:nth-child(even):hover,.card:nth-child(even):focus-within{transform:translateY(-12px) rotate(.7deg)}
+.card .stk{position:absolute;z-index:2;right:-10px;top:-26px;width:92px;rotate:10deg;pointer-events:none;transition:transform .35s cubic-bezier(.3,2.1,.5,1)}
+.card.big .stk{width:124px;top:-38px;right:-12px}
+.card:hover .stk,.card:focus-within .stk{transform:scale(1.18) rotate(-16deg)}
+.lab{flex:1;display:flex;flex-direction:column;background:#fff;border-radius:14px;overflow:hidden}
+.lab img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;background:var(--bezel)}
+.txt{flex:1;display:flex;flex-direction:column;padding:16px 18px 18px}
+.gen{align-self:flex-start;font-size:13.5px;font-weight:900;line-height:1.5;padding:3px 12px;border-radius:99px;background:color-mix(in oklab,var(--c),#fff 45%)}
+h3{margin-top:9px;font:400 clamp(24px,2.2vw,28px)/1.3 var(--f-display);word-break:auto-phrase;overflow-wrap:anywhere}
+.big h3{font-size:clamp(23px,3vw,38px)}
+h3 a{text-decoration:none}
+h3 a::after{content:"";position:absolute;inset:0;z-index:3;border-radius:26px 26px 16px 16px}
+h3 a:focus-visible{outline:0}
+h3 a:focus-visible::after{outline:4px solid var(--ink);outline-offset:4px}
+.sub{font-weight:900;line-height:1.5}
+.big .sub{font-size:18px}
+.desc{margin-top:8px;font-size:15px;line-height:1.75;text-wrap:pretty}
+.ft{margin-top:auto;padding-top:16px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.tags{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:2px 0;font-size:13.5px;font-weight:700;line-height:1.55}
+.tags li:not(:last-child)::after{content:"・"}
+.card:hover .go{transform:scale(1.08)}
+.new{position:absolute;z-index:2;left:-12px;top:-20px;width:80px;aspect-ratio:1;display:grid;place-items:center;rotate:-13deg;font:400 18px/1 var(--f-display);color:var(--ink)}
+.new::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--a);
+  clip-path:polygon(50% 0,61% 13%,75% 7%,79% 21%,93% 25%,87% 39%,100% 50%,87% 61%,93% 75%,79% 79%,75% 93%,61% 87%,50% 100%,39% 87%,25% 93%,21% 79%,7% 75%,13% 61%,0 50%,13% 39%,7% 25%,21% 21%,25% 7%,39% 13%)}
+.soon{flex:1 1 280px;min-height:240px;display:grid;place-content:center;justify-items:center;gap:4px;text-align:center;padding:24px;border-radius:26px;background:#ece8f6;box-shadow:inset 0 14px 0 var(--side);font-weight:900}
+.soon b{font:400 clamp(72px,8vw,112px)/1 var(--f-display);color:#fff}
+
+footer{position:relative;background:var(--ink);color:#fff;font-weight:700;text-align:center;padding:0 var(--pad-r) max(34px,env(safe-area-inset-bottom,0px)) var(--pad-l)}
+.fr{display:flex;justify-content:center;gap:clamp(4px,1.6vw,22px);max-width:1000px;margin:0 auto;transform:translateY(-38%)}
+.fr .stk{flex:0 1 84px;height:auto}
+.fr .stk:nth-child(odd){rotate:-9deg}.fr .stk:nth-child(even){rotate:8deg;translate:0 12%}
+.fr .cast{display:none}
+
+@media (min-width:1000px){
+  .card.big .txt{padding:20px 24px 22px}
+}
+@media (max-width:1000px){.card{--n:2}}
+@media (max-width:660px){
+  .card,.card.big{--n:1}
+  h1{font-size:min(17.4vw,17vh);line-height:.96}
+  .lead{font-size:15px}
+  .rig{margin-top:72px;width:100%;max-width:460px}
+  .con{grid-template:"scr scr" auto "pad btn" auto/minmax(0,1fr) minmax(0,1.15fr);border-radius:36px 36px 64px 36px;padding:14px 14px 24px;gap:20px 8px}
+  .pad{width:126px}
+  .lcd .go{display:none}
+  .lcd .nm{font-size:min(5.6vw,23px)}.lcd .gn{font-size:14px}
+  .ab{margin-top:-12px}
+  .ab>:first-child{margin-top:30px}
+  .ab b{width:62px}
+  .fly1{left:auto;right:-8px;bottom:auto;top:-58px;width:104px;rotate:12deg}
+  .fly2{display:none}
+  .cart{left:40%}
+  .card.big .stk{width:104px;top:-30px;right:-6px}.card .stk{right:-6px}
+  .new{left:-7px}
+  .big .sub{font-size:16px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <div class="eyebrow">BROWSER GAMES</div>
-    <h1>GAME ARCHIVE</h1>
-    <p class="lead">ブラウザで遊べる自作ゲームのコレクション。インストール不要で、そのまま開いて遊べます。</p>
-  </header>
-  <main>
+<header class="hero" id="hero">
+  <div class="bgs" id="bgs"><div class="bg"></div></div>
+  <h1 id="ttl" aria-label="GAME ARCHIVE">GAME ARCHIVE</h1>
+  <p class="lead">ブラウザで遊べる自作ゲームのコレクション。インストール不要で、そのまま開いて遊べます。</p>
+  <section class="rig" id="rig" aria-label="ゲームを選ぶ">
+    <div class="cart" id="cart"></div>
+    <div class="con">
+      <div class="pad">
+        <button type="button" class="prev" id="prev" aria-label="前のゲーム"></button>
+        <button type="button" class="next" id="next" aria-label="次のゲーム"></button>
+      </div>
+      <div class="bez">
+        <a class="scr" id="scr" tabindex="-1" aria-hidden="true"></a>
+        <div class="lcd">
+          <div aria-live="polite"><span class="nm" id="nm"></span><span class="gn" id="gn"></span></div>
+          <a class="go" id="go">遊ぶ</a>
+        </div>
+      </div>
+      <div class="ab">
+        <button type="button" class="rnd" id="rnd"><b aria-hidden="true">B</b>おまかせ</button>
+        <a id="abtn"><b aria-hidden="true">A</b>遊ぶ</a>
+      </div>
+    </div>
+    <div class="fly fly1" aria-hidden="true"></div>
+    <div class="fly fly2" aria-hidden="true"></div>
+  </section>
+</header>
+<main class="shelf">
+  <div class="wrap">
+    <div class="sh"><h2>カセット棚</h2><p id="num"></p></div>
     <div class="grid" id="grid"></div>
-  </main>
-  <footer>
-    <span id="count"></span> ／ スマホ・PC対応 ／ 音が鳴る作品があります
-  </footer>
-</div>
+  </div>
+</main>
+<footer>
+  <div class="fr" id="fr" aria-hidden="true"></div>
+  <span id="count"></span> ／ スマホ・PC対応 ／ 音が鳴る作品があります
+</footer>
 <script>
-// 作品を追加するときは、この配列に1件足すだけです。
+// 作品を追加するときは、この配列に1件足すだけです（新しいものを上に。上の2件は大きく出ます）。
+// color（カセットと背景の色）、accent（ボタンの色）、icon（下の ICONS の名前）は省略できます。
+// 文字は濃い色で重ねるので、color と accent は明るめの色にしてください。
 const GAMES = [
   {
     path: 'ukkari-island/',
@@ -64,7 +230,8 @@ const GAMES = [
     genre: 'オンライン対戦パーティー',
     desc: '自分の死亡条件は、自分以外の全員が知っている。釣り、料理、楽器、温泉、カフェ。なんでもできる3Dの島で遊びながら、友だちをうまくさそって条件をやらせよう。条件は243種類で、だれも落ちないと全員分が引き直しになる。4けたの番号かQRコードで2〜8人、CPU戦も。',
     tags: ['2〜8人オンライン', '死亡条件243種類', 'スマホ / PC', '音あり'],
-    thumb: 'ukkari-island/thumb.jpg'
+    thumb: 'ukkari-island/thumb.jpg',
+    color: '#FFD01F', accent: '#FF5A47', icon: 'fox'
   },
   {
     path: 'hanabito/',
@@ -72,7 +239,8 @@ const GAMES = [
     genre: 'オンライン対戦アクション',
     desc: '花火の精たちが、お祭りの浮島でふっとばし合う。攻撃を当てるほど相手は「熱く」なり、熱いほど遠くへ飛んで、最後は夜空の花火になる。4けたの番号かQRコードで、スマホ1台ずつの2〜4人対戦。1台で2人、CPU戦、協力戦も。大太鼓、鉄板の火柱、風神の突風、ルールの変わるおみくじなど、しかけだらけの4ステージ。',
     tags: ['2〜4人オンライン', '10キャラ・4ステージ', 'スマホ / PC', '音あり'],
-    thumb: 'hanabito/thumb.jpg'
+    thumb: 'hanabito/thumb.jpg',
+    color: '#FF6BA3', accent: '#FFD83A', icon: 'hanabi'
   },
   {
     path: 'night-courier/',
@@ -80,7 +248,8 @@ const GAMES = [
     genre: '3Dパルクールアクション',
     desc: '封鎖された夜の街を、配達人のナギが薬を背負って病院まで駆け抜ける。走る、よじ登る、滑りこむ、壁を蹴る、泳ぐ、殴り合う。人の骨格と物理で動く体で、地下鉄、工事現場、嵐の高層ビルを越えていく。貨物列車の上、鉄棒の飛び移り、追い風の大跳躍、ヘリのサーチライト、そして夜明け。',
     tags: ['全3章', '隠された手紙9通', 'PC / スマホ', '音あり'],
-    thumb: 'night-courier/thumb.jpg'
+    thumb: 'night-courier/thumb.jpg',
+    color: '#FF8F2B', accent: '#4FD8FF', icon: 'parcel'
   },
   {
     path: 'misono-map/',
@@ -88,7 +257,8 @@ const GAMES = [
     genre: '3D都市マップ',
     desc: 'さいたま市・浦和美園の街を、国の3D都市データと航空写真から実寸で再現。浦和美園駅、埼玉スタジアム2002、イオンモール、マンション街を、空から見おろしたり、歩いたり、飛んだり。電車や車が走り、朝から夜まで時刻を変えられる。店や施設の検索、建物の高さや用途の表示つき。',
     tags: ['約2.6km四方', 'PC推奨', '読み込み約19MB', '音なし'],
-    thumb: 'misono-map/thumb.jpg'
+    thumb: 'misono-map/thumb.jpg',
+    color: '#1FCBB4', accent: '#FF7A93', icon: 'train'
   },
   {
     path: 'takibi/',
@@ -96,7 +266,8 @@ const GAMES = [
     genre: '焚火シミュレーター',
     desc: '夜の森で火をおこし、ただ炎を見つめる。両手で火口を包んで置き、マッチの炎を手でかばい、薪をそっとくべ、火ばさみで寄せ、火吹き竹で熾（おき）を起こす。冷えたら手をかざす。炎は流体計算、薪は一本ずつ燃焼計算、音は実物の焚火を測って合成。得点も目標もない。',
     tags: ['終わりなし', 'PC推奨', 'ヘッドホン推奨', '音あり'],
-    thumb: 'takibi/thumb.jpg'
+    thumb: 'takibi/thumb.jpg',
+    color: '#FF6548', accent: '#FFC524', icon: 'flame'
   },
   {
     path: 'hook-sim/',
@@ -104,7 +275,8 @@ const GAMES = [
     genre: '3Dクレーンゲーム（フック台）',
     desc: 'リングをフックに引っかけて板を持ち上げると景品が落ちる「フック台」を、実物のような3Dと、玉鎖・リング・フック・板の物理計算で再現。透明ケースに落ちるリングの影でねらいを定め、店内の映り込みや音まで作り込んだ。ゆれの番号が読める「ゆれ時計」と、押した時間が残るノートつき。フックの向きやリングの大きさがちがう11種類の台で練習できる。',
     tags: ['全11台', '何回でも', 'PC / スマホ', '音あり'],
-    thumb: 'hook-sim/thumb.jpg'
+    thumb: 'hook-sim/thumb.jpg',
+    color: '#35C8F7', accent: '#FFD01F', icon: 'hook'
   },
   {
     path: 'crane-game/',
@@ -112,7 +284,8 @@ const GAMES = [
     genre: '3Dクレーンゲーム（橋渡し）',
     desc: 'バーに架かった景品箱を、アームでずらして落とす「橋渡し」を3Dと物理計算で再現。クレーンの本体も箱に当たり、傾きながら押し込む。実機と同じ2ボタン長押し操作で、縦ハメ・横ハメ・ずり上げ・本体押しなど8種類の台に挑戦できる。狙いの提案やスロー再生つきの「練習」と、コインと制限時間のある「実戦」の2モード。',
     tags: ['全8台', '練習 / 実戦', 'PC / スマホ', '音あり'],
-    thumb: 'crane-game/thumb.jpg'
+    thumb: 'crane-game/thumb.jpg',
+    color: '#BB9AFF', accent: '#FF62A8', icon: 'claw'
   },
   {
     path: 'comet-tail/',
@@ -120,7 +293,8 @@ const GAMES = [
     genre: '横スクロールアクション',
     desc: 'キツネのルミが、マグマキングに奪われた星の王冠を取り戻す。2段ジャンプ・カベキック・ダッシュ・ヒップドロップを使いこなし、草原・洞窟・天空遺跡・マグマ城の全4ステージを駆け抜ける。',
     tags: ['全4ステージ＋ボス', '約20〜30分', 'PC / スマホ', '音あり'],
-    thumb: 'comet-tail/thumb.jpg'
+    thumb: 'comet-tail/thumb.jpg',
+    color: '#A5E53A', accent: '#4AA3FF', icon: 'comet'
   },
   {
     path: 'souen/',
@@ -128,26 +302,128 @@ const GAMES = [
     genre: '戦略シミュレーションRPG',
     desc: '辺境騎士団の若き団長リオネルが、帝国に奪われた城塞を取り戻す。全2章。三すくみ・地形・追撃のあるターン制バトルと、必殺のカットイン演出。',
     tags: ['全2章', '約30〜40分', 'PC / スマホ', '音あり'],
-    thumb: 'souen/thumb.jpg'
+    thumb: 'souen/thumb.jpg',
+    color: '#6BA6FF', accent: '#FFC524', icon: 'sword'
   }
 ];
-const grid = document.getElementById('grid');
-for (const g of GAMES) {
-  const a = document.createElement('a');
-  a.className = 'card'; a.href = g.path;
-  const th = document.createElement('div'); th.className = 'thumb';
-  if (g.thumb) th.style.backgroundImage = 'url("' + g.thumb + '")';
-  const body = document.createElement('div'); body.className = 'body';
-  const mk = (cls, text) => { const d = document.createElement('div'); d.className = cls; d.textContent = text; return d; };
-  body.append(mk('genre', g.genre), mk('title', g.title));
-  const p = document.createElement('p'); p.className = 'desc'; p.textContent = g.desc; body.append(p);
-  const meta = document.createElement('div'); meta.className = 'meta';
-  for (const t of g.tags || []) meta.append(mk('tag', t));
-  body.append(meta, mk('play', '遊ぶ'));
-  a.append(th, body); grid.append(a);
+// ステッカーの絵（100×100 の SVG）。class="s" は線（太さは --w）、class="j" は角を丸める図形。
+const turn = (n, from, d, fill) => Array.from({ length: n }, (_, i) => `<path d="${d}" fill="${fill}" transform="rotate(${from + i * 360 / n} 50 50)"/>`).join('');
+const INK = '#1b1330';
+const ICONS = {
+  fox: `<path class="s" style="--w:5" stroke="#ffc31f" d="M31 13a19 6.5 0 1 0 38 0a19 6.5 0 1 0-38 0"/>
+    <path class="j" fill="#f0622a" stroke="#f0622a" d="M19 30L22 62L46 42ZM81 30L78 62L54 42Z"/><path fill="#6b2a2f" d="M25 38L27 54L38 45ZM75 38L73 54L62 45Z"/>
+    <path fill="#ff7f36" d="M50 35C74 35 87 50 85 65C82 83 64 93 50 95C36 93 18 83 15 65C13 50 26 35 50 35Z"/>
+    <path fill="#fff" d="M15.5 68C28 62 41 66 50 80C59 66 72 62 84.5 68C81 85 63 93 50 95C37 93 19 85 15.5 68Z"/>
+    <path class="s" style="--w:4.5" stroke="${INK}" d="M29 53l9 9m0-9l-9 9M62 53l9 9m0-9l-9 9"/><ellipse cx="50" cy="80" rx="6" ry="4.5" fill="${INK}"/>`,
+  hanabi: turn(8, 0, 'M50 42C43 30 42 14 50 3C58 14 57 30 50 42Z', '#ff3d77') + turn(8, 22.5, 'M50 40C46 32 45 22 50 14C55 22 54 32 50 40Z', '#ffc31f')
+    + turn(8, 22.5, 'M46 8a4 4 0 1 0 8 0a4 4 0 1 0-8 0Z', '#35c8f7') + `<circle cx="50" cy="50" r="9" fill="#fff"/><circle cx="50" cy="50" r="5" fill="#7a4dff"/>`,
+  parcel: `<path fill="#9fe6ff" d="M30 60C12 58 1 42 4 20C12 30 22 30 32 34ZM70 60C88 58 99 42 96 20C88 30 78 30 68 34Z"/><path fill="#5cc6f2" d="M30 60C18 59 9 51 6 40C14 45 23 45 31 47ZM70 60C82 59 91 51 94 40C86 45 77 45 69 47Z"/>
+    <rect x="25" y="32" width="50" height="54" rx="6" fill="#f0a04b"/><path fill="#c8742b" d="M25 48V38a6 6 0 0 1 6-6H69a6 6 0 0 1 6 6V48Z"/><path fill="#ffe7bd" d="M44 32H56V56H44Z"/>
+    <path fill="#ff3d5a" d="M50 80C40 73 36 69 36 64.500C36 58 45 56.500 50 63C55 56.500 64 58 64 64.500C64 69 60 73 50 80Z"/>`,
+  train: `<path class="s" style="--w:5" stroke="#6b6390" d="M32 86L22 97M68 86L78 97M28 92H72"/><rect x="20" y="4" width="60" height="80" rx="20" fill="#e8eefb"/>
+    <path fill="#c4d0ea" d="M66 5.200A20 20 0 0 1 80 24V64A20 20 0 0 1 66 82.800Z"/><rect x="28" y="17" width="44" height="28" rx="8" fill="${INK}"/><path fill="#5d7dd6" d="M36 17H50L38 45H36A8 8 0 0 1 28 37V35Z"/>
+    <path fill="#1f7bff" d="M20 52H80V64H20Z"/><circle cx="32" cy="73" r="5" fill="#ffc31f"/><circle cx="68" cy="73" r="5" fill="#ffc31f"/><path class="s" style="--w:4" stroke="${INK}" d="M44 74H56"/>`,
+  flame: `<path fill="#ff4a26" d="M52 2C58 22 84 34 82 62C81 78 68 88 50 88C32 88 19 78 18 62C17 48 27 42 30 28C38 33 41 38 42 43C49 32 52 18 52 2Z"/>
+    <path fill="#ff9a1f" d="M53 26C58 40 73 46 72 64C71 76 62 84 50 84C38 84 29 76 28 65C27 55 34 50 37 43C42 47 44 50 45 54C50 46 53 37 53 26Z"/>
+    <path fill="#ffe14d" d="M52 50C55 58 62 61 61 70C60 78 56 82 50 82C44 82 39 78 39 71C39 65 44 62 46 58C48 60 49 62 49 64C51 60 52 56 52 50Z"/>
+    <rect x="12" y="81" width="76" height="13" rx="6.500" fill="#7a4526" transform="rotate(9 50 87)"/><rect x="12" y="81" width="76" height="13" rx="6.500" fill="#a3622f" transform="rotate(-9 50 87)"/><circle cx="17" cy="92.500" r="3.500" fill="#e8b27a"/>`,
+  hook: `<path class="s" style="--w:13" stroke="#ff9f1a" d="M27 70a23 23 0 1 0 46 0a23 23 0 1 0-46 0"/><path class="s" style="--w:6" stroke="#ffd84a" d="M27 68a23 23 0 0 1 32-20"/>
+    <path class="s" style="--w:9" stroke="#4b5b8f" d="M50 4V22C50 30 64 32 64 45C64 60 42 60 40 49"/><path class="s" style="--w:3" stroke="#aebfe8" d="M48.500 5V22C49 31 62 33 62.500 44"/><rect x="40" y="0" width="20" height="12" rx="5" fill="#ff5a47"/>`,
+  claw: `<path class="s" style="--w:6" stroke="${INK}" d="M50 2V18"/><rect x="34" y="60" width="32" height="34" rx="4" fill="#7a4dff"/><path fill="#5b31d6" d="M56 60H62A4 4 0 0 1 66 64V90A4 4 0 0 1 62 94H56Z"/><path fill="#ffd83a" d="M45 68l2.600 5.400 5.900.8-4.300 4.100 1 5.900-5.200-2.800-5.200 2.800 1-5.900-4.300-4.100 5.900-.8Z"/>
+    <path class="s" style="--w:7.5" stroke="#8d92b8" d="M33 42L13 62L24 84L32 86M67 42L87 62L76 84L68 86"/><rect x="24" y="14" width="52" height="34" rx="14" fill="#ff5fa2"/><path fill="#ff9dc6" d="M38 14H62A14 14 0 0 1 75.500 24H24.500A14 14 0 0 1 38 14Z"/><path class="s" style="--w:4" stroke="#fff" d="M36 34H52"/><circle cx="64" cy="34" r="4" fill="#ffd83a"/>`,
+  comet: `<path class="j" fill="#ff5c8d" stroke="#ff5c8d" d="M6 8L82 42L72 52Z"/><path class="j" fill="#ffa51f" stroke="#ffa51f" d="M6 8L70 50L56 62Z"/><path class="j" fill="#2fb8ff" stroke="#2fb8ff" d="M6 8L56 60L42 76Z"/>
+    <path fill="#ffd21f" stroke="#ffd21f" class="j" d="M64 34L72.500 52.300L92.500 54.700L77.700 68.400L81.600 88.200L64 78.400L46.400 88.200L50.300 68.400L35.500 54.700L55.500 52.300Z"/>
+    <ellipse cx="57" cy="63" rx="2.800" ry="4.200" fill="${INK}"/><ellipse cx="71" cy="63" rx="2.800" ry="4.200" fill="${INK}"/><path class="s" style="--w:2.6" stroke="${INK}" d="M60 71Q64 75 68 71"/>`,
+  sword: `<g transform="rotate(38 50 50)"><path fill="#e6f2ff" d="M50-8L59 5V60H41V5Z"/><path fill="#8dbcff" d="M50-8L59 5V60H50Z"/><rect x="44.500" y="68" width="11" height="22" fill="#6a3fb5"/><path class="s" style="--w:3" stroke="#a884e6" d="M46 75H54M46 82H54"/>
+    <rect x="24" y="59" width="52" height="11" rx="5.500" fill="#ffc31f"/><circle cx="50" cy="64.500" r="7" fill="#ff4a5e"/><circle cx="50" cy="95" r="8" fill="#ffc31f"/></g>`,
+  pad: `<path fill="#7a4dff" d="M28 26H72C90 26 99 48 97 68C96 82 82 82 74 72L68 65H32L26 72C18 82 4 82 3 68C1 48 10 26 28 26Z"/><path fill="#fff" d="M24 36H32V42H38V50H32V56H24V50H18V42H24Z"/><circle cx="76" cy="40" r="5" fill="#ffd21f"/><circle cx="67" cy="51" r="5" fill="#ff5c8d"/>`
+};
+const sticker = name => { const s = ICONS[name] || ICONS.pad; return `<svg class="stk" viewBox="0 0 100 100" aria-hidden="true"><g class="cast">${s}</g><g class="back">${s}</g><g>${s}</g></svg>`; };
+
+const COLORS = ['#FFD01F', '#FF6BA3', '#35C8F7', '#A5E53A', '#BB9AFF', '#FF8F2B'];
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
+GAMES.forEach((g, i) => {
+  g.color ||= COLORS[i % COLORS.length]; g.accent ||= COLORS[(i + 1) % COLORS.length];
+  [g.name, g.sub] = g.title.split(/\s*[—―]\s*/); // 「作品名 — 副題」を分けて見せる
+});
+const paint = (node, g) => { node.style.setProperty('--c', g.color); node.style.setProperty('--a', g.accent); };
+
+// 題字：1文字ずつ少しずらして置く
+{
+  const tilt = [-4, 3, -2, 4, 3, -3, 4, -3, 2, -4, 3];
+  const h = $('ttl'); let k = 0;
+  h.replaceChildren(...h.textContent.split(' ').map(w => {
+    const s = el('span'); s.setAttribute('aria-hidden', 'true');
+    for (const ch of w) { const i = el('i', '', ch); const r = tilt[k++ % tilt.length]; i.style.setProperty('--r', r + 'deg'); i.style.setProperty('--y', (k % 2 ? .02 : -.02) + 'em'); s.append(i); }
+    return s;
+  }));
 }
-const e = document.createElement('div'); e.className = 'empty'; e.textContent = '次の作品は準備中です'; grid.append(e);
-document.getElementById('count').textContent = GAMES.length + ' 作品';
+
+// ゲーム機：カセットを差しかえる
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+let cur = -1;
+function show(n, dir = 1) {
+  n = (n + GAMES.length) % GAMES.length;
+  if (n === cur) return;
+  const first = cur < 0, g = GAMES[n], move = !first && !calm.matches;
+  cur = n;
+  paint($('hero'), g);
+  document.querySelector('meta[name=theme-color]').content = g.color;
+  $('nm').textContent = g.name;
+  $('gn').textContent = g.sub || g.genre;
+  $('scr').href = $('go').href = $('abtn').href = g.path;
+  for (const f of document.querySelectorAll('.fly')) f.innerHTML = sticker(g.icon);
+
+  const img = el('img'); img.alt = ''; img.src = g.thumb; img.draggable = false;
+  const scr = $('scr'); while (scr.children.length > 1) scr.firstChild.remove();
+  scr.append(img);
+  const bgs = $('bgs'), bg = el('div', 'bg'); paint(bg, g); while (bgs.children.length > 1) bgs.firstChild.remove();
+  bgs.append(bg);
+  for (const d of [1, -1]) new Image().src = GAMES[(n + d + GAMES.length) % GAMES.length].thumb; // 両どなりを先に読んでおく
+  const clean = () => { for (const [box, top] of [[scr, img], [bgs, bg]]) while (box.contains(top) && box.firstChild !== top) box.firstChild.remove(); };
+  if (!move) return clean();
+  const pop = 'cubic-bezier(.3,1.7,.5,1)';
+  img.animate([{ transform: `translateX(${dir * 100}%)` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  $('cart').animate([{ transform: 'translateY(-46px)' }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.5,0,.4,1.5)' });
+  document.querySelectorAll('.fly').forEach((f, i) => f.animate([{ transform: 'scale(0) rotate(-70deg)' }, { transform: 'none' }], { duration: 460, delay: i * 70, fill: 'backwards', easing: pop }));
+  bg.animate([{ clipPath: 'circle(0% at 50% 62%)' }, { clipPath: 'circle(125% at 50% 62%)' }], { duration: 520, easing: 'ease-out' }).onfinish = clean;
+}
+const step = d => show(cur + d, d);
+$('prev').onclick = () => step(-1);
+$('next').onclick = () => step(1);
+$('rnd').onclick = () => show(cur + 1 + Math.floor(Math.random() * (GAMES.length - 1)), 1);
+addEventListener('keydown', e => {
+  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || scrollY > $('hero').offsetHeight * .7) return;
+  if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1);
+});
+{ // 画面を左右にスワイプしても差しかわる
+  const s = $('scr'); let x = null, swiped = false;
+  s.addEventListener('pointerdown', e => { x = e.clientX; swiped = false; });
+  s.addEventListener('pointerup', e => { if (x === null) return; const d = e.clientX - x; x = null; if (Math.abs(d) > 36) { swiped = true; step(d < 0 ? 1 : -1); } });
+  s.addEventListener('pointercancel', () => { x = null; });
+  s.addEventListener('click', e => { if (swiped) { e.preventDefault(); swiped = false; } });
+  s.addEventListener('dragstart', e => e.preventDefault());
+}
+show(0);
+
+// カセット棚
+GAMES.forEach((g, i) => {
+  const card = el('article', i < 2 ? 'card big' : 'card'); paint(card, g);
+  const lab = el('div', 'lab'), img = el('img'), txt = el('div', 'txt'), h = el('h3'), a = el('a', '', g.name), ft = el('div', 'ft'), tags = el('ul', 'tags'), go = el('span', 'go', '遊ぶ');
+  img.alt = ''; img.loading = 'lazy'; img.width = 960; img.height = 540; if (g.thumb) img.src = g.thumb;
+  a.href = g.path; h.append(a); go.setAttribute('aria-hidden', 'true');
+  for (const t of g.tags || []) tags.append(el('li', '', t));
+  txt.append(el('span', 'gen', g.genre), h); if (g.sub) txt.append(el('p', 'sub', g.sub));
+  ft.append(tags, go); txt.append(el('p', 'desc', g.desc), ft); lab.append(img, txt); card.append(lab);
+  card.insertAdjacentHTML('beforeend', sticker(g.icon));
+  if (i === 0) card.append(el('span', 'new', 'NEW'));
+  $('grid').append(card);
+});
+const soon = el('div', 'soon'); const q = el('b', '', '？'); q.setAttribute('aria-hidden', 'true'); soon.append(q, '次の作品は準備中です'); $('grid').append(soon);
+$('num').textContent = '新しい順に ' + GAMES.length + ' 本';
+$('count').textContent = GAMES.length + ' 作品';
+$('fr').innerHTML = GAMES.map(g => sticker(g.icon)).join('');
 </script>
 </body>
 </html>
