@@ -26,7 +26,7 @@ let dirty = 3; const need = (n = 3) => { dirty = Math.max(dirty, n); };
 // --- 光
 const sun = new THREE.DirectionalLight(); sun.position.copy(SUN.dir).multiplyScalar(12).add(new V3(1.6, 0, 0)); sun.target.position.set(1.6, .6, 0); sun.castShadow = true;
 Object.assign(sun.shadow.camera, { left: -4.2, right: 4.2, top: 3.4, bottom: -3.4, near: 4, far: 22 }); sun.shadow.mapSize.setScalar(small.matches ? 2048 : 4096); sun.shadow.bias = -.0004; sun.shadow.normalBias = .012; sun.shadow.radius = 2.5; scene.add(sun, sun.target);
-const U = { sky: { value: null }, mul: { value: new THREE.Color(1, 1, 1) }, night: { value: 0 }, amb: { value: 0 } }, UD = { value: 0 }, UI = { value: 0 };   // UD=開けたドアの内側に当たる外の光
+const U = { sky: { value: null }, mul: { value: new THREE.Color(1, 1, 1) }, night: { value: 0 }, amb: { value: 0 } }, UD = { value: 0 }, UI = { value: 0 }, UB = { value: new THREE.Color() };   // UD=開けたドアの内側に当たる外の光
 
 // --- 読み込み(進み具合つき)
 const want = {}; let got = {};
@@ -73,12 +73,12 @@ function pad(dif, nor, mask) {
 }
 
 // --- 材質
-const intMats = [], cabMats = [], glassMats = [], CAB = /^(dash|dashl|seat|trimg|carpet|gauge|screen|redbtn)$/, GLASS = { acryl: .2, glass: .16, glassf: .2, lens: .05, shade: .42 }, TEX = { wood: 't_wood', floor: 't_floor', fabric: 't_fabric', fabric2: 't_fabric', marble: 't_marble', wall: 't_wall', suede: 't_suede', gauge: 't_gauge' };
+const intMats = [], cabMats = [], glassMats = [], CAB = /^(dash|dashl|seat|trimg|carpet|gauge|screen|redbtn)$/, GLASS = { acryl: .2, glass: .16, glassf: .2, lens: .05, shade: .93 }, TEX = { wood: 't_wood', floor: 't_floor', fabric: 't_fabric', fabric2: 't_fabric', marble: 't_marble', wall: 't_wall', suede: 't_suede', gauge: 't_gauge' };
 function skin(src, inside, T, door) {
-  const m = src.clone(); let n = src.name.replace(/\.\d+$/, ''); if (n === 'mesh' && !inside) n = 'shade';   // ドア窓の網戸
+  const m = src.clone(); let n = src.name.replace(/\.\d+$/, ''); if (n === 'mesh' && !inside) n = 'shade';   // ドア窓の目隠し（光は通すが、向こうは見えない）
   m.name = n; m.side = THREE.DoubleSide; m.clippingPlanes = [clip]; m.vertexColors = false;
   if (n in GLASS) {   // ガラスは反射を足し、向こう側を少し暗くする
-    m.color.set(0); m.metalness = 0; m.roughness = .02; m.transparent = true; m.opacity = GLASS[n]; m.depthWrite = false; m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendEquation = THREE.AddEquation; m.clearcoat = 0; m.forceSinglePass = true; glassMats.push(m);
+    m.color.set(0); m.metalness = 0; m.roughness = .02; m.transparent = true; m.opacity = GLASS[n]; m.depthWrite = false; m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendEquation = THREE.AddEquation; m.clearcoat = 0; m.forceSinglePass = true; if (n === 'shade') m.userData.shade = 1; glassMats.push(m);
     if (m.vertexColors) m.vertexColors = false; return m;
   }
   if (inside) {
@@ -89,7 +89,7 @@ function skin(src, inside, T, door) {
     m.customProgramCacheKey = () => 'int'; m.userData.em = m.emissiveIntensity; if (CAB.test(n)) { m.color.multiply(new THREE.Color(1.22, 1.02, .78)); if (n === 'seat') m.color.multiplyScalar(.5); cabMats.push(m); } else intMats.push(m); return m;
   }
   m.vertexColors = true;
-  m.onBeforeCompile = s => { s.uniforms.inn = UI; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float inn;').replace('#include <color_fragment>', '').replace('#include <aomap_fragment>', `float vao=vColor.r;reflectedLight.indirectDiffuse*=vao;{float so=computeSpecularOcclusion(saturate(dot(geometryNormal,geometryViewDir)),vao,material.roughness);reflectedLight.indirectSpecular*=so;}${/^gel/.test(n) ? 'if(!gl_FrontFacing&&inn>.5){float k=.035;reflectedLight.indirectDiffuse*=k*vec3(.62,.52,.44);reflectedLight.directDiffuse*=0.;reflectedLight.indirectSpecular*=0.;reflectedLight.directSpecular*=0.;}' : ''}
+  m.onBeforeCompile = s => { s.uniforms.inn = UI; s.uniforms.bank = UB; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float inn;uniform vec3 bank;').replace('#include <color_fragment>', '').replace('#include <aomap_fragment>', `float vao=vColor.r;reflectedLight.indirectDiffuse*=vao;{float so=computeSpecularOcclusion(saturate(dot(geometryNormal,geometryViewDir)),vao,material.roughness);reflectedLight.indirectSpecular*=so;}${/^gel/.test(n) ? 'if(!gl_FrontFacing&&inn>.5){vec3 wp=cameraPosition-inverseTransformDirection(vViewPosition,viewMatrix)*length(vViewPosition);float k=smoothstep(.5,.3,wp.x)*smoothstep(1.7,1.76,wp.y);/* バンクベッドの奥の壁は天井の布に合わせる */reflectedLight.indirectDiffuse=mix(reflectedLight.indirectDiffuse*.035*vec3(.62,.52,.44),bank*smoothstep(1.55,2.25,wp.y),k);reflectedLight.directDiffuse*=0.;reflectedLight.indirectSpecular*=0.;reflectedLight.directSpecular*=0.;}' : ''}
     #ifdef USE_CLEARCOAT
     clearcoatSpecularIndirect*=computeSpecularOcclusion(saturate(dot(geometryClearcoatNormal,geometryViewDir)),vao,.3);
     #endif`); }; m.customProgramCacheKey = () => 'ext' + /^gel/.test(n);
@@ -222,7 +222,7 @@ function loop(now) {
   if (S.cut !== S.cutTo) { S.cut = near(S.cut, S.cutTo, k(4), .004); need(); }
   if (S.mode === 'in' && !S.busy) { if (Math.abs(S.fov - S.fovTo) > .02) { S.fov = near(S.fov, S.fovTo, k(12), .02); camera.fov = S.fov; camera.updateProjectionMatrix(); need(); } look.set(Math.sin(S.yaw) * Math.cos(S.pitch), Math.sin(S.pitch), Math.cos(S.yaw) * Math.cos(S.pitch)).add(camera.position); camera.lookAt(look); }
   if (ctl.enabled) { ctl.update(); keepOut(); }
-  if (dirty <= 0) return; dirty--; clip.constant = S.cut; UI.value = S.mode === 'in' ? 1 : 0; /* 真横から見た内装の板が, 外板を突き抜けて線に見えるのを防ぐ */ for (const q of [...intMats, ...cabMats]) { q.polygonOffset = S.mode === 'out'; q.polygonOffsetFactor = 1; q.polygonOffsetUnits = 2; } UD.value = U.amb.value + S.door * 3.4 * (S.night ? .006 : U.mul.value.r); renderer.toneMappingExposure = S.ev; { const d = S.night ? 1 : Math.min(1, (S.ev / 1.12) ** -.88); U.mul.value.setScalar(d); if (!S.night) { sun.intensity = SUN.col[0] * d; for (const t of tail) t.emissiveIntensity = d; scene.environmentIntensity = d; } } U.amb.value = near(U.amb.value, S.mode === 'plan' ? (S.night ? .05 : 1.1) : 0, .25, .01); if (U.amb.value !== (S.mode === 'plan' ? (S.night ? .05 : 1.1) : 0)) need(2);  /* 室内から見る屋外は, 目が慣れるぶん暗くする */ renderer.render(scene, camera); overlay();
+  if (dirty <= 0) return; dirty--; clip.constant = S.cut; UI.value = S.mode === 'in' ? 1 : 0; /* 真横から見た内装の板が, 外板を突き抜けて線に見えるのを防ぐ */ for (const q of [...intMats, ...cabMats]) { q.polygonOffset = S.mode === 'out'; q.polygonOffsetFactor = 1; q.polygonOffsetUnits = 2; } UD.value = U.amb.value + S.door * 3.4 * (S.night ? .006 : U.mul.value.r); renderer.toneMappingExposure = S.ev; { const c = S.mode === 'in' ? (S.night ? [.10, .078, .055] : [.36, .31, .25]) : S.night ? [.55, .36, .19] : [.30, .30, .285]; for (const q of glassMats) if (q.userData.shade) q.emissive.setRGB(c[0] / S.ev, c[1] / S.ev, c[2] / S.ev); if (S.night) UB.value.setRGB(.13 / S.ev, .088 / S.ev, .054 / S.ev); else UB.value.setRGB(.27 / S.ev, .20 / S.ev, .135 / S.ev); } { const d = S.night ? 1 : Math.min(1, (S.ev / 1.12) ** -.88); U.mul.value.setScalar(d); if (!S.night) { sun.intensity = SUN.col[0] * d; for (const t of tail) t.emissiveIntensity = d; scene.environmentIntensity = d; } } U.amb.value = near(U.amb.value, S.mode === 'plan' ? (S.night ? .05 : 1.1) : 0, .25, .01); if (U.amb.value !== (S.mode === 'plan' ? (S.night ? .05 : 1.1) : 0)) need(2);  /* 室内から見る屋外は, 目が慣れるぶん暗くする */ renderer.render(scene, camera); overlay();
 }
 (async () => {
   size(); try { await load(); } catch (e) { console.error(e); fail('読み込めませんでした。通信状況を確認して、ページを開き直してください。'); return; }
