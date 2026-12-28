@@ -12,16 +12,16 @@ def z_roof(x, y): a = np.abs(y); return zc(x) - cr(x) * a * a - hb(x) * sstep(.6
 def ysd(z): return YS - .018 * sstep(1.9, 2.6, z)
 def xrear(y): return 3.958 - .012 * (y / .9) ** 2
 def f_shell(P):
-    x, y, z = P.T; a = np.abs(y); side = a - ysd(z); rear = x - xrear(y); front = (.150 + .25 * a * a + lean(z) - x) * .93; roof = (z - z_roof(x, a)) * .90
+    x, y, z = P.T; a = np.abs(y); side = a - ysd(z) - .016 * sstep(1.55, 2.30, z) * sstep(1.25, 1.90, x); rear = x - xrear(y); front = (.150 + .25 * a * a + lean(z) - x) * .93; roof = (z - z_roof(x, a)) * .90
     diag = (.012 + .89 * (a - .3) + lean(z) - x) / 1.34; front = rmax(front, diag, .22)
     rf = rr(x); up = rmax(rmax(rmax(rmax(side, front, .20), roof, rf), rear, .085), z_under(x, a) - z, .028)
     low = rmax(rmax(rmax(rmax(side, 1.205 - x, .095), roof, rf), rear, .085), .735 - z, .01)
-    return rmin(up, low, .05)
+    return np.where(x > 2.0, low, rmin(up, low, .05 * sstep(2.0, 1.3, x)))   # 前のつなぎ目だけ丸める(後ろまで丸めると高さ1.9mに段差が出る)
 SH = Surf(f_shell)
-RP = np.array([(-.735, 2.33), (.795, 2.345), (.80, 2.31), (.785, 1.60), (.745, 1.36), (.675, 1.20), (.665, .84), (-.64, .855), (-.645, 1.20), (-.74, 1.41), (-.735, 2.30)])
+RP = np.array([(-.735, 2.33), (.768, 2.345), (.772, 2.31), (.765, 1.60), (.745, 1.36), (.675, 1.20), (.665, .84), (-.64, .855), (-.645, 1.20), (-.74, 1.41), (-.735, 2.30)])
 RP = rpoly(RP, [.03, .03, .03, .1, .1, .1, .06, .06, .1, .1, .03], .02)
-_rd = _grid(RP, -1.0, 1.0, .6, 2.8, .008); GR = rpoly([(-.66, 2.455), (.74, 2.47), (.74, 2.555), (-.66, 2.54)], .03, .02); _gd = _grid(GR, -1.0, 1.0, 2.2, 2.8, .008)
-def f_rear(P): return P[:, 0] - xrear(P[:, 1]) + .013 * sstep(.012, -.016, _rd(P[:, 1], P[:, 2])) + .006 * sstep(.006, -.010, _gd(P[:, 1], P[:, 2]))
+_rd = _grid(RP, -1.0, 1.0, .6, 2.8, .008); GR = rpoly([(-.69, 2.450), (.72, 2.465), (.72, 2.530), (-.69, 2.515)], .03, .02); _gd = _grid(GR, -1.0, 1.0, 2.2, 2.8, .008)
+def f_rear(P): return f_shell(P) + .013 * sstep(.012, -.016, _rd(P[:, 1], P[:, 2])) + .010 * sstep(.005, -.012, _gd(P[:, 1], P[:, 2]))
 REAR = Surf(f_rear)
 AC, AR = V(2.660, .275), .357       # 後輪アーチの中心(x,z)と半径
 def Wsk(x, z):
