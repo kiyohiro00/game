@@ -62,6 +62,6 @@ export function readPad(i, st) { const p = navigator.getGamepads && navigator.ge
 
 // 入力元をまとめる。list の中の {k:'touch',pad} {k:'keys',set} {k:'pad',i} {k:'pads'(全部)} を合わせて1人ぶんにする
 export function readSource(list) {
-  const a = []; for (const s of list) { if (s.k === 'touch') a.push(s.pad.read()); else if (s.k === 'keys') a.push(readKeys(s.set)); else if (s.k === 'pad') { const p = pads()[s.i]; if (p) a.push(readPad(p.index, s) ?? NEUTRAL); } else for (const p of pads()) a.push(readPad(p.index, s['p' + p.index] || (s['p' + p.index] = {})) ?? NEUTRAL); }
+  const a = []; for (const s of list) { if (s.k === 'touch') a.push(s.pad.read()); else if (s.k === 'keys') a.push(readKeys(s.set)); else if (s.k === 'ui') { if (s.up) s.up = 0; else if (s.q.length) { a.push(s.q.shift()); s.up = 1; } /* 画面の会話やカードをさわった分 */ } else if (s.k === 'pad') { const p = pads()[s.i]; if (p) a.push(readPad(p.index, s) ?? NEUTRAL); } else for (const p of pads()) a.push(readPad(p.index, s['p' + p.index] || (s['p' + p.index] = {})) ?? NEUTRAL); }
   let mv = NEUTRAL & 63, bits = 0, dir = 0; for (const v of a) { if ((v & 63) !== (NEUTRAL & 63)) mv = v & 63; bits |= v & 4032; if (v >> 12 & 7) dir = v & 7 << 12; } return mv | bits | dir;
 }

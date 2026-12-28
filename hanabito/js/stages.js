@@ -40,7 +40,7 @@ export const FORTUNES = [
 
 export function initStage(cfg) {
   const d = STAGES[cfg.stage];
-  return { t: 0, ph: '', pt: 0, a: 0, b: 0, n: 0, wind: 0, fort: '', plats: d.plats.map(p => ({ x: p[0], y: p[1], w: p[2], dx: 0, dy: 0, flip: 0 })) };
+  return { t: 0, ph: '', pt: 0, a: 0, b: 0, n: 0, wind: 0, fort: '', cx: 0, fl: 0, plats: d.plats.map(p => ({ x: p[0], y: p[1], w: p[2], dx: 0, dy: 0, flip: 0 })) };
 }
 
 // api: { groundAll(fn), hazard(...), emit(...) , item() }
