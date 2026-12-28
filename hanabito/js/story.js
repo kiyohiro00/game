@@ -86,7 +86,7 @@ export function stepStory(W, inp) {
       while (q.si < L.put.length && L.put[q.si][1] < lead + 17) { const [k, x, y] = L.put[q.si]; const f = spawn(W, k === 'kage' ? shadowOf(W) : k, x, y, defOfKey(k).pr ? 0 : 30); if (!f) break; f.sty = 1; q.si++; }
       for (const f of P) if (up1(f) && f.x < lead - 15 && f.st !== 'atk') { if (++f.lag > 50) { f.lag = 0; respawn(W, f, lead - 1.5); W.emit('oide', { s: f.s, x: f.x, y: 6 }); } } else f.lag = 0;
       if (ar.k === 'walk') { if (lead > ar.x1 - .5) { q.a++; q.t = 1; if (q.a >= L.A.length) talk(W, 'end', 'done'); } }
-      else if (lead > ar.x0 + 4.2) { q.L = ar.x0; q.R = ar.x1; q.wv = -1; q.qu = []; for (const f of P) if (up1(f) && f.x < q.L) { respawn(W, f, q.L + 2 + f.s); } for (const f of S.F) if (mob(f) && (f.x < q.L || f.x > q.R)) setSt(f, 'out'); W.emit('lock', { L: q.L, R: q.R, bs: ar.k === 'boss' ? 1 : 0 }); if (ar.k === 'boss') { const b = spawn(W, ar.boss, q.R - 5, 0, 0); b.fc = -1; b.at = 80; q.bs = b.s; talk(W, 'boss', 'boss'); } else setPh(q, 'fight'); } break;
+      else if (lead > ar.x0 + 4.2) { q.L = ar.x0; q.R = ar.x1; q.wv = -1; q.qu = []; for (const f of P) if (up1(f) && f.x < q.L) { respawn(W, f, q.L + 2 + f.s); } for (const f of S.F) if (mob(f) && (f.x < q.L || f.x > q.R)) setSt(f, 'out'); W.emit('arena', { L: q.L, R: q.R, bs: ar.k === 'boss' ? 1 : 0 }); if (ar.k === 'boss') { const b = spawn(W, ar.boss, q.R - 5, 0, 0); b.fc = -1; b.at = 80; q.bs = b.s; talk(W, 'boss', 'boss'); } else setPh(q, 'fight'); } break;
     }
     case 'fight': {
       const E = S.F.filter(mob), n = q.n; if (q.t === 1 && q.wv < 0) { W.emit('fight', {}); }
@@ -192,7 +192,7 @@ const busy = S => { let n = 0; for (const f of S.F) if (f.en && !f.bs && f.st ==
 const cdOf = (W, c, f) => Math.floor(c.cd * DIFF[W.cfg.diff].cd * (f.p2 ? .62 : 1) * (c.bs ? 1 - .06 * (W.S.q.n - 1) : 1) * (.75 + rnd(W.S) * .6));
 const pickW = (S, L) => { let t = 0; for (const x of L) t += x[1]; let r = rnd(S) * t; for (const x of L) { r -= x[1]; if (r <= 0) return x[0]; } return L[0][0]; };
 function walk(W, f, c, dir, k = 1) { // 穴の手前で止まる。向こうに相手がいれば跳ぶ
-  if (dir && f.gnd && f.pl < 0) { const s = floorOf(W, f.x), nx = f.x + dir * .9; if (Math.abs(nx - s[0]) > s[1]) { const t = f.tg >= 0 ? W.S.F[f.tg] : null; if (t && (t.x - f.x) * dir > 2.5 && Math.abs(t.y) < 2 && !f.pr) { f.gnd = 0; f.vy = c.jv * 1.12; f.vx = dir * .13; f.lp = 40; W.emit('jump', { s: f.s, x: f.x, y: f.y }); return; } dir = 0; } }
+  if (dir && f.gnd && f.pl < 0) { const s = floorOf(W, f.x), nx = f.x + dir * .9; if (Math.abs(nx - s[0]) > s[1]) { const t = f.tg >= 0 ? W.S.F[f.tg] : null; if (t && (t.x - f.x) * dir > 2.5 && Math.abs(t.y) < 2 && !f.pr && W.S.sg.fl.some(q => { const e = (q[0] - dir * q[1] - f.x) * dir; return e > .5 && e < 4.8; })) { f.gnd = 0; f.vy = c.jv * 1.12; f.vx = dir * .13; f.lp = 40; W.emit('jump', { s: f.s, x: f.x, y: f.y }); return; } dir = 0; } }
   if (f.lp > 0 && !f.gnd) { f.lp--; return; } f.vx = approach(f.vx, dir * c.walk * k * (f.sl ? .5 : 1), f.gnd ? c.ga : c.aa);
 }
 const AI = {
