@@ -13,10 +13,10 @@ export const FOES = [
   F({ key: 'kumo', name: 'ゴロゴロ雲', color: '#5a6ab0', color2: '#ffe23a', w: 1.3, h: 1.05, hp: 18, walk: .045, weight: 80, fly: 1, alt: 2.7, keep: .4, cd: 130, ai: 'fly', kk: 2, mv: { kaminari: { len: 80 } }, atk: [['kaminari', 0, 1.6, 9, 1]] }),
   F({ key: 'oni', name: 'こオニ', color: '#c83a4a', color2: '#ffd45e', w: 1.15, h: 1.75, hp: 46, walk: .04, weight: 122, keep: 1.5, cd: 96, kk: 3,
     mv: { kanabo: { len: 78, armor: [6, 46], hb: [H(38, 43, 1.25, .8, .8, 14, 44, 46, .72, { q: [1.5, .3], big: 1 })] }, tobi: { len: 92, hb: [H(30, 52, .4, .5, .85, 11, 55, 50, .6, { big: 1 })] } }, atk: [['kanabo', 0, 2.2, 1.6, 2], ['tobi', 2.6, 6, 3, 1]] }),
-  F({ key: 'men', name: 'お面こぞう', color: '#3a9a8a', color2: '#fff3e0', w: .7, h: 1.35, hp: 22, walk: .056, weight: 84, keep: 4.6, cd: 100, kk: 2,
+  F({ key: 'men', name: 'お面こぞう', color: '#3a9a8a', color2: '#fff3e0', w: .7, h: 1.35, hp: 22, walk: .056, weight: 84, keep: 4.2, cd: 126, kk: 2,
     mv: { nage: { len: 56 }, keri: { len: 48, hb: [H(18, 24, .8, .6, .55, 6, 48, 40, .5)] } }, atk: [['nage', 2.4, 9, 1.8, 2], ['keri', 0, 1.6, 1.3, 1]] }),
-  F({ key: 'robo', name: 'ガチャロボ', color: '#ff5aa0', color2: '#7af0ff', w: 1, h: 1.5, hp: 40, walk: .034, weight: 128, keep: 3.6, cd: 104, kk: 3,
-    mv: { utsu: { len: 84 }, guruguru: { len: 90, armor: [10, 70], hb: [H(28, 66, 0, .8, 1, 8, 60, 44, .5, { el: 'digi' })] } }, atk: [['utsu', 1.6, 9, 2, 2], ['guruguru', 0, 2, 1.6, 2]] }),
+  F({ key: 'robo', name: 'ガチャロボ', color: '#ff5aa0', color2: '#7af0ff', w: 1, h: 1.5, hp: 40, walk: .034, weight: 128, keep: 3.4, cd: 124, kk: 3,
+    mv: { utsu: { len: 84 }, guruguru: { len: 90, armor: [10, 70], hb: [H(28, 66, 0, .8, 1, 8, 60, 44, .5, { el: 'digi' })] } }, atk: [['utsu', 2.7, 9, 2, 2], ['guruguru', 0, 2.2, 1.6, 2]] }),
   // ── 置き物 ──
   F({ key: 'taru', name: 'たる', color: '#c98549', color2: '#ffd98a', w: .9, h: 1, hp: 8, ai: 'none', pr: 1, kk: 2 }),
   F({ key: 'hako', name: '灯りの箱', color: '#ffb03a', color2: '#fff3b0', w: .9, h: .95, hp: 14, ai: 'none', pr: 1, kk: 5 }),
@@ -30,7 +30,7 @@ export const FOES = [
     mv: { bolts: { len: 150 }, dive: { len: 190, hb: [H(44, 72, .2, .8, 1.35, 14, 50, 60, .6, { big: 1, el: 'bolt' })] }, ring: { len: 104 }, kaze: { len: 220 } }, pat: [['bolts', 3], ['dive', 3], ['ring', 2], ['kaze', 2, 1]] }),
   F({ key: 'crane', name: 'クレーン大王', color: '#ff4a9a', color2: '#7af0ff', w: 2.7, h: 3.5, hp: 520, bs: 1, poise: 130, ai: 'boss', cd: 56, idle: 'stay', kk: 60,
     mv: { grabu: { len: 90 }, coins: { len: 110 }, caps: { len: 110 }, hop: { len: 116 }, ame: { len: 160 } }, pat: [['grabu', 3], ['coins', 3], ['caps', 2], ['hop', 2], ['ame', 3, 1]] }),
-  F({ key: 'yoi', name: 'ヨイヤミ', color: '#3a2a7a', color2: '#b06aff', w: 2, h: 2.9, hp: 600, bs: 1, poise: 120, ai: 'boss', cd: 50, idle: 'hover', fly: 1, alt: 1.1, walk: .07, kk: 90,
+  F({ key: 'yoi', name: 'ヨイヤミ', color: '#3a2a7a', color2: '#b06aff', w: 2, h: 2.9, hp: 540, bs: 1, poise: 120, ai: 'boss', cd: 50, idle: 'hover', fly: 1, alt: 1.1, walk: .07, kk: 90,
     mv: { tama: { len: 120 }, nami: { len: 130 }, hikari: { len: 140 }, kage: { len: 90 }, toji: { len: 90 }, warp: { len: 60 } }, pat: [['tama', 3], ['nami', 3], ['hikari', 3], ['toji', 1.4], ['kage', 2], ['warp', 2]] }),
   // ── つかまえるもの（こわすと助かる） ──
   F({ key: 'tsume', name: 'アーム', color: '#ffd83a', color2: '#ff5a9a', w: 1, h: 1, hp: 26, ai: 'claw', fly: 1, hold: -1.7, kk: 1, nk: 1 }),

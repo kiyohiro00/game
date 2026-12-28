@@ -395,7 +395,7 @@ const SP = {
         else hitFighter(W, o, { s: f.s, d: 2, a: 90, b: 0, k: 0, el: 'fox', fc: f.fc, x: o.x, y: o.y + .8, set: [o.gnd ? 0 : -o.x * .003, .045, 16] });
       }
     }
-    if (t === 112) { f.x = f.a2; f.y = f.a3 + .05; W.emit('vanish', { s: f.s, x: f.x, y: f.y }); } return false;
+    if (t === 112) { f.x = f.a2; f.y = f.a3 + .05; f.gnd = 0; f.pl = -1; f.vy = 0; W.emit('vanish', { s: f.s, x: f.x, y: f.y }); } return false;
   },
   'daru.spN': (W, f, t) => {
     if (!f.gnd) f.vy = Math.max(f.vy, -.05);
