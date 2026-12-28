@@ -61,7 +61,7 @@ export class Bot {
     }
     if (this.q.length) return this.q.shift();
     // いく先：つかまった人を助ける → 敵 → 人のところ → 前へ
-    const foes = S.F.filter(e => e.en && alive(e) && !e.dy), near = foes.filter(e => !e.pr && Math.abs(e.x - f.x) < (q.L > -50 ? 40 : 9)), caged = H.find(h => h.st === 'cage'), hum = H.filter((h, i) => !W.cfg.slots[i].cpu && alive(h)), lead = hum.length ? hum[0] : null;
+    const foes = S.F.filter(e => e.en && alive(e) && !e.dy), near = foes.filter(e => !e.pr && Math.abs(e.x - f.x) < (q.L > -50 ? 40 : 9)), caged = H.find(h => h.st === 'cage'), hum = H.filter((h, i) => i !== this.s && !W.cfg.slots[i].cpu && alive(h)), lead = hum.length ? hum.reduce((a, b) => b.x > a.x ? b : a) : null; // 自分が抜けた人の代わりのときは、ほかの人についていく
     let t = caged && near.find(e => e.gb === caged.s); if (!t) { if (this.tgT-- <= 0 || !near.some(e => e.s === this.tg)) { let b = null, bd = 1e9; for (const e of near) { const k = Math.abs(e.x - f.x) + Math.abs(e.y - f.y) * 1.2 + R() * 3; if (k < bd) { bd = k; b = e; } } this.tg = b ? b.s : -1; this.tgT = 80 + R() * 120; } t = this.tg >= 0 ? S.F[this.tg] : null; if (t && (!alive(t) || t.dy)) t = null; }
     if (!t && q.L < -50) { const p = foes.find(e => e.pr && Math.abs(e.x - f.x) < 3.4 && Math.abs(e.y - f.y) < 1.2); if (p) t = p; }
     const D = t ? (t.c < 100 ? CHARS[t.c] : FOES[t.c - 100]) : null, wide = D ? Math.max(0, (D.w - .8) / 2) : 0; let gx = t ? t.x : lead ? lead.x - 1.3 * (1 + this.s % 3) * lead.fc : f.x + 4, dx = gx - f.x; if (t) dx = sg(dx) * Math.max(0, Math.abs(dx) - wide); let s = sg(dx) || f.fc; const ad = Math.abs(dx), ty = t ? clamp(f.y, t.y, t.y + Math.max(0, D.h - 1.2)) : 0, dy = t ? ty - f.y : 0;
