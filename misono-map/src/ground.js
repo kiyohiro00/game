@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { D, U, hAt, lerp } from './util.js';
 
-const NOISE = /* glsl */`
+export const NOISE = /* glsl */`
 float h21(vec2 p){p=mod(p,509.);p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}`;
 export function buildGround(scene, tex) {
@@ -11,34 +11,36 @@ export function buildGround(scene, tex) {
   const mats = tex.g.map((map, mi) => {
     const m = new THREE.MeshStandardMaterial({ map, roughness: .95, metalness: 0 }); m.customProgramCacheKey = () => 'ground' + mi;
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, { tPaint: { value: tex.paint }, tMask: { value: tex.mask }, uR: { value: new THREE.Vector4(R.x0, R.z0, W, L) }, uT: { value: tp } }, U);
+      Object.assign(s.uniforms, { tPaint: { value: tex.paint }, tMask: { value: tex.mask }, uR: { value: new THREE.Vector4(R.x0, R.z0, W, L) }, uT: { value: tp }, tD: { value: tex.gd }, tDn: { value: tex.gn } }, U);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=position;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW;uniform sampler2D tPaint,tMask;uniform vec4 uR;uniform float uTime,uPhoto,uNight;float gWater,gRough,gRoad;vec2 gN;uniform vec2 uT[13];uniform sampler2D tLight;\n` + NOISE)
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW;uniform sampler2D tPaint,tMask;uniform vec4 uR;uniform float uTime,uPhoto,uNight;uniform highp sampler2DArray tD,tDn;float gWater,gRough,gRoad;vec2 gN;uniform vec2 uT[13];uniform sampler2D tLight;\n` + NOISE)
         .replace('#include <map_fragment>', /* glsl */`
 ${mi === 3 && tr ? `if(vW.x>380.&&vW.x<520.&&vW.z>630.&&vW.z<835.&&uPhoto<.5){for(int i=${tr.from};i<12;i++){vec2 a=uT[i],e=uT[i+1]-a,w=vW.xz-a;float t=dot(w,e)/dot(e,e);if(t>=0.&&t<=1.&&abs(w.x*e.y-w.y*e.x)/length(e)<${(tr.half + .3).toFixed(2)})discard;}}` : ''}
 ${mi === 0 ? `if(length((vW.xz-vec2(-620.5,-566.))/vec2(117.,114.))<1.&&uPhoto<.5)discard;` : ''}
 vec2 q=vW.xz,guv=(q-uR.xy)/uR.zw;float dist=length(vViewPosition);vec3 b=texture2D(map,vMapUv).rgb;vec4 ms=texture2D(tMask,guv);
 float sd=(ms.r*255.-128.)/127.*8.;gWater=smoothstep(.45,.6,ms.b)*(1.-uPhoto);b*=vec3(1.10,1.02,.86);float veg=ms.g;gRoad=smoothstep(-.25,.25,sd);
-float nr=smoothstep(170.,20.,dist)*(1.-uPhoto),n2=smoothstep(45.,6.,dist)*(1.-uPhoto);
+float nr=smoothstep(260.,40.,dist)*(1.-uPhoto),n2=smoothstep(45.,6.,dist)*(1.-uPhoto);
+{float l=dot(b,vec3(.3,.59,.11)),bu=smoothstep(.25,.6,(b.b-b.r)/max(l,.02))*nr*(1.-gWater);vec3 bq=vec3(min(l,.3));b=mix(b,bq,bu);veg*=1.-bu;} // 青い屋根や車の色を地面に残さない
 float a1=vn(q*1.7),a2=vn(q*9.),a3=vn(q*41.),a4=vn(q*.23);float lum=dot(b,vec3(.3,.59,.11));
 {float l=dot(b,vec3(.3,.59,.11));float sat=(max(b.r,max(b.g,b.b))-min(b.r,min(b.g,b.b)))/max(l,.01);b=mix(b,l*vec3(1.02,1.,.965),gRoad*(1.-clamp(veg*1.6,0.,1.))*.8*smoothstep(1.,.35,sat));}
 // 近くでは、写真に焼き込まれた影や車の色むらをならす
-if(nr>0.){vec3 bl=texture2D(map,vMapUv,3.6).rgb;float l0=dot(b,vec3(.3,.59,.11)),l1=dot(bl,vec3(.3,.59,.11));float hard=(1.-smoothstep(.12,.40,veg))*(1.-gWater);float tone=clamp(mix(l0,l1,.65),.105,.42);tone=mix(.215,tone,.62);vec3 chroma=bl/max(l1,.02);chroma=mix(vec3(1.03,1.,.94),clamp(chroma,vec3(.8),vec3(1.25)),.22);b=mix(b,tone*chroma,hard*nr*(1.-gRoad*.35)*.88);
+if(nr>0.){vec3 bl=texture2D(map,vMapUv,3.6).rgb;float l0=dot(b,vec3(.3,.59,.11)),l1=dot(bl,vec3(.3,.59,.11));float hard=(1.-smoothstep(.12,.40,veg))*(1.-gWater);float tone=clamp(mix(l0,l1,.65),.105,.42);tone=mix(.215,tone,mix(.42,.7,smoothstep(.12,.45,veg)));vec3 chroma=bl/max(l1,.02);chroma=mix(vec3(1.03,1.,.94),clamp(chroma,vec3(.8),vec3(1.25)),.22);b=mix(b,tone*chroma,hard*nr*(1.-gRoad*.35)*.88);
 float gl=dot(b,vec3(.3,.59,.11));vec3 gc=clamp(mix(gl,l1,.4),.045,.22)*mix(vec3(.98,1.12,.42),vec3(1.22,1.05,.62),smoothstep(.02,.16,bl.r-bl.g*.86));b=mix(b,gc,smoothstep(.15,.45,veg)*(1.-gWater)*nr*.62);}
 // 草地と土
 float gr=clamp(veg*1.5,0.,1.)*(1.-gWater);vec3 gb=b*(.70+.36*a1+.42*a2*a3+.12*a4);gb=mix(gb,gb*vec3(1.08,1.05,.78),a4*.5);b=mix(b,gb,gr*nr);
-// 舗装のざらつき・ひび・補修あと
-float pv=(1.-gr)*(1.-gWater);float n3=smoothstep(26.,4.,dist)*(1.-uPhoto);float grain=.94+.10*a2;if(n3>0.){float g1=h21(floor(q*52.)),g2=h21(floor(q*23.)+3.);grain*=mix(1.,mix(.80,1.22,g1*.6+g2*.4),n3*gRoad);if(gRoad<.5&&sd<-.3){vec2 t=q*vec2(5.,10.);t.x+=.5*mod(floor(t.y),2.);vec2 e=abs(fract(t)-.5);float j=smoothstep(.43,.49,max(e.x,e.y));grain*=mix(1.,(.90+.2*h21(floor(t)))*(1.-.30*j),n3*.8);}}float patchy=.93+.12*vn(q*.45)+.05*a1;b=mix(b,b*grain*patchy,pv*max(nr*.75,n2));
-if(gRoad>.01){
- // 道路端のコンクリート側溝
- float gut=smoothstep(.02,.10,sd)*smoothstep(.62,.50,sd);b=mix(b,vec3(.36,.355,.34)*(.85+.2*a2),gut*nr*(1.-gr)*.8);b*=1.-.35*smoothstep(.09,.0,abs(sd-.56))*nr*(1.-gr);}
+// 敷地の質感：写真の色から 草・土・砂利・舗装 を見分けて重ねる
+float pv=(1.-gr)*(1.-gWater);vec2 dN=vec2(0.);float dR=.93;if(nr>0.){vec3 bl=texture2D(map,vMapUv,2.8).rgb;float ll=max(dot(bl,vec3(.3,.59,.11)),.02),wm=(bl.r-bl.b)/ll;float br=smoothstep(.30,.62,wm+(a4-.5)*.12)*(1.-gRoad),wt=smoothstep(.20,.30,ll+(a4-.5)*.06)*(1.-br)*(1.-gRoad),gv=gr,so=(1.-gr)*br*smoothstep(.16,.09,ll),gl=(1.-gr)*br*(1.-smoothstep(.16,.09,ll)),co=(1.-gr)*wt,as=max(0.,1.-gv-so-gl-co);
+vec2 gx=dFdx(q),gy=dFdy(q);vec3 dt=vec3(0.),dn=vec3(0.);
+#define LY(w,l,s) if(w>.02){dt+=w*textureGrad(tD,vec3(q/s,l),gx/s,gy/s).rgb;dn+=w*textureGrad(tDn,vec3(q/s,l),gx/s,gy/s).rgb;}
+LY(gv,4.,2.2)LY(so,6.,1.8)LY(gl,5.,2.8)LY(co,1.,2.6)LY(as,0.,4.)
+b*=mix(vec3(1.),dt/.181,nr*(gv>.5?.75:.9));dN=(dn.xy*2.-1.)*nr*(gv>.5?.9:.6);dR=mix(.93,dn.b,.7);b*=mix(1.,.90+.12*vn(q*.45)+.06*a1,nr);}
 // 白線：近くは線の形状（buildMarks）、遠くは同じ線を焼いた絵
 float P=texture2D(tPaint,guv).r;b=mix(b,vec3(.70,.70,.68),clamp(P*1.25,0.,1.)*mix(.85,smoothstep(170.,420.,dist),1.-uPhoto)*(1.-gWater));
 // 川と池
 if(gWater>.001){vec3 wc=mix(vec3(.035,.055,.045),b*.55,.35);b=mix(b,wc,gWater);}
-diffuseColor.rgb*=b;gRough=mix(mix(.96,.86,pv),.07,gWater);gN=vec2(0.);
+diffuseColor.rgb*=b;gRough=mix(dR,.07,gWater);gN=vec2(0.);
 if(gWater>.001){float e=.35;vec2 w=q*.55+vec2(uTime*.10,uTime*.07),w2=q*1.9-vec2(uTime*.16,-uTime*.12);float f0=vn(w)+.35*vn(w2);gN=vec2(vn(w+vec2(e,0.))+.35*vn(w2+vec2(e,0.))-f0,vn(w+vec2(0.,e))+.35*vn(w2+vec2(0.,e))-f0)*.20*gWater*smoothstep(900.,60.,dist);}
-else{float s=n2*(.05+.16*gr);gN=vec2(vn(q*23.+vec2(.4,0.))-vn(q*23.),vn(q*23.+vec2(0.,.4))-vn(q*23.))*s*(gr>.3?1.:.5);}`)
+else gN=vec2(-dN.x,dN.y);`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gRough;').replace('#include <emissivemap_fragment>', 'if(uNight>0.)totalEmissiveRadiance+=(diffuseColor.rgb+.02)*texture2D(tLight,(vW.xz-uR.xy)/uR.zw).rgb*uNight*1.9;')
         .replace('#include <normal_fragment_maps>', 'normal=normalize(normal+(viewMatrix*vec4(-gN.x,0.,-gN.y,0.)).xyz);');
     }; return m;
@@ -63,7 +65,7 @@ else{float s=n2*(.05+.16*gr);gN=vec2(vn(q*23.+vec2(.4,0.))-vn(q*23.),vn(q*23.+ve
   return g;
 }
 
-// 写真から読み取った白線・区画線・縁石
+// 写真から読み取った駐車場などの区画線（道路の標示は road.js）
 export function buildMarks(scene) {
   const A = D.marks, n = A.length / 5, CS = 300, ch = new Map(), W = [.66, .66, .64], K = [.36, .355, .34]; const get = (x, z) => { const k = Math.floor(x / CS) + ',' + Math.floor(z / CS); let c = ch.get(k); if (!c) ch.set(k, c = { x: (Math.floor(x / CS) + .5) * CS, z: (Math.floor(z / CS) + .5) * CS, p: [], n: [], c: [], i: [] }); return c; };
   for (let m = 0; m < n; m++) {

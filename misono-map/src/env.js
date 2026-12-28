@@ -80,7 +80,7 @@ export function initEnv(scene) { scene.add(sky, sun, sun.target, sun2, sun2.targ
 const tmp = new THREE.Vector3(), sx = new THREE.Vector3(), sy_ = new THREE.Vector3();
 export function fitShadow(focus, size) {
   const c = sun.shadow.camera; size = Math.pow(1.18, Math.round(Math.log(size) / Math.log(1.18)));
-  if (c.right !== size) { c.left = -size; c.right = size; c.top = size; c.bottom = -size; c.near = 10; c.far = 2600; c.updateProjectionMatrix(); sun.shadow.normalBias = size * .0011; }
+  if (c.right !== size) { c.left = -size; c.right = size; c.top = size; c.bottom = -size; c.near = 10; c.far = 2600; c.updateProjectionMatrix(); sun.shadow.normalBias = size * .0011; sun.shadow.bias = -(.07 + size * .0008) / 2590; }
   const tx = size * 2 / sun.shadow.mapSize.x; sx.crossVectors(sun.up, state.sunDir).normalize(); sy_.crossVectors(state.sunDir, sx);
   const a = Math.round(focus.dot(sx) / tx) * tx, b = Math.round(focus.dot(sy_) / tx) * tx, d = focus.dot(state.sunDir);
   tmp.copy(sx).multiplyScalar(a).addScaledVector(sy_, b).addScaledVector(state.sunDir, d); sun.target.position.copy(tmp); sun.position.copy(tmp).addScaledVector(state.sunDir, 1300); sun.target.updateMatrixWorld(); sun.updateMatrixWorld();
@@ -97,13 +97,13 @@ export class Pipeline {
     this.aoA = new THREE.WebGLRenderTarget(4, 4, { format: THREE.RGBAFormat }); this.aoB = this.aoA.clone(); this.bl = [0, 1, 2, 3, 4].map(() => T()); this.bu = [0, 1, 2, 3].map(() => T());
     this.mAO = mat(/* glsl */`varying vec2 v;uniform sampler2D tD;uniform vec2 uPx;uniform vec4 uP;uniform mat4 uIP;
 float lz(vec2 p){float d=texture2D(tD,p).r;float z=d*2.-1.;return 2.*uP.x*uP.y/(uP.y+uP.x-z*(uP.y-uP.x));}
-vec3 vp(vec2 p){float z=lz(p);return vec3((p*2.-1.)*uP.zw*z,-z);}
+vec3 vp(vec2 p){p=(floor(p/uPx)+.5)*uPx;float z=lz(p);return vec3((p*2.-1.)*uP.zw*z,-z);}
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
-void main(){float d=texture2D(tD,v).r;if(d>=.99999){gl_FragColor=vec4(1.);return;}vec3 P=vp(v);
- vec3 r=vp(v+vec2(uPx.x,0.))-P,l=P-vp(v-vec2(uPx.x,0.)),u=vp(v+vec2(0.,uPx.y))-P,b=P-vp(v-vec2(0.,uPx.y));
+void main(){float d=texture2D(tD,v).r;if(d>=.99999){gl_FragColor=vec4(1.);return;}vec2 c=v+uPx*.25;vec3 P=vp(c);
+ vec3 r=vp(c+vec2(uPx.x,0.))-P,l=P-vp(c-vec2(uPx.x,0.)),u=vp(c+vec2(0.,uPx.y))-P,b=P-vp(c-vec2(0.,uPx.y));
  vec3 N=normalize(cross(abs(r.z)<abs(l.z)?r:l,abs(u.z)<abs(b.z)?u:b));
  float R=clamp(.5+(-P.z)*.022,.5,16.);float sr=R/(-P.z)/uP.w*.5;sr=clamp(sr,uPx.y*3.,.22);float ph=ign(gl_FragCoord.xy)*6.2831,s=0.;const int K=14;
- for(int i=0;i<K;i++){float t=(float(i)+.5)/float(K);float a=ph+float(i)*2.39996;vec2 o=vec2(cos(a),sin(a))*sr*sqrt(t);o.x*=uP.w/uP.z;vec3 q=vp(v+o)-P;float L=length(q);s+=max(0.,dot(q,N)/(L+1e-4)-.09)*smoothstep(R*1.6,R*.35,L);}
+ for(int i=0;i<K;i++){float t=(float(i)+.5)/float(K);float a=ph+float(i)*2.39996;vec2 o=vec2(cos(a),sin(a))*sr*sqrt(t);o.x*=uP.w/uP.z;vec3 q=vp(c+o)-P;float L=length(q);s+=max(0.,dot(q,N)/(L+1e-4)-.09)*smoothstep(R*1.6,R*.35,L);}
  gl_FragColor=vec4(vec3(clamp(1.-s/float(K)*1.9,0.,1.)),1.);}`, { tD: { value: null }, uPx: { value: new THREE.Vector2() }, uP: { value: new THREE.Vector4() }, uIP: { value: new THREE.Matrix4() } });
     this.mBlur = mat(/* glsl */`varying vec2 v;uniform sampler2D tA,tD;uniform vec2 uPx;uniform vec4 uP;float lz(vec2 p){float z=texture2D(tD,p).r*2.-1.;return 2.*uP.x*uP.y/(uP.y+uP.x-z*(uP.y-uP.x));}
 void main(){float z=lz(v),s=0.,w=0.;for(int i=-2;i<=1;i++)for(int j=-2;j<=1;j++){vec2 o=(vec2(i,j)+.5)*uPx;float q=lz(v+o);float k=exp(-abs(q-z)/(z*.012+.05));s+=texture2D(tA,v+o).r*k;w+=k;}gl_FragColor=vec4(vec3(s/max(w,1e-3)),1.);}`, { tA: { value: null }, tD: { value: null }, uPx: { value: new THREE.Vector2() }, uP: { value: new THREE.Vector4() } });
