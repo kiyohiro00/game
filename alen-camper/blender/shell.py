@@ -130,7 +130,7 @@ def skirts(fL, fR, d):
            'R': [([(1.394, .334), (2.193, .334), (2.193, .722), (1.394, .722)], .012), ([(1.394, .724), (2.193, .724), (2.193, zt), (1.394, zt)], .002), (archp(2.195, 3.246), 0), ([(3.248, .356), (3.822, .402), (3.822, .728), (3.248, .728)], .012), ([(3.248, .730), (3.822, .730), (3.822, zt), (3.248, zt)], .002)]}
     for sg, s in (('L', -1), ('R', 1)):
         for i, (P, r) in enumerate(pan[sg]): 
-            q = rpoly(P, r, .02) if r else resample(np.asarray(P), .015, True); q = q if r else rpoly(P, 0, .02); O = np.c_[q[:, 0], 0 * q[:, 0] + s * 1.5, q[:, 1]]; panel(f'skirt_{sg}{i}', SK, [SK.cast(O, V(0, -s, 0))], Planar((0, -s, 0)), 'gel', h=.016, gap=.004, depth=.022)
+            q = rpoly(P, r, .02) if r else resample(np.asarray(P), .015, True); q = q if r else rpoly(P, 0, .02); O = np.c_[q[:, 0], 0 * q[:, 0] + s * 1.5, q[:, 1]]; panel(f'skirt_{sg}{i}', SK, [SK.cast(O, V(0, -s, 0))], Planar((0, -s, 0)), 'gel', h=.006 if i == 1 else .016, gap=.004, depth=.022)
         f = Fr((0, 0, 0), (1, 0, 0) if s < 0 else (-1, 0, 0), (0, 0, 1)); k = 1 if s < 0 else -1
         for x, z in [(3.283, .555), (3.782, .560)] + ([(1.432, .555), (2.158, .552)] if s > 0 else []): screw(f, x * k, z, float(Wsk(np.array([x]), np.array([z]))[0]))
         # 後輪ハウス
