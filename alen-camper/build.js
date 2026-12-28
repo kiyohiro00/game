@@ -1,8 +1,9 @@
 // src/ を index.html と app.js にまとめる:  bun build.js  （--dev で圧縮なし）
-import { readFileSync, writeFileSync, statSync } from 'fs';
+import { readFileSync, writeFileSync, statSync, readdirSync } from 'fs';
 import { createHash } from 'crypto';
 const here = import.meta.dir, meta = JSON.parse(readFileSync(here + '/src/meta.json', 'utf8'));
-const out = await Bun.build({ entrypoints: [here + '/src/main.js'], minify: !process.argv.includes('--dev'), target: 'browser', format: 'esm', define: { LM_NIGHT: String(meta.lmNight), GLB_SIZE: String(statSync(here + '/assets/camper.glb').size) } });
+const shots = readdirSync(here + '/renders').filter(f => f.endsWith('.webp')).map(f => f.slice(0, -5));   // 描画できている画像だけを一覧に出す
+const out = await Bun.build({ entrypoints: [here + '/src/main.js'], minify: !process.argv.includes('--dev'), target: 'browser', format: 'esm', define: { SHOT_FILES: JSON.stringify(shots), LM_NIGHT: String(meta.lmNight), GLB_SIZE: String(statSync(here + '/assets/camper.glb').size) } });
 if (!out.success) { console.error(out.logs); process.exit(1); }
 const code = await out.outputs[0].text(); writeFileSync(here + '/app.js', code);
 const h = createHash('md5').update(code); for (const f of ['camper.glb', 'lm_day.webp', 'lm_night.webp']) try { h.update(readFileSync(here + '/assets/' + f)); } catch {}

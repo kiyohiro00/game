@@ -4,7 +4,8 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { VIEWS, SPOTS, SPECS, GEAR, SHOTS } from './data.js';
+import { VIEWS, SPOTS, SPECS, GEAR, SHOTS as ALL } from './data.js';
+const SHOTS = ALL.filter(s => SHOT_FILES.includes(s[0]));
 
 const $ = s => document.querySelector(s), V3 = THREE.Vector3, A = 'assets/', V = document.documentElement.dataset.v || '';
 const url = f => A + f + (V ? '?v=' + V : ''), b2 = p => new V3(p[0], p[2], -p[1]);           // Blenderの座標 → three.js
