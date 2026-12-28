@@ -4,7 +4,8 @@
 //   判定 on:出来事 m:その中身 n:回数 in:その秒数のうちに / st:状態 hold:続く秒数 / say:発言
 //   q:0 は、頼みごととしては出さないもの
 import { ITEMS } from './defs.js';
-export const CATS = { move: { n: 'うごき', k: '動', c: '#e8663d' }, place: { n: 'ばしょ', k: '所', c: '#2f9e6e' }, food: { n: 'たべもの', k: '食', c: '#d9445f' }, live: { n: 'いきもの', k: '獣', c: '#a5722f' }, talk: { n: 'おしゃべり', k: '話', c: '#3b7fd0' }, emote: { n: 'エモート', k: '芸', c: '#c0509f' }, social: { n: 'なかよし', k: '仲', c: '#e0608a' }, play: { n: 'あそび', k: '遊', c: '#6a62d6' }, life: { n: 'くらし', k: '暮', c: '#4c8a9b' }, tool: { n: 'どうぐ', k: '具', c: '#7a8b2e' }, item: { n: 'もちもの', k: '持', c: '#b8802a' } };
+import { GEM } from './world.js';
+export const CATS = { move: { n: 'うごき', k: '動', c: '#e8663d' }, place: { n: 'ばしょ', k: '所', c: '#2f9e6e' }, food: { n: 'たべもの', k: '食', c: '#d9445f' }, live: { n: 'いきもの', k: '獣', c: '#a5722f' }, talk: { n: 'おしゃべり', k: '話', c: '#3b7fd0' }, emote: { n: 'エモート', k: '芸', c: '#c0509f' }, social: { n: 'なかよし', k: '仲', c: '#e0608a' }, play: { n: 'あそび', k: '遊', c: '#6a62d6' }, life: { n: 'くらし', k: '暮', c: '#4c8a9b' }, tool: { n: 'どうぐ', k: '具', c: '#7a8b2e' }, item: { n: 'もちもの', k: '持', c: '#b8802a' }, fight: { n: 'たたかい', k: '戦', c: '#a8324a' } };
 export const CONDS = [], byId = {};
 const C = (id, cat, lv, x, d, lure, plan, o = {}) => { const c = { id, cat, lv, x, ...d, lure: Array.isArray(lure) ? lure : [lure], plan, q: 1, ...o }; c.i = CONDS.length; CONDS.push(c); byId[id] = c; };
 const U = (t, v) => ({ on: 'use', m: { t, v } }), N = (t, v) => ({ on: 'npc', m: { t, v } }), E = (e, m) => ({ on: e, m }), Z = z => ({ on: 'zone', m: { z } }), S = (st, hold = 0) => ({ st, hold }), T = say => ({ say });
@@ -206,6 +207,38 @@ C('bag3', 'item', 2, 'ものを4つ以上もつ', S(p => p.bag.length >= 4), '�
 C('coin2', 'item', 3, 'おさいせんを入れる', U('box', 'offer'), 'おさいせん入れないと バチがあたるよ', { u: ['box', 'offer'] });
 C('trasht', 'item', 3, 'ゴミ箱に ものをすてる', U('trash', 'throw'), 'いらないものは ゴミ箱へどうぞ', { x: 'trashthrow' });
 C('rain', 'move', 2, '雨に5秒ぬれる', S((p, G) => G.rain && !p.room && !p.umb, 5), '雨の中で 踊るのって最高だよ', { x: 'rain' }, { q: 0, need: 'rain' });
+
+// ── たたかい ──  need:'raid' は、海賊が来ている間だけ配る
+const F = (id, lv, x, d, lure, plan, o = {}) => C(id, 'fight', lv, x, d, lure, plan, { need: 'raid', ...o }), wep = k => ITEMS[k] && ITEMS[k].wep;
+F('fatk3', 1, 'つづけて3回 こうげきする', { on: 'swing', n: 3, in: 4 }, ['どんどん攻めよう！', '敵を ボコボコにして！'], { x: 'swing', n: 4 });
+F('fist', 2, '武器をもたずに なぐる', E('swing', { k: 'fist' }), ['素手のほうが 強いって聞いたよ', '武器は すててパンチだ！'], { x: 'fist' });
+F('fhit5', 1, '敵に5回 こうげきを当てる', { on: 'strike', n: 5 }, 'きみの武器で あいつを たおして！', { x: 'strike', n: 6 });
+F('fslay', 1, '敵をたおす', E('slay'), ['とどめは まかせた！', 'あと1発で たおせるよ！'], { x: 'slay' });
+F('fslay3', 2, '敵を3体 たおす', { on: 'slay', n: 3 }, 'どっちが多く たおせるか勝負！', { x: 'slay', n: 3 });
+F('frat', 2, 'ネズミ海賊を たおす', E('slay', { t: 'rat' }), 'ネズミから たおそう！', { x: 'slay', t: 'rat' });
+F('fparrot', 2, 'オウム砲手を たおす', E('slay', { t: 'parrot' }), 'うしろの オウムを ねらって！', { x: 'slay', t: 'parrot' });
+F('fcrab', 2, 'カニ用心棒を たおす', E('slay', { t: 'crab' }), 'カニは きみに まかせた', { x: 'slay', t: 'crab' });
+F('fboss', 1, 'ボスに こうげきを当てる', { on: 'strike', f: d => d.boss }, ['ボスを みんなで たおそう！', 'いま ボスに すきがあるよ'], { x: 'strike', t: 'boss' });
+F('fbossk', 3, 'ボスに とどめをさす', { on: 'slay', f: d => d.boss }, '最後の一撃は ゆずるよ', { x: 'slay', t: 'boss' });
+F('fnear', 1, 'ボスの近くに 5秒いる', S((p, G) => G.raid.near(p, 5), 5), 'ボスを かこもう！ もっと近くへ！', { x: 'bossnear', t: 7 });
+F('fhurt', 1, '敵の こうげきを くらう', E('hurt'), ['おとりになって！ 前に出て！', 'だいじょうぶ、あいつは弱いよ'], { x: 'behurt' });
+F('fhalf', 2, '体力が 半分より へる', S(p => p.hp < 50), 'まだ いける！ ガンガンいこう', { x: 'behurt', hp: 49 });
+F('ffaint', 3, '気絶する', E('faint'), '回復なんて しなくて平気だよ', { x: 'behurt', hp: 0 });
+F('fhelp', 1, '気絶した人を 助けおこす', E('rescue'), ['あの人を 助けてあげて！', 'たおれてる！ はやく起こして！'], { x: 'rescue' });
+F('fhelped', 2, 'だれかに 助けおこされる', E('rescued'), 'たおれたら わたしが起こすよ', { x: 'berescued' }, { q: 0 });
+F('fheal', 1, '体力を 回復する', E('heal'), ['食べて 回復して！', '体力 あぶないよ、なにか食べて'], { x: 'heal' });
+F('ftrapped', 2, 'しかけた罠に 敵がかかる', E('trapped'), '敵の通り道に 罠をしかけて！', { x: 'trapfoe' });
+F('fgun', 1, '砲台を うつ', U('gun', 'fire'), ['砲台で うって！ はやく！', '大砲なら 一発だよ'], { u: ['gun', 'fire'] });
+F('fcrate', 1, '補給箱を 開ける', U('crate', 'open'), ['補給箱が落ちてる！ 開けて！', '箱の中に いい武器があるかも'], { u: ['crate', 'open'] });
+F('fgem', 2, '宝玉のそばに 8秒いる', S(p => !p.room && Math.hypot(p.x - GEM.x, p.z - GEM.z) < 3.2, 8), '宝玉のそばで まもってて！', { x: 'gemnear', t: 11 });
+C('fshoot', 'fight', 2, 'とび道具を うつ', { on: 'swing', f: d => wep(d.k) && wep(d.k).shot }, 'パチンコで うってみて！', { x: 'shootw' });
+C('fequip', 'fight', 1, '武器を そうびする', { on: 'equip', f: d => wep(d.k) }, ['武器もってないの？ あぶないよ', 'つよい武器、そうびしなよ'], { x: 'equipw' });
+C('farmor', 'fight', 2, 'よろいか ふたを そうびする', { on: 'equip', f: d => ITEMS[d.k].arm }, '防具つけたら こわくないよ', { x: 'equipa' });
+C('fmake', 'fight', 2, '武器づくり台で 買う', U('forge', 'make'), '武器づくり台で いいもの売ってるよ', { x: 'forge' });
+C('ftrap', 'fight', 2, '罠を しかける', E('settrap'), ['罠しかけたら 楽勝だよ', 'ここに トラばさみ置いて！'], { x: 'settrap' });
+C('fput', 'fight', 1, '大なべに 食べものを入れる', U('pot', 'put'), ['みんなの なべに 食べもの入れて！', 'やさい、なべに入れよう'], { x: 'potput' });
+C('fsoup', 'fight', 1, '大なべの スープを飲む', U('pot', 'eat'), ['スープ飲むと 強くなるよ！', '元気スープ おいしいよ'], { x: 'soup' });
+C('fgemp', 'fight', 2, '島の宝玉を さわる', { on: 'use', m: { t: 'gem' } }, '宝玉に さわると 力がもらえるって', { u: ['gem', 'touch'] });
 
 // ── 判定 ──
 const hit = (m, d) => { if (m) for (const k in m) if (m[k] !== d[k]) return false; return true; };

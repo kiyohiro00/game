@@ -1,7 +1,7 @@
 // CPU。道をさがして歩き、いろいろ遊び、さそったり さそわれたりする。自分の死亡条件は知らない（見ていない）。
-import { TYPES, ITEMS, EMOTES, isFood } from './defs.js';
+import { TYPES, ITEMS, EMOTES, FORGE, isFood, isTrap } from './defs.js';
 import { CONDS, byId, asks } from './conds.js';
-import { OBJ, ZONES, ROOMS, DOORS, terrain, ground, push, roomOf, clamp, pathFor, RIVER, FIELD, ISLET, LIGHT, BRIDGES, shore, inBox } from './world.js';
+import { OBJ, ZONES, ROOMS, DOORS, terrain, ground, push, roomOf, clamp, pathFor, RIVER, FIELD, ISLET, LIGHT, BRIDGES, shore, inBox, GEM } from './world.js';
 import { move, body } from './phys.js';
 
 // ── 道さがし（A*） ──
@@ -27,10 +27,10 @@ const SRC = { coconut: { u: ['palm', 'shake'] }, carrot: { u: ['crop', 'pull'], 
 export class Bot {
   constructor(sim, p) { this.S = sim; this.p = p; this.b = body(p.x, p.z, p.ry); this.b.y = p.y; this.lv = p.lv || 2; this.i = { x: 0, z: 0, run: false, jump: false }; this.g = null; this.inv = null; this.R = () => sim.R(); this.wait = this.R() * 2; this.say = 3 + this.R() * 12; this.lure = 8 + this.R() * 14; this.auto = true; this.fail = ''; }
   warp() { const p = this.p, b = this.b; Object.assign(b, { x: p.x, y: p.y, z: p.z, ry: p.ry, vx: 0, vz: 0, vy: 0, gr: true, sw: false, path: null, top: p.y, air: 0 }); this.wp = null; this.jumped = (this.jumped || 0) + 1; }
-  launch(k, o, to) { this.b.path = pathFor(k, o, to); } shove(a) { this.b.ix = Math.sin(a) * 13; this.b.iz = Math.cos(a) * 13; } saw() { }
+  launch(k, o, to) { this.b.path = pathFor(k, o, to); } shove(a, k = 1) { this.b.ix = Math.sin(a) * 13 * k; this.b.iz = Math.cos(a) * 13 * k; } saw() { }
   scared() { if (this.R() < .5) this.S.emote(this.p.id, 'surprise'); else this.i.jump = true; }
   gifted(p, k) { if (this.auto && this.R() < .5) this.S.later(1.5, () => this.talk('ありがとう！')); if (isFood(k) && this.R() < .6) this.next = { x: 'eatbag', k }; }
-  invited(p, c) { if (!this.auto) return; const yes = this.R() < [.75, .55, .38][this.lv - 1]; if (yes) { this.next = c.plan; if (this.R() < .3) this.S.later(1 + this.R(), () => this.talk(this.R() < .5 ? 'いいよ' : 'やろう！')); } else if (this.R() < .4) this.S.later(1 + this.R() * 1.5, () => this.talk(['えー、やだ', 'それ、わなでしょ？', 'あとでね'][Math.floor(this.R() * 3)])); }
+  invited(p, c) { if (!this.auto || this.p.down) return; const yes = this.R() < [.75, .55, .38][this.lv - 1]; if (yes) { this.next = c.plan; if (this.R() < .3) this.S.later(1 + this.R(), () => this.talk(this.R() < .5 ? 'いいよ' : 'やろう！')); } else if (this.R() < .4) this.S.later(1 + this.R() * 1.5, () => this.talk(['えー、やだ', 'それ、わなでしょ？', 'あとでね'][Math.floor(this.R() * 3)])); }
   heard(q, x) { const S = this.S; if (!this.auto || this.R() > (q.bot ? .12 : .4) || S.t < (S.chatT || 0)) return; S.chatT = S.t + 2.2; const r = /こんにち|おはよ|やあ|はじめ|よろしく/.test(x) ? 'こんにちは！' : /ありがと/.test(x) ? 'どういたしまして' : /こっち|集|あつまれ/.test(x) ? (this.next = this.next || { x: 'near', t: 2, who: q.id }, 'いまいく！') : REPLY[Math.floor(this.R() * REPLY.length)]; S.later(1.2 + this.R() * 1.8, () => this.talk(r)); }
   talk(x) { if (this.p.alive && !this.p.dying) this.S.say(this.p.id, x); }
 
@@ -43,17 +43,54 @@ export class Bot {
 
   // ── ふだんの行動 ──
   *life() {
-    const S = this.S, p = this.p, R = this.R; if (this.next) { const n = this.next; this.next = null; yield* this.sec(.4 + R()); yield* this.run(n); return; }
-    if (S.t > this.lureAt || this.lureAt === undefined) { if (this.lureAt === undefined) this.lureAt = S.t + this.lure; else { this.lureAt = S.t + [34, 24, 16][this.lv - 1] * (.7 + R() * .7); yield* this.tempt(); return; } } const u = R();
+    const S = this.S, p = this.p, R = this.R; if (p.down) { if (R() < .3) this.talk('たすけて！'); yield* this.sec(1); return; } if (this.next) { const n = this.next; this.next = null; yield* this.sec(.4 + R()); yield* this.run(n); return; }
+    if (S.t > this.lureAt || this.lureAt === undefined) { if (this.lureAt === undefined) this.lureAt = S.t + this.lure; else { this.lureAt = S.t + [34, 24, 16][this.lv - 1] * (.7 + R() * .7); yield* this.tempt(); return; } } if (S.raid.on && R() < .93) { yield* (S.raid.fight ? this.battle() : this.ready()); return; } const u = R();
     if (S.ev && S.ev.k === 'gather' && R() < .6) { yield* this.goZone('plaza'); yield* this.sec(3); return; } if (S.ev && S.ev.k === 'bellrace' && !S.ev.done && R() < .4) { yield* this.run({ u: ['bell', 'ring'] }); return; } if (S.ev && S.ev.k === 'chest' && R() < .4) { yield* this.run({ x: 'chest' }); return; }
     if (u < .36 && p.quest) { yield* this.run(p.quest.w.c.plan); return; } if (u < .46) { this.talk(CHAT[Math.floor(R() * CHAT.length)]); yield* this.sec(1.5); return; } if (u < .56) { const x = this.any(); if (x) { yield* this.goto(x.x, x.z, x.room, 1.6); this.face(x.x, x.z); yield* this.sec(1); if (R() < .6) S.emote(p.id, Object.keys(EMOTES)[Math.floor(R() * 18)]); yield* this.sec(1.5); } return; }
-    if (u < .66) { const a = R() * 6.28, r = 4 + R() * 9; yield* this.goto(p.x + Math.cos(a) * r, p.z + Math.sin(a) * r, p.room, 1); yield* this.sec(R() * 2); return; } let c; do c = asks[Math.floor(R() * asks.length)]; while (c.cat === 'talk' || c.lv > 2 || c.id === 'alone' || c.id === 'poor'); yield* this.run(c.plan);
+    if (u < .66) { const a = R() * 6.28, r = 4 + R() * 9; yield* this.goto(p.x + Math.cos(a) * r, p.z + Math.sin(a) * r, p.room, 1); yield* this.sec(R() * 2); return; } let c; do c = asks[Math.floor(R() * asks.length)]; while (!S.can(c) || c.cat === 'talk' || c.lv > 2 || c.id === 'alone' || c.id === 'poor'); yield* this.run(c.plan);
   }
   any() { const L = this.S.alive().filter(q => q !== this.p && !q.dying && !q.hide), H = L.filter(q => !q.bot); const M = H.length && this.R() < .5 ? H : L; return M[Math.floor(this.R() * M.length)]; }
   *tempt() {
     const S = this.S, p = this.p, R = this.R, q = this.any(); if (!q || !q.curses.length) return; const c = q.curses[Math.floor(R() * q.curses.length)].c, real = R() < [.3, .42, .55][this.lv - 1]; if (real && COUNTER[c.id]) { yield* this.run({ ...COUNTER[c.id], who: q.id }); return; }
-    if (R() < .6) { yield* this.goto(q.x, q.z, q.room, 2.6); if (!q.alive) return; this.face(q.x, q.z); } let k = real && c.q ? c : null; for (let i = 0; !k && i < 30; i++) { const d = asks[Math.floor(R() * asks.length)]; if (d.lv < 3 && !q.curses.some(w => w.c === d)) k = d; } if (k) S.invite(p.id, q.id, k.id, Math.floor(R() * k.lure.length)); yield* this.sec(1.5);
+    if (R() < .6) { yield* this.goto(q.x, q.z, q.room, 2.6); if (!q.alive) return; this.face(q.x, q.z); } let k = real && c.q ? c : null; for (let i = 0; !k && i < 30; i++) { const d = asks[Math.floor(R() * asks.length)]; if (d.lv < 3 && S.can(d) && !q.curses.some(w => w.c === d)) k = d; } if (k) S.invite(p.id, q.id, k.id, Math.floor(R() * k.lure.length)); yield* this.sec(1.5);
   }
+
+  // ── 海賊との戦い ──
+  *forge(k) { const o = OBJ.find(o => o.t === 'forge'); if (this.p.coin < ITEMS[k].buy) yield* this.x_coins({ n: 3 }); if (this.p.coin < ITEMS[k].buy || !(yield* this.goto(o.x, o.z, 0, 1.9))) return false; yield* this.free(); this.face(o.x, o.z); this.act({ o: o.id, v: 'make', k }); yield* this.sec(.8); yield* this.free(); return true; }
+  gun() { const S = this.S, W = S.raid, G = OBJ.filter(o => o.t === 'gun'), [x, z] = W.fight && W.F.size ? [...W.F.values()].map(f => [f.x, f.z])[0] : W.ship(); return G.map(o => [Math.hypot(o.x - x, o.z - z), o]).sort((a, b) => a[0] - b[0])[0]; }
+  *ready() { // したく：武器・防具・罠・食べもの・砲台
+    const S = this.S, p = this.p, R = this.R, W = S.raid, C = [...S.dyn.values()].filter(o => o.t === 'crate'); if (R() < .1) this.talk(['じゅんび いそげー！', '武器もった？', '罠しかけよう！', 'なべに 食べもの入れよう', '敵がきたぞ！'][Math.floor(R() * 5)]);
+    if (C.length && (!p.wep || R() < .3)) { yield* this.use('crate', 'open'); return; } const L = FORGE.filter(k => ITEMS[k].buy <= p.coin); if (!p.wep) { const w = L.filter(k => ITEMS[k].wep); if (w.length) yield* this.forge(w[w.length - 1 - Math.floor(R() * Math.min(2, w.length))]); else if (!(yield* this.use('tree', 'shake')) || !(yield* this.item('wstick'))) yield* this.x_coins({ n: 2 }); return; } if (this.has(isTrap) >= 0) { yield* this.x_settrap({}); return; }
+    const u = R(); if (u < .2 && !p.arm && L.some(k => ITEMS[k].arm)) yield* this.forge(L.filter(k => ITEMS[k].arm).pop()); else if (u < .42 && L.some(isTrap)) { const t = L.filter(isTrap); yield* this.forge(t[Math.floor(R() * t.length)]); } else if (u < .72) yield* this.x_potput({}); else if (u < .9 && W.sunk < 3) { const [d, o] = this.gun(); if (d < 40 && (yield* this.goto(o.x, o.z, 0, 1.6))) { yield* this.free(); this.act({ o: o.id, v: 'fire' }); yield* this.sec(2); } } else if (this.has(isFood) < 0) yield* this.item(isFood); else { yield* this.goto(GEM.x + R() * 6 - 3, GEM.z + 2 + R() * 3, 0, 1); yield* this.sec(1); }
+  }
+  hurtOK() { const p = this.p; return p.alive && !p.dying && !p.down; }
+  *battle() {
+    const S = this.S, p = this.p, R = this.R, W = S.raid, D = S.P.find(q => q !== p && q.down && !q.dying && q.room === p.room && q.down - S.t > 3 && Math.hypot(q.x - p.x, q.z - p.z) < 15 && !S.P.some(o => o !== p && o.ai && o.ai.aid === q.id)); if (D && R() < .75) { this.aid = D.id; yield* this.x_rescue({ who: D.id }); this.aid = null; return; }
+    if (p.hp < 48) { const i = this.has(isFood); if (i >= 0) { yield* this.useItem(isFood, 'eat'); return; } const pot = OBJ.find(o => o.t === 'pot'); if ((S.os[pot.id] || {}).n > 0 && R() < .7) { yield* this.use('pot', 'eat'); return; } } if (this.has(isTrap) >= 0 && W.F.size && R() < .4) { yield* this.x_settrap({ now: 1 }); return; }
+    const F = [...W.F.values()]; if (!F.length) { const l = W.path && W.path[Math.max(0, W.path.length - 6)] || [GEM.x, GEM.z]; yield* this.goto(l[0] + R() * 4 - 2, l[1] + R() * 4 - 2, 0, 1.5, { max: 8 }); yield* this.sec(.8); return; } if (R() < .1) { const [d, o] = this.gun(); if (d < 30 && Math.hypot(o.x - p.x, o.z - p.z) < 14 && !((S.os[o.id] || {}).cd > S.t)) { yield* this.use('gun', 'fire'); return; } }
+    const f = F.map(f => [Math.hypot(f.x - p.x, f.z - p.z) + .5 * Math.hypot(f.x - GEM.x, f.z - GEM.z) + (f.D.boss ? 2 : 0) + R() * 6, f]).sort((a, b) => a[0] - b[0])[0][1]; if (R() < .03) this.talk(['まかせて！', '宝玉をまもれ！', 'いくぞー！', 'こっちに きたー！'][Math.floor(R() * 4)]); yield* this.duel(f, 7 + R() * 4);
+  }
+  // 1体と戦う。地面の「あぶない所」が見えたら、かしこさに応じてよける
+  *duel(f, T, stop) {
+    const S = this.S, p = this.p, b = this.b, R = this.R, W = S.raid, e = S.t + T, lv = this.lv - 1; let seen = null, dodge = 0; yield* this.leave(); if (p.room) yield* this.goto(DOORS[p.room].x, DOORS[p.room].z + 1.5, 0, 1); while (S.t < e && W.F.has(f.id) && W.fight && this.hurtOK()) {
+      if (stop && stop()) return true; if (p.hp < 40 && this.has(isFood) >= 0 && !stop) return; const z = W.danger(p.x, p.z, .4); if (z && z.act !== seen) { seen = z.act; dodge = R() < [.3, .55, .8][lv] ? S.t + .12 + R() * .3 : 0; } if (z && dodge && S.t > dodge) { const q = z.q; let dx = p.x - q.x, dz = p.z - q.z; if (q.k !== 'c') { const c = Math.cos(q.a), s = Math.sin(q.a), v = dx * c - dz * s; dx = c * (v < 0 ? -1 : 1) - (q.k === 'f' ? s * -.8 : 0); dz = -s * (v < 0 ? -1 : 1) + (q.k === 'f' ? c * .8 : 0); } const l = Math.hypot(dx, dz) || 1; this.i.x = dx / l; this.i.z = dz / l; this.i.run = true; yield; continue; }
+      const w = p.wep ? ITEMS[p.wep].wep : { r: 1.25 }, dx = f.x - b.x, dz = f.z - b.z, d = Math.hypot(dx, dz), m = d - f.D.r, far = w.shot ? w.r * .75 : w.r * .85; if (m > far || w.shot && !gridOf(0).los(b.x, b.z, f.x, f.z)) { if (d < 9 && gridOf(0).los(b.x, b.z, f.x, f.z)) { this.i.x = dx / d; this.i.z = dz / d; this.i.run = m > far + 1; } else if (!(yield* this.goto(f.x, f.z, 0, Math.max(1.4, far + f.D.r - .3), { f: () => W.F.has(f.id) && !W.danger(b.x, b.z, .2) ? f : null, max: 5, run: true }))) { yield* this.sec(.2); if (!W.F.has(f.id)) return; } yield; continue; }
+      if (w.shot && m < 2.6) { this.i.x = -dx / d; this.i.z = -dz / d; } if (S.t >= (p.acd || 0) && p.busy <= S.t) { this.face(f.x, f.z); this.act({ atk: 1 }); yield; const q = S.t + R() * [.55, .3, .12][lv]; while (S.t < q) yield; } yield;
+    } return true;
+  }
+  foes(P) { const p = this.p; return [...this.S.raid.F.values()].filter(f => !P || !P.t || (P.t === 'boss' ? f.D.boss : f.t === P.t)).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)); }
+  *x_swing(P) { yield* this.leave(); for (let i = 0; i < (P.n || 1); i++) { yield* this.free(); while (this.S.t < (this.p.acd || 0)) yield; this.act({ atk: 1 }); yield* this.sec(.1); } return true; }
+  *x_fist() { if (this.p.wep) { yield* this.free(); this.act({ un: 'wep' }); yield* this.sec(.3); } return yield* this.x_swing({ n: 1 }); }
+  *x_strike(P) { for (let k = 0; k < 6; k++) { const f = this.foes(P)[0]; if (!f) return false; yield* this.duel(f, 8); } return true; } *x_slay(P) { for (let k = 0; k < 7; k++) { const f = this.foes(P)[0]; if (!f) return false; yield* this.duel(f, 9); if (!this.hurtOK()) return false; } return true; }
+  *x_bossnear(P) { const f = this.foes({ t: 'boss' })[0]; if (!f) return false; yield* this.duel(f, P.t + 3); return true; }
+  *x_behurt(P) { const S = this.S, p = this.p, h = P.hp === undefined ? p.hp - 1 : P.hp, T = S.t + (P.hp === undefined ? 12 : 30); while (S.t < T && p.hp > h && this.hurtOK()) { const f = this.foes()[0]; if (!f) return false; if (!(yield* this.goto(f.x, f.z, 0, 1.7, { f: () => S.raid.F.has(f.id) ? f : null, max: 14 }))) return false; yield* this.sec(1); } return true; }
+  *x_rescue(P) { const S = this.S, p = this.p, L = S.P.filter(q => q !== p && q.down && !q.dying && !q.room), q = P.who !== undefined ? S.byP(P.who) : L.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; if (!q || !q.down) return false; if (!(yield* this.goto(q.x, q.z, q.room, 1.5, { max: 9, run: true })) || !q.down) return false; yield* this.free(); this.face(q.x, q.z); this.act({ p: q.id, v: 'help' }); yield* this.sec(1.8); return true; } *x_berescued() { yield* this.sec(3); return true; }
+  *x_heal() { if (this.has(isFood) < 0) { const pot = OBJ.find(o => o.t === 'pot'); if ((this.S.os[pot.id] || {}).n > 0) return yield* this.use('pot', 'eat'); if (!(yield* this.getItem(isFood))) return false; } return yield* this.useItem(isFood, 'eat'); }
+  *x_settrap(P) { if (this.has(isTrap) < 0 && !(yield* this.forge('tclip'))) return false; if (P.now) { yield* this.useItem(isTrap, 'set'); return true; } const W = this.S.raid, L = W.on && W.path || [[GEM.x + 4, GEM.z + 4]], q = L[Math.floor(L.length * (.35 + this.R() * .5))]; yield* this.goto(q[0] + this.R() * 1.6 - .8, q[1] + this.R() * 1.6 - .8, 0, .8); return yield* this.useItem(isTrap, 'set'); } *x_trapfoe() { return yield* this.x_settrap({}); }
+  *x_gemnear(P) { const a = this.R() * 6.28; yield* this.goto(GEM.x + Math.cos(a) * 2, GEM.z + Math.sin(a) * 2, 0, .7); yield* this.sec(P.t); return true; }
+  *x_equipw() { const k = i => ITEMS[i].wep; if (this.has(k) >= 0) return yield* this.useItem(k, 'equip'); return (yield* this.forge(this.p.wep === 'wpan' ? 'wspear' : 'wpan')) && (this.has(k) < 0 || (yield* this.useItem(k, 'equip'))); } *x_equipa() { const k = i => ITEMS[i].arm; if (this.has(k) >= 0) return yield* this.useItem(k, 'equip'); return yield* this.forge(this.p.arm === 'alid' ? 'aleather' : 'alid'); }
+  *x_shootw() { if (!(this.p.wep && ITEMS[this.p.wep].wep.shot)) { if (this.has('wsling') < 0) yield* this.forge('wsling'); if (this.has('wsling') >= 0) yield* this.useItem('wsling', 'equip'); } return yield* this.x_swing({ n: 1 }); } *x_forge() { return yield* this.forge(this.p.coin >= 6 ? 'alid' : 'tclip'); }
+  *x_potput() { if (this.has(isFood) < 0) { const L = this.objs('crop'); if (L.length && this.R() < .5) { for (let i = 0; i < 2; i++) yield* this.use('crop', 'pull'); } else yield* this.getItem(isFood); } if (this.has(isFood) < 0) return false; return yield* this.use('pot', 'put'); } *x_soup() { const pot = OBJ.find(o => o.t === 'pot'); if (!((this.S.os[pot.id] || {}).n > 0)) yield* this.x_potput(); return yield* this.use('pot', 'eat'); }
 
   // ── 部品 ──
   *sec(t) { const e = this.S.t + t; while (this.S.t < e) yield; } *free() { let n = 0; while (this.p.busy > this.S.t || this.b.path) { yield; if (n++ > 400) return; } }
@@ -81,7 +118,7 @@ export class Bot {
   has(k) { return this.p.bag.findIndex(b => typeof k === 'function' ? k(b.k) : b.k === k); }
   *getItem(k) { // ほしいものを手に入れる
     if (this.has(k) >= 0) return true; if (typeof k !== 'function' && [...this.S.items.values()].some(i => i.k === k) || typeof k === 'function') { if (yield* this.item(k)) return this.has(k) >= 0; } if (typeof k === 'function') { yield* this.use('tree', 'shake', ['apple', 'orange', 'peach'][Math.floor(this.R() * 3)]); yield* this.item(k); return this.has(k) >= 0; }
-    if (['apple', 'orange', 'peach', 'cherry'].includes(k)) { for (let i = 0; i < 3 && this.has(k) < 0; i++) { yield* this.use('tree', 'shake', k); yield* this.sec(.3); yield* this.item(k); } } else if (SRC[k]) { yield* this.run(SRC[k]); if (this.has(k) < 0) yield* this.item(k); } else if (ITEMS[k].buy) yield* this.use('goods', 'buy', k); else if (k === 'gift') yield* this.item('gift'); return this.has(k) >= 0;
+    if (['apple', 'orange', 'peach', 'cherry'].includes(k)) { for (let i = 0; i < 3 && this.has(k) < 0; i++) { yield* this.use('tree', 'shake', k); yield* this.sec(.3); yield* this.item(k); } } else if (SRC[k]) { yield* this.run(SRC[k]); if (this.has(k) < 0) yield* this.item(k); } else if (FORGE.includes(k) && !isFood(k)) yield* this.forge(k); else if (ITEMS[k].buy) yield* this.use('goods', 'buy', k); else if (k === 'gift') yield* this.item('gift'); return this.has(k) >= 0;
   }
   *useItem(k, v = 'use') { const i = this.has(k); if (i < 0) return false; yield* this.free(); this.act({ i, v }); yield* this.sec(1.2); yield* this.free(); return true; }
   who(P) { return P.who !== undefined ? this.S.byP(P.who) : this.any(); }
