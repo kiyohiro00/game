@@ -225,6 +225,15 @@ footer{position:relative;background:var(--ink);color:#fff;font-weight:700;text-a
 // 文字は濃い色で重ねるので、color と accent は明るめの色にしてください。
 const GAMES = [
   {
+    path: 'alen-camper/',
+    title: 'アレンH ミライ ― 実写のような3Dキャンピングカー',
+    genre: '3Dビューアー',
+    desc: '軽量キャブコン「アレンH ミライ」（AtoZ、マツダ ボンゴトラック）を、Blenderで実寸から起こした3Dモデル。外をぐるりと眺め、ドアを開けて中へ入り、ダイニング、キッチン、2段ベッド、バンクベッド、運転席を見てまわれる。昼と夜の切り替え、寸法と設備名の表示、好きな高さで切って見る間取りつき。',
+    tags: ['実寸 4,620mm', '昼 / 夜', 'スマホ / PC', '音なし'],
+    thumb: 'alen-camper/thumb.jpg',
+    color: '#FFB68C', accent: '#25B89A', icon: 'camper'
+  },
+  {
     path: 'ukkari-island/',
     title: 'うっかり島 — やったら昇天',
     genre: 'オンライン対戦パーティー',
@@ -336,6 +345,9 @@ const ICONS = {
     <ellipse cx="57" cy="63" rx="2.800" ry="4.200" fill="${INK}"/><ellipse cx="71" cy="63" rx="2.800" ry="4.200" fill="${INK}"/><path class="s" style="--w:2.6" stroke="${INK}" d="M60 71Q64 75 68 71"/>`,
   sword: `<g transform="rotate(38 50 50)"><path fill="#e6f2ff" d="M50-8L59 5V60H41V5Z"/><path fill="#8dbcff" d="M50-8L59 5V60H50Z"/><rect x="44.500" y="68" width="11" height="22" fill="#6a3fb5"/><path class="s" style="--w:3" stroke="#a884e6" d="M46 75H54M46 82H54"/>
     <rect x="24" y="59" width="52" height="11" rx="5.500" fill="#ffc31f"/><circle cx="50" cy="64.500" r="7" fill="#ff4a5e"/><circle cx="50" cy="95" r="8" fill="#ffc31f"/></g>`,
+  camper: `<path fill="#fff" d="M4 22C4 12 14 9 26 9H84A12 12 0 0 1 96 21V72A6 6 0 0 1 90 78H14A8 8 0 0 1 6 70C6 60 8 53 14 47L18 40H12C7 40 4 36 4 31Z"/><path fill="#d9e2f3" d="M6 64H96V72A6 6 0 0 1 90 78H14A8 8 0 0 1 6 70Z"/>
+    <path fill="#2fb8ff" d="M21 45H36V59H15C15 53 18 49 21 45Z"/><rect x="44" y="24" width="17" height="47" rx="6" fill="#ff5c8d"/><rect x="48" y="29" width="9" height="17" rx="3" fill="#d8f3ff"/><rect x="68" y="26" width="20" height="15" rx="4" fill="${INK}"/><path fill="#5d7dd6" d="M72 26H79L73 41H72A4 4 0 0 1 68 37V30A4 4 0 0 1 72 26Z"/>
+    <path fill="#ffc31f" d="M66 49H96V57H66Z"/><circle cx="10" cy="66" r="4" fill="#ffc31f"/><circle cx="28" cy="80" r="12" fill="${INK}"/><circle cx="76" cy="80" r="12" fill="${INK}"/><circle cx="28" cy="80" r="5" fill="#e8eefb"/><circle cx="76" cy="80" r="5" fill="#e8eefb"/>`,
   pad: `<path fill="#7a4dff" d="M28 26H72C90 26 99 48 97 68C96 82 82 82 74 72L68 65H32L26 72C18 82 4 82 3 68C1 48 10 26 28 26Z"/><path fill="#fff" d="M24 36H32V42H38V50H32V56H24V50H18V42H24Z"/><circle cx="76" cy="40" r="5" fill="#ffd21f"/><circle cx="67" cy="51" r="5" fill="#ff5c8d"/>`
 };
 const sticker = name => { const s = ICONS[name] || ICONS.pad; return `<svg class="stk" viewBox="0 0 100 100" aria-hidden="true"><g class="cast">${s}</g><g class="back">${s}</g><g>${s}</g></svg>`; };
