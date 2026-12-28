@@ -7,7 +7,16 @@ const seg = (p, i) => { const a = p[Math.max(0, i - 1)], b = p[Math.min(p.length
 const wireMat = (color, op, d0, d1) => { const m = new THREE.LineBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false }); m.customProgramCacheKey = () => 'wire' + d0 + '_' + d1; m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vZ;').replace('#include <project_vertex>', '#include <project_vertex>\nvZ=-mvPosition.z;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vZ;').replace('#include <opaque_fragment>', `#include <opaque_fragment>\ngl_FragColor.a*=smoothstep(${d1.toFixed(1)},${d0.toFixed(1)},vZ);`); }; return m; };
 const chunked = (scene, mat, attrs, size = 420) => { const m = new Map(); return { at(x, z) { const k = Math.floor(x / size) + ',' + Math.floor(z / size); if (!m.has(k)) m.set(k, new Mesher(attrs)); return m.get(k); }, done(o = {}) { const out = []; for (const M of m.values()) { if (!M.i.length) continue; const q = new THREE.Mesh(M.geo(), mat); q.castShadow = o.cast !== false; q.receiveShadow = true; q.matrixAutoUpdate = false; scene.add(q); out.push(q); } return out; } }; };
 
+// 橋の端が地面から浮いている所は、端に向かって橋を下げて道につなぐ
+function seatBridges() {
+  const key = (p) => Math.round(p[0] * 2) + ',' + Math.round(p[1] * 2), G = new Map(), land = new Set(), low = new Map(); const node = (p) => { const k = key(p); if (!G.has(k)) G.set(k, { p: [], to: [] }); G.get(k).p.push(p); return k; };
+  for (const r of D.map.roads) if (r.b) r.p.forEach((p, i) => { const k = node(p); if (i) { const q = r.p[i - 1], j = key(q), l = Math.hypot(p[0] - q[0], p[1] - q[1]); G.get(k).to.push([j, l]); G.get(j).to.push([k, l]); } }); for (const r of D.map.roads) if (!r.b) for (const p of r.p) land.add(key(p));
+  const ends = [...G].filter(([k, n]) => land.has(k) && (n.to.length === 1 || n.p.some((p) => D.map.roads.some((r) => r.b && (r.p[0] === p || r.p.at(-1) === p))))).map(([k]) => k);
+  for (const e of ends) { const dist = new Map([[e, 0]]), Q = [e]; let far = 1e9; while (Q.length) { const k = Q.shift(), d = dist.get(k); if (d > 90) continue; for (const [j, l] of G.get(k).to) if (d + l < (dist.get(j) ?? 1e9)) { dist.set(j, d + l); Q.push(j); if (ends.includes(j)) far = Math.min(far, d + l); } } const p = G.get(e).p[0], gap = p[2] + .07 - hAt(p[0], p[1]); if (gap < .06) continue; const R = Math.min(Math.max(8, gap / .075), far * .45); for (const [k, d] of dist) if (d < R) low.set(k, Math.max(low.get(k) || 0, gap * (1 - d / R))); }
+  for (const [k, v] of low) for (const p of G.get(k).p) p[2] = Math.max(p[2] - v, hAt(p[0], p[1]) - .07);
+}
 export function buildBridges(scene) {
+  seatBridges();
   const C = chunked(scene, std({ roughness: .9 })); D.decks = []; const asp = [.062, .064, .068], con = [.42, .415, .40], line = [.75, .75, .73];
   for (const r of D.map.roads) {
     if (!r.b) continue; const p = r.p, n = p.length, w = r.w + (r.w > 4 ? .8 : 0), foot = r.w <= 3.5, th = foot ? .45 : 1.0, M = C.at(p[n >> 1][0], p[n >> 1][1]); let gmin = 1e9; for (const q of p) gmin = Math.min(gmin, hAt(q[0], q[1])); const Q = p.map((q, i) => { const [dx, dz] = seg(p, i); return { x: q[0], y: q[2] + .12, z: q[1], nx: dz, nz: -dx }; });
@@ -89,7 +98,7 @@ export function buildStreet(scene) {
   // 街灯の灯り
   const lg = new THREE.InstancedMesh(new THREE.BoxGeometry(.66, .05, .22), lampM, Math.max(1, lamps.length)); lamps.forEach((l, i) => { q.position.set(l[0], l[1], l[2]); q.rotation.set(0, -l[3], 0); q.updateMatrix(); lg.setMatrixAt(i, q.matrix); }); scene.add(lg); D.lamps = lamps;
   const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(lamps.flatMap((l) => [l[0], l[1] + .1, l[2]]), 3)); const pm = new THREE.PointsMaterial({ color: 0xffc888, size: 2.6, sizeAttenuation: false, map: canvasTex(32, 32, (g) => { const r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, '#fff'); r.addColorStop(.45, '#bbb'); r.addColorStop(1, '#000'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); }), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), pts = new THREE.Points(pg, pm); pts.frustumCulled = false; scene.add(pts);
-  P.done(); const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wires, 3)); const wl = new THREE.LineSegments(wg, wireMat(0x1b1d20, .8, 18, 120)); scene.add(wl);
+  D.poles = used; P.done(); const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wires, 3)); const wl = new THREE.LineSegments(wg, wireMat(0x1b1d20, .8, 18, 120)); scene.add(wl);
   return (dt, t, cam) => { lampM.emissiveIntensity = U.uNight.value * 9; pts.visible = U.uNight.value > .05 && cam.position.y > 30; pm.opacity = U.uNight.value * .8; wl.visible = cam.position.y < 260; const s = Math.floor(t * 2); if (s !== last) { last = s; sigL.forEach((l, i) => sg.setColorAt(i, D.phase(l.hd, t) === l.k ? cOn[l.k] : cOff)); if (sg.instanceColor) sg.instanceColor.needsUpdate = true; } };
 }
 

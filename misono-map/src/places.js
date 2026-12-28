@@ -20,8 +20,9 @@ export const TOUR = [
   { name: '埼玉スタジアム2002', text: '約6万3,700人を収容する、サッカー専用スタジアム。', a: { x: -615, z: -555, d: 370, yaw: .55, pitch: .20, up: 14 }, b: { yaw: 1.35, pitch: .42, d: 330 }, T: 14 },
 ];
 export function buildLabels() {
-  const root = document.querySelector('#labels'), L = []; const mk = (t, cls, x, y, z, pr, far) => { const e = document.createElement('div'); e.className = 'lb ' + cls; e.innerHTML = '<span></span>'; e.firstChild.textContent = t; root.append(e); L.push({ e, x, y, z, pr, far, on: false, w: 0 }); };
+  const root = document.querySelector('#labels'), L = []; const mk = (t, cls, x, y, z, pr, far) => { const e = document.createElement('div'); e.className = 'lb ' + cls; e.innerHTML = '<span></span>'; e.firstChild.textContent = t; root.append(e); const l = { e, x, y, z, pr, far, on: false, w: 0 }; L.push(l); return l; };
   for (const p of PLACES) mk(p.name, 'big', p.x, hAt(p.x, p.z) + p.up, p.z, 0, 5200);
+  { const l = mk('キャンピングカー', 'big', 0, 0, 0, 0, 1600); D.camperLabel = (s, off) => { l.x = s.x; l.y = s.y + 3.1; l.z = s.z; l.far = off ? 0 : 1600; }; }
   const seen = new Set(PLACES.map((p) => p.name)), skip = /transit|bicycle|artwork|grandstand|parking|^etc$|^yes$|station$/; const PR = { neighbourhood: [1, 2400, 'area'], quarter: [1, 2400, 'area'], school: [2, 1000, ''], university: [2, 1100, ''], park: [3, 700, 'green'], mall: [2, 900, ''], supermarket: [3, 600, ''], hotel: [3, 800, ''], library: [3, 500, ''], fire_station: [3, 600, ''], place_of_worship: [4, 380, ''], pitch: [4, 420, 'green'] };
   for (const [n, x, z, k] of D.map.poi) { if (skip.test(k) || seen.has(n) || /イオンモール|スタンド$|\(/.test(n)) continue; seen.add(n); const [pr, far, c] = PR[k] || [5, 240, '']; const b = D.hit(x, z); mk(n, c, x, (b ? b.g + b.h : hAt(x, z)) + (c === 'area' ? 40 : 2.5), z, pr, far); }
   const v = new THREE.Vector3(), boxes = []; let fr = 0;

@@ -150,6 +150,7 @@ export function buildBuildings(scene, tex, skip) {
   // 当たり判定用の升目
   const cell = 24, grid = new Map(); B.forEach((b, i) => { if (b.hide && !b.solid) return; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const p of b.r) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); } for (let i0 = Math.floor(x0 / cell); i0 <= Math.floor(x1 / cell); i0++) for (let j0 = Math.floor(z0 / cell); j0 <= Math.floor(z1 / cell); j0++) { const k = i0 + ',' + j0; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(i); } });
   D.hit = (x, z) => { for (const i of grid.get(Math.floor(x / cell) + ',' + Math.floor(z / cell)) || []) if (pip(x, z, B[i].r)) return B[i]; return null; };
+  D.blocks = (x, z, r) => { const o = new Set(); for (let i = Math.floor((x - r) / cell); i <= Math.floor((x + r) / cell); i++) for (let j = Math.floor((z - r) / cell); j <= Math.floor((z + r) / cell); j++) for (const k of grid.get(i + ',' + j) || []) o.add(B[k]); return [...o]; };
   D.extraPick = []; D.pick = (ray) => { const h = ray.intersectObjects([...list, ...D.extraPick], false)[0]; if (!h) return null; if (h.object.userData.b) return { b: h.object.userData.b, i: -1, p: h.point }; const idx = h.object.userData.idx, v = h.face.a; let bi = -1; for (let i = 0; i < idx.length; i += 2) { if (idx[i] > v) break; bi = idx[i + 1]; } return bi < 0 ? null : { b: B[bi], i: bi, p: h.point }; };
   return { grp, list };
 }
