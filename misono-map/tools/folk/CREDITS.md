@@ -23,7 +23,7 @@ W=/作業場所
 bash fetch.sh $W
 python extract.py $W/ex $(find $W/dl/rbf/Assets/Avatars -name '*.fbx')
 python exanim.py $W/an $(find $W/dl/rbf/Assets/Animations -name '*.fbx')
-python make.py $W                      # 3分ほど。末尾に suit,girl のように名前を書くと、その人だけ作る
+python make.py $W                      # 4分ほど。末尾に suit,girl のように名前を書くと、その人だけ作る
 node pack.mjs $W ../../data/folk.bin
 python tex.py $W ../../data
 ```
