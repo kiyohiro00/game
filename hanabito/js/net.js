@@ -6,7 +6,7 @@ import { createWorld, step } from './sim.js';
 import { Bot } from './ai.js';
 import { CHARS } from './chars.js';
 
-export const VER = 2, PRE = 'hanabito-v1-';
+export const VER = 3, PRE = 'hanabito-v1-';
 const MAXP = 9;
 export const clock = { now: () => performance.now() }, now = () => clock.now();
 function peerOpts() { const q = new URLSearchParams(location.search).get('peer'); if (!q) return { debug: 0 }; const [host, port] = q.split(':'); return { host, port: +port, path: '/', secure: false, debug: 0, config: { iceServers: [] } }; } // ?peer= は開発用（手元の仲介サーバーを使う）
@@ -76,7 +76,7 @@ const clean = s => String(s || 'ゲスト').replace(/[<>&"'`\u0000-\u001f\u200b-
 function tokenOf() { let t = ''; try { t = sessionStorage.getItem('hb_token') || ''; } catch { } if (!t) { const a = new Uint32Array(3); crypto.getRandomValues(a); t = [...a].map(v => v.toString(36)).join(''); try { sessionStorage.setItem('hb_token', t); } catch { } } return t; }
 
 // ── 試合の同期 ──
-const CRIT = { ko: 1, end: 1, finish: 1, ult: 1, sudden: 1, go: 1, ready: 1 };
+const CRIT = { ko: 1, end: 1, finish: 1, ult: 1, sudden: 1, go: 1, ready: 1, chap: 1, arena: 1, fight: 1, wave: 1, areaclear: 1, bossin: 1, bossdown: 1, final: 1, finalshot: 1, over: 1, retry: 1, offer: 1, charmget: 1, storyend: 1, stun: 1, rage2: 1, renpatsu: 1, uselan: 1 }; // まちがえて出すと目立つものは、全員ぶんの入力がそろってから出す
 export class NetGame {
   constructor(room, cfg, me, host, snap) {
     this.room = room; this.cfg = cfg; const DELAY = this.D = cfg.delay || 2; this.me = me; this.host = host; this.n = cfg.slots.length; this.map = cfg.slots.map(s => s.seat); this.my = this.map.indexOf(me); this.log = []; this.out = []; this.W = createWorld(cfg, (t, o) => { this.log.push({ t, ...o }); }); this.inp = cfg.slots.map(() => new Map()); this.conf = cfg.slots.map(() => -1); this.ev = new Map(); this.seen = new Map(); this.snap = new Map(); this.roll = Infinity; this.done = -1; this.bots = cfg.slots.map((s, i) => host && s.cpu ? new Bot(i, s.lv) : null); this.stall = 0; this.skip = 0; this.peer = {}; this.gen = this.map.map(() => 0); this.hsh = new Map(); this.wait = new Map(); this.t = 0; this.rb = 0; this.last = NEUTRAL; this.base = 0; this.maxrb = 0; this.lastRecv = now(); this.desync = 0;
