@@ -1,4 +1,5 @@
 // 10人の能力値と技データ。
+import { FOES } from './foes.js';
 // hb: 当たり判定 { t:[開始,終了], p:[前,上], q:[終点の前,上], r:半径, d:威力, a:飛ばす角度, b:基礎ふっとばし, k:のび, g:グループ }
 const H = (t0, t1, x, y, r, d, a, b, k, o) => Object.assign({ t: [t0, t1], p: [x, y], r, d, a, b, k, g: 0, el: '' }, o);
 
@@ -244,7 +245,8 @@ export const CHARS = [
 const WIN = { hibana: 'どうだ、見たか！ たまやー！', ponta: 'ぽんぽこ、いい音したなあ', sui: 'ふふ、すくえなかったね', kon: '化かされたね、コン！', daru: '七転び八起き。それがワシだ！', yuki: 'とけそうなくらい、熱かった', iroha: 'この展開、ラノベで読んだとおり！', souma: 'よっしゃ！ お祝いにもう1回クレーンゲーム！', kanako: 'てげ楽しかったっちゃが！ また遊ぼうね！', hiroshi: '計算どおりです。AIと私の、いい仕事でした' };
 for (const c of CHARS) c.win = WIN[c.key];
 // いま使っている技データ（変身中は mv2 を優先する）
-export const moveOf = (f, k = f.mv) => { const c = CHARS[f.c]; return f.fm > 0 && c.mv2 && c.mv2[k] || c.mv[k]; };
+export const defOf = f => f.c < 100 ? CHARS[f.c] : FOES[f.c - 100];
+export const moveOf = (f, k = f.mv) => { const c = defOf(f); return f.fm > 0 && c.mv2 && c.mv2[k] || c.mv[k]; };
 export const CHAR_INDEX = Object.fromEntries(CHARS.map((c, i) => [c.key, i]));
 
 // アイテム
@@ -254,4 +256,5 @@ export const ITEMS = {
   ball: { name: 'スーパーボール', w: 2.4, throwable: 1 },
   tako: { name: 'たこ焼き', w: 1.8, eat: 1 },
   ramune: { name: 'ラムネ', w: 1.8, eat: 1 },
+  lan: { name: '提灯', w: 0, eat: 1 }, kake: { name: '灯りのかけら', w: 0, eat: 1 }, // ストーリーだけに出る
 };

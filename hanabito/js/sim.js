@@ -1,13 +1,17 @@
 // 対戦の計算本体。1フレーム(1/60秒)ずつ進む。状態 S はただの数値の入れ物なので、丸ごと保存・巻き戻しできる。
 import { clamp, approach, sgn, dsin, dcos, len, rnd, clone, B } from './math.js';
-import { CHARS, ITEMS, moveOf } from './chars.js';
+import { CHARS, ITEMS, moveOf, defOf } from './chars.js';
 import { STAGES, BLAST, DEPTH, initStage, stepStage } from './stages.js';
+import { initStory, stepStory, foeStep, foeHit, storyKO, storyHit, shadowInput, FPK, up, fellOut } from './story.js';
 
 export const K = { launch: .00385, dec: .0064, stun: .37, tumble: 74, count: 200 };
 export const FPS = 60;
 export const COINS = 3, SAVE = 540; // クレーンゲームに使える100円玉の数／セーブポイントの寿命
 const ACT = { idle: 1, walk: 1, run: 1, crouch: 1 };
-const chr = f => CHARS[f.c];
+export const chr = f => defOf(f);
+const jn = (f, c) => c.jumps - 1 + up(f, 'jmp'); // 空中ジャンプの回数（ストーリーのお守りで増える）
+// 足もとの床：[中心, 半分の幅]。対戦は1枚、ストーリーは近いほうの床を返す
+export function floorOf(W, x) { const L = W.S.sg.fl; if (!L) { const c = W.cfg.stage; return W.fl0 || (W.fl0 = [0, STAGES[c].W]); } let b = L[0], bd = 1e9; for (const s of L) { const d = Math.abs(x - s[0]) - s[1]; if (d < bd) { bd = d; b = s; } } return b; }
 const mvOf = f => moveOf(f);
 const formOf = f => f.fm > 0 ? chr(f).form : null; // 変身中だけの強さ
 const has = (o, k) => (o & k) !== 0;
@@ -22,7 +26,7 @@ export function createWorld(cfg, emit) {
     const x = cfg.slots.length === 2 ? [sp[0], sp[1]][i] : sp[i];
     S.F.push(newFighter(sl, i, x, cfg));
   });
-  return { cfg, S, emit: emit || (() => {}) };
+  const W = { cfg, S, emit: emit || (() => {}) }; if (cfg.mode === 'story') initStory(W, newFighter); return W;
 }
 function newFighter(sl, i, x, cfg) {
   const c = CHARS[sl.char];
@@ -35,7 +39,7 @@ function newFighter(sl, i, x, cfg) {
     fm: 0, fk: 0, cn: COINS, fd: 0, fb: -1,
   };
 }
-export const enemies = (S, f) => S.F.filter(o => o.tm !== f.tm && alive(o));
+export const enemies = (S, f) => S.F.filter(o => o.tm !== f.tm && alive(o) && !o.pr);
 export const alive = f => f.st !== 'dead' && f.st !== 'ghost' && f.st !== 'out';
 export const scaleOf = f => f.big > 0 ? 1 + .95 * Math.min(1, f.big / 20, (421 - f.big) / 20) : 1;
 const hh = f => (f.st === 'down' ? .7 : f.st === 'crouch' ? chr(f).h * .72 : chr(f).h) * scaleOf(f);
@@ -55,11 +59,12 @@ export function step(W, inp) {
     S.frz--; S.F.forEach((f, i) => buffer(f, inp[i], 1)); if (S.frz === 0) S.frzBy = -1; return;
   }
   const api = W.api || (W.api = makeApi(W));
-  stepStage(S, cfg, api);
+  const Q = S.q; if (Q) inp = stepStory(W, inp); else stepStage(S, cfg, api);
   const fast = S.sg.fort === 'hayate';
-  for (const f of S.F) stepFighter(W, f, S.ph === 'end' ? 27 : inp[f.s], fast);
+  for (const f of S.F) if (f.st !== 'out') stepFighter(W, f, S.ph === 'end' ? 27 : f.en ? (f.c < 100 ? shadowInput(W, f) : 27) : inp[f.s], fast);
   stepProjectiles(W); if (cfg.items || S.I.length) stepItems(W);
   detect(W);
+  if (Q) { for (const f of S.F) if (f.st !== 'out') storyKO(W, f); return; }
   if (S.ph === 'play') {
     for (const f of S.F) checkKO(W, f);
     if (S.time > 0 && !S.sd) { S.time--; if (S.time <= 600 && S.time > 0 && S.time % 60 === 0) W.emit('tick', { n: S.time / 60 }); }
@@ -107,18 +112,19 @@ function stepFighter(W, f, inp, fast) {
   if (f.fd > 0) f.fd--; if (f.fm > 0 && (f.fm > 1 || f.st !== 'atk') && --f.fm === 0) unform(W, f);
   if (f.st !== 'shield' && f.sh < 50) f.sh = Math.min(50, f.sh + .085);
   if (S.sg.fort === 'okugi' && f.tt % 6 === 0 && alive(f)) f.gz = Math.min(100, f.gz + .9);
-  const spd = (fast ? 1.35 : 1) * (f.sl ? .55 : 1) * (f.fm > 0 ? c.form.spd : 1);
+  const spd = (fast ? 1.35 : 1) * (f.sl ? .55 : 1) * (f.fm > 0 ? c.form.spd : 1) * (1 + .13 * up(f, 'spd'));
 
   switch (f.st) {
     case 'dead':
+      if (S.q) { if (f.sf >= 66) fellOut(W, f); return; }
       if (f.sf >= 66) { if (f.lives > 0) respawn(W, f); else if (W.cfg.ghost && S.F.length > 2 && S.ph === 'play') { f.st = 'ghost'; f.sf = 0; f.y = 7.6; f.x = clamp(f.x, -9, 9); f.a1 = 120; W.emit('ghost', { s: f.s }); } else f.st = 'out'; } return;
     case 'ghost':
-      f.x = clamp(f.x + ix * .045, -10.5, 10.5); f.y = 7.6 + dsin(f.sf * 3) * .25; if (ix) f.fc = sgn(ix); if (f.a1 > 0) f.a1--;
+      f.x = clamp(f.x + ix * (S.q ? .09 : .045), S.sg.cx - 10.5, S.sg.cx + 10.5); f.y = 7.6 + dsin(f.sf * 3) * .25; if (ix) f.fc = sgn(ix); if (f.a1 > 0) f.a1--;
       else if (f.bA || f.bS || f.bB) { f.a1 = 210; f.bA = f.bS = f.bB = 0; addP(S, { k: 'gbomb', s: f.s, tm: f.tm, x: f.x, y: f.y - .5, vx: ix * .02, vy: 0, life: 240, r: .32, d: 6, a: 70, b: 44, kg: .32, el: 'fire', fc: f.fc }); W.emit('throw', { s: f.s, x: f.x, y: f.y }); }
       return;
     case 'respawn': {
       f.y = 6.4 - 1.2 * Math.min(1, f.sf / 40); f.vx = f.vy = 0;
-      if (f.sf > 150 || (f.sf > 40 && (f.nb || ix || iy))) { setSt(f, 'air'); f.inv = 110; f.gnd = 0; f.jl = c.jumps - 1; } return;
+      if (f.sf > 150 || (f.sf > 40 && (f.nb || ix || iy))) { setSt(f, 'air'); f.inv = 110; f.gnd = 0; f.jl = jn(f, c); } return;
     }
     case 'held': {
       const a = S.F[f.gb]; if (!a || a.gb !== f.s || !(a.st === 'hold' || (a.st === 'atk' && a.mv.endsWith('throw')))) { f.gb = -1; setSt(f, 'air'); f.gnd = 0; f.vy = .1; f.inv = 6; return; }
@@ -132,6 +138,10 @@ function stepFighter(W, f, inp, fast) {
       const p = S.P.find(q => q.k === 'claw' && q.g === 2 + f.s); if (!p) { setSt(f, 'air'); f.gnd = 0; f.inv = 6; return; }
       f.x = p.x; f.y = p.y - c.h - .25; f.gnd = 0; f.pl = -1; f.vx = f.vy = f.kx = f.ky = 0; if (f.nb) p.v += 2; return;
     }
+    case 'cage': { // 敵のアームや闇の玉につかまっている。なかまがこわすと出られる
+      const p = S.F[f.gb]; if (!p || !alive(p) || p.gb !== f.s) { f.gb = -1; setSt(f, 'air'); f.gnd = 0; f.vy = .12; f.inv = 40; return; }
+      f.x = p.x; f.y = p.y + chr(p).hold; f.gnd = 0; f.pl = -1; f.vx = f.vy = f.kx = f.ky = 0; if (f.nb) p.hs -= 5; return;
+    }
     case 'ledge': ledge(W, f, ix, iy, pix); return;
     case 'dizzy': f.vx = approach(f.vx, 0, c.fric); if (f.nb) f.hs -= 2; if (--f.hs <= 0) setSt(f, 'idle'); if (!f.gnd) physAir(f, c, 0, 0, 1); move(W, f); return;
   }
@@ -144,6 +154,7 @@ function stepFighter(W, f, inp, fast) {
     move(W, f); return;
   }
   decay(f);
+  if (f.en && f.c >= 100) { foeStep(W, f, c); return; }
   if (f.st === 'down') { f.vx = approach(f.vx, 0, c.fric); if (f.sf > 14 && (f.bA || f.bS)) { startMove(W, f, 'getatk'); } else if (f.sf > (c.nodown ? 6 : 34) || (f.sf > 12 && (f.bG || f.bJ || Math.abs(ix) > 1))) { const r = Math.abs(ix) > 1 ? sgn(ix) : 0; setSt(f, 'getup'); f.inv = 18; f.a1 = r; } move(W, f); return; }
   if (f.st === 'getup' || f.st === 'tech') { f.vx = f.a1 * c.roll * .9 * (f.sf < 18 ? 1 : .2); if (f.sf >= 24) { f.vx = 0; setSt(f, 'idle'); } edgeStop(W, f); move(W, f); return; }
 
@@ -296,7 +307,7 @@ function stepMove(W, f, c, inp, ix, iy, spd) {
 }
 function tryGrab(W, f, g) {
   if (f.gb >= 0) return; for (const o of W.S.F) {
-    if (o.tm === f.tm || !alive(o) || o.inv || o.big > 0 || ['held', 'crane', 'ledge', 'respawn', 'down', 'bubble', 'frozen'].includes(o.st) || o.hl) continue;
+    if (o.tm === f.tm || !alive(o) || o.inv || o.big > 0 || o.bs || o.pr || ['held', 'crane', 'cage', 'ledge', 'respawn', 'down', 'bubble', 'frozen'].includes(o.st) || o.hl) continue;
     if (circleHit(f.x + f.fc * g[2], f.y + g[3], g[4], o)) {
       const p = o.gb >= 0 ? W.S.F[o.gb] : null; if (p) { p.gb = -1; o.gb = -1; }
       setSt(o, 'held'); o.gb = f.s; o.vx = o.vy = o.kx = o.ky = 0; o.hs = 0; setSt(f, 'hold'); f.gb = o.s; f.a1 = 60 + o.d * .3; o.it && dropItem(W, o); W.emit('grab', { s: f.s, x: o.x, y: o.y + .8 }); return;
@@ -304,7 +315,7 @@ function tryGrab(W, f, g) {
   }
 }
 function edgeStop(W, f) { // 地上技で足場から落ちない
-  if (!f.gnd) return; const nx = f.x + f.vx; let l, r; if (f.pl < 0) { const w = STAGES[W.cfg.stage].W; l = -w; r = w; } else { const p = W.S.sg.plats[f.pl]; l = p.x - p.w / 2; r = p.x + p.w / 2; }
+  if (!f.gnd) return; const nx = f.x + f.vx; let l, r; if (f.pl < 0) { const w = floorOf(W, f.x); l = w[0] - w[1]; r = w[0] + w[1]; } else { const p = W.S.sg.plats[f.pl]; l = p.x - p.w / 2; r = p.x + p.w / 2; }
   if ((nx > r && f.vx > 0) || (nx < l && f.vx < 0)) f.vx = 0;
 }
 const addP = (S, o) => { const p = { id: S.nid++, k: '', s: 0, tm: 0, x: 0, y: 0, vx: 0, vy: 0, t: 0, life: 60, m: 0, r: .3, d: 1, a: 45, b: 20, kg: .5, el: 'hit', fc: 1, v: 0, g: 0 }; for (const k in o) p[k] = o[k]; S.P.push(p); return p; };
@@ -330,7 +341,7 @@ const SP = {
     if (t === 14) addP(W.S, shot(f, 'senko', { x: f.x + f.fc * .5, y: f.y + .3, life: 600, r: .55, d: 7, a: 80, b: 46, kg: .74, el: 'fire', vy: -.02 }));
   },
   'hibana.ult': (W, f, t) => {
-    f.vx = f.vy = 0; if (t === 8) { const tx = clamp(f.x + f.fc * 4.4, -9, 9); addP(W.S, shot(f, 'shaku', { x: tx, y: 13, vy: -.2, life: 90, r: 4.1, d: 28, a: 50, b: 60, kg: .78, el: 'fire' })); } return false;
+    f.vx = f.vy = 0; if (t === 8) { const cx = W.S.sg.cx, tx = clamp(f.x + f.fc * 4.4, cx - 9, cx + 9); addP(W.S, shot(f, 'shaku', { x: tx, y: 13, vy: -.2, life: 90, r: 4.1, d: 28, a: 50, b: 60, kg: .78, el: 'fire' })); } return false;
   },
   'ponta.spN': (W, f, t) => {
     if (!f.gnd) f.vy = Math.max(f.vy, -.06);
@@ -357,7 +368,7 @@ const SP = {
   'sui.spS': (W, f, t) => { if (t < 6) { f.vx *= .8; f.vy = Math.max(f.vy, -.02); return false; } if (t < 26) { f.vx = f.fc * .2; f.vy = f.gnd ? 0 : t < 14 ? .045 : f.vy - .004; return false; } },
   'sui.spU': (W, f, t, ix) => { if (t < 8) { f.vx *= .7; f.vy = 0; return false; } if (t === 8) { f.gnd = 0; f.pl = -1; f.vy = .37; W.emit('geyser', { s: f.s, x: f.x, y: f.y }); } if (t < 30) { f.vx = ix * .026; f.vy -= .0058; return false; } },
   'sui.spD': (W, f, t) => { f.vx *= .85; if (!f.gnd) f.vy = Math.max(f.vy - .003, -.05); return false; },
-  'sui.ult': (W, f, t) => { f.vx = f.vy = 0; if (t === 6) addP(W.S, shot(f, 'school', { x: -f.fc * 15, y: clamp(f.y + 1, .9, 6), vx: f.fc * .27, life: 125, r: 1.95, d: 2.6, a: 40, b: 62, kg: .86, el: 'water' })); return false; },
+  'sui.ult': (W, f, t) => { f.vx = f.vy = 0; if (t === 6) addP(W.S, shot(f, 'school', { x: W.S.sg.cx - f.fc * 15, y: clamp(f.y + 1, .9, 6), vx: f.fc * .27, life: 125, r: 1.95, d: 2.6, a: 40, b: 62, kg: .86, el: 'water' })); return false; },
   'kon.spN': (W, f, t) => { if (t === 9 && !mine(W.S, f, 'pin').length) addP(W.S, shot(f, 'pin', { vx: f.fc * .31, life: 110, r: .42, d: 5.5, a: 62, b: 30, kg: .4, el: 'wind' })); },
   'kon.spS': (W, f, t) => {
     if (t < 8) { f.vx *= .7; f.vy = Math.max(f.vy, 0) * .5; return false; }
@@ -378,7 +389,7 @@ const SP = {
   'kon.ult': (W, f, t) => {
     f.vx = f.vy = 0; if (t === 1) { f.a2 = f.x; f.a3 = f.y; }
     const n = (t - 10) / 10; if (n >= 0 && n <= 9 && n === Math.floor(n)) {
-      const E = enemies(W.S, f).filter(o => o.st !== 'respawn' && Math.abs(o.x) < 13); if (E.length) {
+      const E = enemies(W.S, f).filter(o => o.st !== 'respawn' && Math.abs(o.x - W.S.sg.cx) < 13); if (E.length) {
         const o = E[n % E.length], last = n === 9; f.fc = n % 2 ? -1 : 1; f.x = o.x - f.fc * 1.05; f.y = Math.max(o.y, -3); f.gnd = 0; f.pl = -1;
         W.emit('slash', { s: f.s, x: o.x, y: o.y + .8, n }); if (last) { for (const e of E) hitFighter(W, e, { s: f.s, d: 8, a: 42, b: 50, k: .66, el: 'fox', fc: e.x >= 0 ? 1 : -1, x: e.x, y: e.y + .8 }); }
         else hitFighter(W, o, { s: f.s, d: 2, a: 90, b: 0, k: 0, el: 'fox', fc: f.fc, x: o.x, y: o.y + .8, set: [o.gnd ? 0 : -o.x * .003, .045, 16] });
@@ -488,7 +499,7 @@ const SP = {
   'hiroshi.spU': (W, f, t, ix) => { if (t < 7) { f.vx *= .7; f.vy = 0; return false; } if (t === 7) { f.gnd = 0; f.pl = -1; f.vy = .345; } if (t < 27) { if ((t - 7) % 6 === 0) W.emit('denpa', { s: f.s, x: f.x, y: f.y + .2 }); f.vx = ix * .03; f.vy -= .0042; return false; } if (t === 27) W.emit('denpa', { s: f.s, x: f.x, y: f.y + .8, n: 1 }); },
   'hiroshi.spD': (W, f, t) => { f.vx *= .85; if (t === 5) W.emit('predict', { s: f.s, x: f.x, y: f.y + 1 }); if (!f.gnd) f.vy = Math.max(f.vy - .003, -.05); return false; },
   'hiroshi.ai2': (W, f, t) => {
-    if (t === 1) { let b = null, bd = 6; for (const e of enemies(W.S, f)) { const d = len(e.x - f.x, e.y - f.y); if (d < bd) { bd = d; b = e; } } W.emit('load', { s: f.s, x: f.x, y: f.y, k: 2 }); if (b) { const s = b.x >= f.x ? 1 : -1, w0 = STAGES[W.cfg.stage].W, nx = b.x + s * .95; if (Math.abs(nx) < w0 - .2 || !f.gnd) { f.x = nx; f.y = Math.max(b.y, f.gnd ? f.y : -2); if (b.y > .05 && !b.gnd) { f.gnd = 0; f.pl = -1; } f.fc = -s; } else f.fc = s; } W.emit('load', { s: f.s, x: f.x, y: f.y, k: 2 }); }
+    if (t === 1) { let b = null, bd = 6; for (const e of enemies(W.S, f)) { const d = len(e.x - f.x, e.y - f.y); if (d < bd) { bd = d; b = e; } } W.emit('load', { s: f.s, x: f.x, y: f.y, k: 2 }); if (b) { const s = b.x >= f.x ? 1 : -1, [c0, w0] = floorOf(W, b.x), nx = b.x + s * .95; if (Math.abs(nx - c0) < w0 - .2 || !f.gnd) { f.x = nx; f.y = Math.max(b.y, f.gnd ? f.y : -2); if (b.y > .05 && !b.gnd) { f.gnd = 0; f.pl = -1; } f.fc = -s; } else f.fc = s; } W.emit('load', { s: f.s, x: f.x, y: f.y, k: 2 }); }
     f.vx *= .8; if (!f.gnd) f.vy = Math.max(f.vy - .004, -.05); return false;
   },
   'hiroshi.ult': (W, f, t) => { f.vx = f.vy = 0; const n = { 12: 0, 32: 1, 52: 2 }[t]; if (n !== undefined) for (const o of enemies(W.S, f)) if (o.st !== 'respawn') { addP(W.S, shot(f, 'sat', { x: o.x, y: 1, v: o.s, g: n, life: 66, r: .85, d: n === 2 ? 15 : 9, a: n === 2 ? 72 : 84, b: n === 2 ? 60 : 40, kg: n === 2 ? .74 : .3, el: 'digi' })); W.emit('lock', { s: o.s, x: o.x, y: o.y + .9 }); } return false; },
@@ -505,7 +516,7 @@ function clawStep(W, p, o) {
   const S = W.S; if (p.g === 0) {
     p.y += p.vy; const lo = p.a + 1.35; if (p.y <= lo) p.y = lo;
     for (const e of S.F) if (e.tm !== p.tm && alive(e) && !e.inv && !['respawn', 'held', 'crane', 'dead'].includes(e.st) && circleHit(p.x, p.y - .55, p.r, e)) {
-      if (e.st === 'shield' || e.big > 0) { hitFighter(W, e, { s: p.s, d: 7, a: 60, b: 40, k: .3, el: 'hit', fc: p.fc, x: p.x, y: p.y - .5 }); p.g = 1; p.t = 0; clawEnd(W, p, o); return; }
+      if (e.st === 'shield' || e.big > 0 || e.bs || e.pr || e.st === 'cage') { hitFighter(W, e, { s: p.s, d: 7, a: 60, b: 40, k: .3, el: 'hit', fc: p.fc, x: p.x, y: p.y - .5 }); p.g = 1; p.t = 0; clawEnd(W, p, o); return; }
       if (e.gb >= 0) { const t = S.F[e.gb]; if (t && t.st === 'held') { setSt(t, 'air'); } if (t) t.gb = -1; e.gb = -1; } if (e.it) dropItem(W, e); setSt(e, 'crane'); e.hs = 0; e.tb = 0; e.hl = 0; e.lh = p.s; e.lht = 480; p.g = 2 + e.s; p.t = 0; p.v = 0; p.y = Math.max(p.y, e.y + chr(e).h + .25); W.emit('catch', { s: p.s, x: p.x, y: p.y }); return;
     }
     if (p.t > 26) { p.g = 1; p.t = 0; W.emit('miss', { s: p.s, x: p.x, y: p.y, n: o.cn }); clawEnd(W, p, o); }
@@ -521,31 +532,31 @@ function reflect(W, p, f) { p.s = f.s; p.tm = f.tm; p.vx = -p.vx * 1.35 || f.fc 
 
 // ───────── 移動と足場 ─────────
 function move(W, f) {
-  const S = W.S, G = S.sg, w0 = STAGES[W.cfg.stage].W, c = chr(f), px = f.x, py = f.y; f.lowg = G.fort === 'tsuki' ? 1 : 0;
+  const S = W.S, G = S.sg, [c0, w0] = floorOf(W, f.x), c = chr(f), px = f.x, py = f.y; f.lowg = G.fort === 'tsuki' ? 1 : 0;
   if (f.gnd && f.pl >= 0) { const p = G.plats[f.pl]; f.x += p.dx; f.y = p.y; }
   if (!f.gnd && G.wind && f.st !== 'ledge' && f.st !== 'atk') f.x += G.wind * (f.st === 'hit' ? 9 : 8);
   const tx = f.vx + f.kx, ty = f.vy + f.ky; f.x += tx;
   if (f.gnd && ty <= 0) {
-    if (f.pl < 0 ? Math.abs(f.x) > w0 + .12 : (Math.abs(f.x - G.plats[f.pl].x) > G.plats[f.pl].w / 2 + .18 || (G.plats[f.pl].flip > 0))) { f.gnd = 0; f.pl = -1; f.vy = 0; if (ACT[f.st] || f.st === 'land' || f.st === 'shield' || f.st === 'roll') setSt(f, 'air'); else if (f.st === 'down') setSt(f, 'tumble'); }
+    if (f.pl < 0 ? Math.abs(f.x - c0) > w0 + .12 : (Math.abs(f.x - G.plats[f.pl].x) > G.plats[f.pl].w / 2 + .18 || (G.plats[f.pl].flip > 0))) { f.gnd = 0; f.pl = -1; f.vy = 0; if (ACT[f.st] || f.st === 'land' || f.st === 'shield' || f.st === 'roll') setSt(f, 'air'); else if (f.st === 'down') setSt(f, 'tumble'); }
     else { f.vy = 0; f.ky = 0; return; }
   }
   if (f.gnd) { f.gnd = 0; f.pl = -1; }
   f.y += ty;
   const hw = ww(f) / 2;
   // 本床
-  if (py >= -.001 && f.y <= 0 && Math.abs(f.x) < w0 + .12 && ty <= 0) { land(W, f, 0, -1, ty); return; }
-  if (f.y < -.001 && f.y + c.h > -DEPTH && Math.abs(f.x) < w0 + hw - .1) {
-    if (Math.abs(px) >= w0 + hw - .12 || py > -DEPTH - c.h + .3) {
+  if (py >= -.001 && f.y <= 0 && Math.abs(f.x - c0) < w0 + .12 && ty <= 0) { land(W, f, 0, -1, ty); return; }
+  if (f.y < -.001 && f.y + c.h > -DEPTH && Math.abs(f.x - c0) < w0 + hw - .1) {
+    if (Math.abs(px - c0) >= w0 + hw - .12 || py > -DEPTH - c.h + .3) {
       if (f.y > -.42 && ty > -.05 && f.st !== 'hit') { land(W, f, 0, -1, 0); return; } // ぎりぎり届いたときは引き上げる
-      f.x = sgn(px || 1) * (w0 + hw - .1); if (f.st === 'hit') { if (Math.abs(f.kx) > .15) W.emit('wall', { x: f.x, y: f.y + .8 }); f.kx *= -.6; } else f.kx = 0; f.vx = 0;
+      f.x = c0 + sgn(px - c0 || 1) * (w0 + hw - .1); if (f.st === 'hit') { if (Math.abs(f.kx) > .15) W.emit('wall', { x: f.x, y: f.y + .8 }); f.kx *= -.6; } else f.kx = 0; f.vx = 0;
     } else { f.y = -DEPTH - c.h; f.vy = Math.min(f.vy, 0); if (f.ky > 0) f.ky *= -.5; }
   }
   // すり抜け床
   if (!f.dt && ty <= 0) for (let i = 0; i < G.plats.length; i++) { const p = G.plats[i]; if (p.flip > 0) continue; if (py >= p.y - p.dy - .012 && f.y <= p.y && Math.abs(f.x - p.x) < p.w / 2 + .18) { land(W, f, p.y, i, ty); return; } }
-  tryLedge(W, f, w0, c, ty);
+  if (!f.en || f.c < 100) tryLedge(W, f, c0, w0, c, ty);
 }
 function land(W, f, y, pl, ty) {
-  const c = chr(f), st = f.st; f.y = y; f.gnd = 1; f.pl = pl; f.jl = c.jumps - 1; f.uu = f.us = f.ad = f.ff = 0; f.lg = 0; f.flt = c.float || 0; f.bw = 0; const hv = Math.min(f.vy + f.ky, 0); f.vy = 0;
+  const c = chr(f), st = f.st; f.y = y; f.gnd = 1; f.pl = pl; f.jl = jn(f, c); f.uu = f.us = f.ad = f.ff = 0; f.lg = 0; f.flt = c.float || 0; f.bw = 0; const hv = Math.min(f.vy + f.ky, 0); f.vy = 0;
   if (st === 'hit' || st === 'tumble') {
     if (f.tb || st === 'tumble') {
       if (f.bG > 0) { f.bG = 0; f.kx = f.ky = 0; f.hs = 0; f.tb = 0; const r = sgn((f.pi & 7) - 3); setSt(f, 'tech'); f.a1 = r; f.inv = 18; W.emit('tech', { s: f.s, x: f.x, y: f.y }); return; }
@@ -566,20 +577,20 @@ function land(W, f, y, pl, ty) {
   if (st !== 'frozen' && st !== 'dizzy') W.emit('land', { s: f.s, x: f.x, y: f.y, v: -hv });
 }
 const LX = .3, LY = -1.28;
-function tryLedge(W, f, w0, c, ty) {
+function tryLedge(W, f, c0, w0, c, ty) {
   if (f.lcd || f.dt || ty > .03 && f.mv !== 'spU') return; if (!(f.st === 'air' || f.st === 'tumble' || (f.st === 'atk' && f.mt > 12 && (f.mv === 'spU' || f.mv === 'spS')))) return; if (f.st === 'atk' && f.mv === 'spU' && ty > .1) return;
-  if ((f.pi >> 3 & 7) - 3 <= -2) return; const s = sgn(f.x), ax = Math.abs(f.x) - w0, hy = f.y - LY; if (ax < -.05 || ax > .95 || hy < -.75 || hy > .62) return;
-  for (const o of W.S.F) if (o !== f && o.st === 'ledge' && o.lx === s) { if (o.sf < 24) return; setSt(o, 'air'); o.vx = s * .08; o.vy = .1; o.lcd = 30; W.emit('trump', { x: o.x, y: o.y + 1 }); }
-  setSt(f, 'ledge'); f.lx = s; f.fc = -s; f.x = s * (w0 + LX); f.y = LY; f.vx = f.vy = f.kx = f.ky = 0; f.lg++; f.inv = f.lg === 1 ? 46 : f.lg === 2 ? 20 : 0; f.jl = c.jumps - 1; f.uu = f.us = f.ad = 0; f.flt = c.float || 0; f.ff = 0; W.emit('ledge', { s: f.s, x: s * w0, y: 0 });
+  if ((f.pi >> 3 & 7) - 3 <= -2) return; const s = sgn(f.x - c0), ax = Math.abs(f.x - c0) - w0, hy = f.y - LY; if (ax < -.05 || ax > .95 || hy < -.75 || hy > .62) return;
+  for (const o of W.S.F) if (o !== f && o.st === 'ledge' && o.lx === s && (!W.S.q || Math.abs(o.x - f.x) < 1.5)) { if (o.sf < 24) return; setSt(o, 'air'); o.vx = s * .08; o.vy = .1; o.lcd = 30; W.emit('trump', { x: o.x, y: o.y + 1 }); }
+  setSt(f, 'ledge'); f.lx = s; f.fc = -s; f.x = c0 + s * (w0 + LX); f.y = LY; f.vx = f.vy = f.kx = f.ky = 0; f.lg++; f.inv = f.lg === 1 ? 46 : f.lg === 2 ? 20 : 0; f.jl = jn(f, c); f.uu = f.us = f.ad = 0; f.flt = c.float || 0; f.ff = 0; W.emit('ledge', { s: f.s, x: c0 + s * w0, y: 0 });
 }
 function ledge(W, f, ix, iy, pix) {
-  const w0 = STAGES[W.cfg.stage].W, s = f.lx, c = chr(f), up = (x, st, n) => { f.x = s * (w0 - x); f.y = 0; f.gnd = 1; f.pl = -1; f.lg = 0; };
+  const [c0, w0] = floorOf(W, f.x), s = f.lx, c = chr(f), climb = x => { f.x = c0 + s * (w0 - x); f.y = 0; f.gnd = 1; f.pl = -1; f.lg = 0; };
   if (f.sf < 9) return;
   if (f.a3 > 0 && f.st === 'ledge') f.a3 = 0;
   if (f.bJ) { f.bJ = 0; setSt(f, 'air'); f.vy = c.jv * 1.02; f.vx = -s * .06; f.inv = 10; f.lcd = 20; f.jt = 99; W.emit('jump', { s: f.s, x: f.x, y: f.y + 1 }); return; }
-  if (f.bA || f.bS) { up(.5); startMove(W, f, 'ledgeatk'); return; }
-  if (f.bG) { f.bG = 0; up(.4); setSt(f, 'roll'); f.a1 = -s; f.fc = -s; f.inv = 24; return; }
-  if (iy >= 2 || (ix && sgn(ix) === -s && Math.abs(ix) >= 2)) { up(.55); setSt(f, 'getup'); f.a1 = 0; f.inv = 24; return; }
+  if (f.bA || f.bS) { climb(.5); startMove(W, f, 'ledgeatk'); return; }
+  if (f.bG) { f.bG = 0; climb(.4); setSt(f, 'roll'); f.a1 = -s; f.fc = -s; f.inv = 24; return; }
+  if (iy >= 2 || (ix && sgn(ix) === -s && Math.abs(ix) >= 2)) { climb(.55); setSt(f, 'getup'); f.a1 = 0; f.inv = 24; return; }
   if (iy <= -2 || (ix && sgn(ix) === s && Math.abs(ix) >= 2 && f.sf > 14) || f.sf > 300) { setSt(f, 'air'); f.lcd = 26; f.vy = -.03; f.vx = s * .02; }
 }
 
@@ -588,7 +599,7 @@ function circleHit(x, y, r, o) { const h = hh(o), w = ww(o) / 2, y0 = o.y + Math
 function detect(W) {
   const S = W.S, Q = [];
   for (const f of S.F) {
-    if (f.st !== 'atk' || f.hl > 0) continue; const m = mvOf(f), c0 = chr(f).key; if (!m.hb) continue; const sc = scaleOf(f), fo = formOf(f), pw = fo ? fo.pow : 1, charged = m.charge && f.ch ? 1 + f.ch / (m.cmax || 60) * .45 : 1;
+    if (f.st !== 'atk' || f.hl > 0) continue; const m = mvOf(f), c0 = chr(f).key; if (!m.hb) continue; const sc = scaleOf(f), fo = formOf(f), pw = fo ? fo.pow : 1, charged = m.charge && f.ch ? 1 + f.ch / (m.cmax || 60) * .45 : 1; if (f.en && f.dy) continue;
     for (const h of m.hb) {
       if (f.mt < h.t[0] || f.mt > h.t[1]) continue; if (m.charge && f.mt === m.charge && f.ch && f.mt < h.t[0]) continue;
       if (f.hg !== h.g) { f.hg = h.g; f.hm = 0; }
@@ -600,43 +611,45 @@ function detect(W) {
       }
       // 自分でトスしたボールを打つ → スパイク
       if (c0 === 'souma') for (const p of S.P) if (p.k === 'toss' && p.s === f.s && p.t > 6 && len(p.x - hx, p.y - hy) < r + .5) spike(W, f, p);
+      if (S.q && f.tm === 0) for (const p of S.P) if (p.tm !== 0 && p.life > 0 && FPK[p.k] && FPK[p.k].cut && len(p.x - hx, p.y - hy) < r + p.r) { p.life = 0; W.emit('cut', { x: p.x, y: p.y, k: p.k }); }
       // 花火玉などを殴って飛ばす
       for (const it of S.I) if (it.st === 1 && it.k === 'ball' && len(it.x - hx, it.y - hy) < r + .35) { it.st = 3; it.o = f.s; it.tm = f.tm; it.vx = f.fc * .36; it.vy = .16; it.t = 0; it.m = 0; }
     }
   }
   for (const p of S.P) projHits(W, p, Q);
-  for (const [o, h] of Q) { const r = hitFighter(W, o, h); const a = S.F[h.s]; if (a && h.melee && a.st === 'atk') { a.hl = Math.max(a.hl, r.hl); if (r.block && !h.drag) a.vx -= h.fc * .05; if (a.itk === 'ringo' && a.mv.startsWith('swing') && !r.block) a.itu--; if (h.d > 0 && a.mv === 'spS' && CHARS[a.c].key === 'daru' && !r.block) { a.vx = -a.fc * .08; a.vy = .16; a.gnd = 0; setSt(a, 'air'); } } }
+  for (const [o, h] of Q) { const r = hitFighter(W, o, h); const a = S.F[h.s]; if (a && h.melee && a.st === 'atk') { a.hl = Math.max(a.hl, r.hl); if (r.block && !h.drag) a.vx -= h.fc * .05; if (a.itk === 'ringo' && a.mv.startsWith('swing') && !r.block) a.itu--; if (h.d > 0 && a.mv === 'spS' && chr(a).key === 'daru' && !r.block) { a.vx = -a.fc * .08; a.vy = .16; a.gnd = 0; setSt(a, 'air'); } } }
   // まきこみ：飛んでいる体が、ほかの相手にもぶつかる
   for (const f of S.F) {
-    if (f.st !== 'hit' || !f.tb || f.hl || f.hs < 5) continue; const v = len(f.kx, f.ky); if (v < .24) continue;
-    for (const o of S.F) if (o !== f && o.s !== f.lh && alive(o) && !o.inv && o.st !== 'hit' && o.st !== 'respawn' && o.st !== 'held' && !(f.bw >> o.s & 1) && (f.lh < 0 || S.F[f.lh].tm !== o.tm) && circleHit(f.x, f.y + .8, .42, o)) { f.bw |= 1 << o.s; const s = f.kx >= 0 ? 1 : -1; hitFighter(W, o, { s: f.lh, d: 4 + v * 13, a: 42, b: 46, k: .55, el: 'bowl', fc: s, x: (f.x + o.x) / 2, y: (f.y + o.y) / 2 + .8 }); f.kx *= .72; f.ky *= .8; f.hl = 5; W.emit('bowl', { x: o.x, y: o.y + .8 }); }
+    if (f.pr || f.st !== 'hit' || !f.tb || f.hl || f.hs < 5) continue; const v = len(f.kx, f.ky); if (v < .24) continue;
+    for (const o of S.F) if (o !== f && o.s !== f.lh && alive(o) && !o.inv && o.st !== 'hit' && o.st !== 'respawn' && o.st !== 'held' && !(f.bw >> o.s & 1) && (f.lh < 0 || S.F[f.lh].tm !== o.tm) && circleHit(f.x, f.y + .8, .42, o)) { f.bw |= 1 << o.s; const s = f.kx >= 0 ? 1 : -1; hitFighter(W, o, { s: f.lh, d: (4 + v * 13) * (f.lh >= 0 ? 1 + .8 * up(S.F[f.lh], 'chain') : 1), a: 42, b: 46, k: .55, el: 'bowl', fc: s, x: (f.x + o.x) / 2, y: (f.y + o.y) / 2 + .8 }); f.kx *= .72; f.ky *= .8; f.hl = 5; W.emit('bowl', { x: o.x, y: o.y + .8 }); }
   }
 }
 function blast(W, b) {
   for (const o of W.S.F) { if (!alive(o) || o.inv || o.st === 'respawn' || (o.tm === b.tm && !(b.self && o.s === b.s))) continue; if (circleHit(b.x, b.y, b.r, o)) hitFighter(W, o, { s: b.s, d: b.d, a: b.a, b: b.b, k: b.k, el: b.el, fc: o.x >= b.x ? 1 : -1, x: (o.x + b.x) / 2, y: o.y + .8, big: b.big, freeze: b.freeze }); }
 }
 function koPath(f, S) { // このまま飛んで画面外に出るか（決着の演出用）
-  let x = f.x, y = f.y, kx = f.kx, ky = f.ky, vy = 0; const c = chr(f);
+  if (S.q) return false; let x = f.x, y = f.y, kx = f.kx, ky = f.ky, vy = 0; const c = chr(f);
   for (let i = 0; i < 80; i++) { const s = len(kx, ky), n = s > 0 ? Math.max(0, s - K.dec - s * .012) / s : 0; kx *= n; ky *= n; vy = Math.max(vy - c.g * .92, -c.fall); x += kx; y += ky + vy; if (Math.abs(x) > BLAST.x || y > BLAST.top) return i < f.hs + 8; if (y < 0 && Math.abs(x) < 7 && ky + vy < 0) return false; if (y < BLAST.bot) return true; } return false;
 }
 // 1回のヒットを適用。戻り値 { hl:ヒットストップ, block }
 export function hitFighter(W, o, h) {
-  const S = W.S, c = chr(o), a = h.s >= 0 ? S.F[h.s] : null, R = { hl: 0, block: false }; if (!alive(o)) return R;
-  const many = S.F.length > 2 ? .85 : 1; let hl = h.d > 0 ? Math.min(20, Math.floor((h.d * .5 + 5) * many)) : 0; if (h.drag) hl = 3;
+  const S = W.S, c = chr(o), a = h.s >= 0 ? S.F[h.s] : null, R = { hl: 0, block: false }; if (!alive(o)) return R; if (S.q) { h = storyHit(W, o, h, a); if (!h) return R; }
+  const many = S.q ? .62 : S.F.length > 2 ? .85 : 1; let hl = h.d > 0 ? Math.min(20, Math.floor((h.d * .5 + 5) * many)) : 0; if (h.drag) hl = 3;
   // カウンター
   if (o.st === 'atk' && !h.thr) { const m = mvOf(o); if (m.counter && o.mt >= m.counter[0] && o.mt <= m.counter[1]) { const d = h.d; o.fc = a ? (a.x >= o.x ? 1 : -1) : -h.fc; startMove(W, o, m.cto || 'poi2'); o.hl = 14; o.a1 = d; if (a && h.melee) a.hl = 22; W.emit('counter', { s: o.s, x: o.x, y: o.y + .8 }); R.block = true; return R; } }
   // ガード
   if (o.st === 'shield' && !h.thr) {
     const just = o.sf <= 6 && !o.ss; R.block = true; R.hl = Math.floor(hl * .7);
-    if (just) { o.gz = Math.min(100, o.gz + 9); o.hl = 8; R.hl += 7; o.ss = 0; o.bA = 0; W.emit('just', { s: o.s, x: o.x + h.fc * -.4, y: o.y + .8 }); return R; }
+    if (just) { o.gz = Math.min(100, o.gz + 9); o.hl = 8; R.hl += 7; o.ss = 0; o.bA = 0; W.emit('just', { s: o.s, x: o.x + h.fc * -.4, y: o.y + .8 }); const j = up(o, 'just'); if (j) { W.emit('wavej', { s: o.s, x: o.x, y: o.y + .8 }); blast(W, { x: o.x, y: o.y + .8, r: 2.6 + j * .4, d: 9 + j * 5, a: 45, b: 70, k: .5, el: 'bolt', s: o.s, tm: o.tm }); } return R; }
     o.sh -= h.d * 1.15; o.ss = Math.floor(h.d * .55 + 3); o.hl = R.hl; o.vx = h.fc * Math.min(.14, .02 + h.d * .006); W.emit('block', { s: o.s, x: h.x, y: h.y }); if (o.sh <= 0) shieldBreak(W, o); return R;
   }
   // なかよし中の相手からの攻撃は、やさしくなる
   if (a && a !== o && a.fd > 0 && a.fb === o.s) h = { ...h, d: h.d * .65, b: h.b * .8, k: h.k * .82 };
+  if (o.en) { const q = foeHit(W, o, h, a, hl, R); if (q) return q; }
   // 踏んばり（ひるまない）
   let m = o.st === 'atk' ? mvOf(o) : null, armor = o.big > 0 || (m && m.armor && o.mt >= m.armor[0] && o.mt <= m.armor[1]); const kettle = m && c.key === 'ponta' && o.mv === 'spD' && o.mt >= 6 && o.mt < 40;
   if (kettle && !h.thr) { W.emit('clang', { x: h.x, y: h.y }); R.block = true; R.hl = hl; o.hl = 4; return R; }
-  const iced = o.st === 'frozen', d = h.d; o.d = Math.min(999, o.d + d); o.taken += d; if (a && a !== o) { a.dealt += d; if (a.big <= 0 && a.fm <= 0) a.gz = Math.min(100, a.gz + d * .62); o.lh = a.s; o.lht = 480; } if (h.s >= 0 || h.el !== 'chill') o.gz = Math.min(100, o.gz + d * .5);
+  const iced = o.st === 'frozen', d = h.d; o.d = Math.min(999, o.d + d); o.taken += d; if (a && a !== o) { a.dealt += d; if (a.big <= 0 && a.fm <= 0) a.gz = Math.min(100, a.gz + d * (S.q ? .3 + .12 * up(a, 'gz') : .62)); o.lh = a.s; o.lht = 480; } if (h.s >= 0 || h.el !== 'chill') o.gz = Math.min(100, o.gz + d * .5);
   const p = o.d, heat = a ? 1 + clamp((a.d - 40) / 110, 0, 1) * .12 : 1;
   let kb = ((p / 10 + p * d / 20) * (200 / (c.weight + 100)) * 1.4 + 18) * h.k + h.b; kb *= heat * (S.sg.fort === 'baizou' ? 1.4 : 1) * (iced ? .8 : 1) * (o.st === 'crouch' ? .85 : 1);
   const fo = formOf(o); if ((armor && kb < 190) || (fo && fo.arm && kb < fo.arm && !h.thr && !h.freeze && o.st !== 'crane')) { o.hl = Math.floor(hl * .5); R.hl = hl; W.emit('hit', { s: o.s, by: h.s, x: h.x, y: h.y, d, kb: 20, el: h.el, a: h.a, fc: h.fc, ar: 1 }); return R; }
@@ -653,6 +666,7 @@ export function hitFighter(W, o, h) {
     const sp = Math.min(kb * K.launch, 1.15); o.kx = dcos(ang) * sp * h.fc; o.ky = dsin(ang) * sp; o.hs = Math.floor(kb * K.stun) + 1; o.tb = kb > K.tumble ? 1 : 0; if (kb < 40 && o.gnd) { o.ky = 0; } else { o.gnd = 0; o.pl = -1; }
     if (o.kx) o.fc = -sgn(o.kx);
   }
+  if (o.en && o.dy) { hl = Math.min(hl, 9); if (o.dy === 1) { o.dy = 2; o.tb = 1; } }
   let ko = false; if (kb > 95 && koPath(o, S)) { ko = true; const sides = new Set(S.F.filter(x => x.lives > 0 && x.st !== 'ghost' && x.st !== 'out').map(x => x.tm)); const fin = W.cfg.rule === 'stock' && o.lives === 1 && sides.size === 2 && S.F.filter(x => x.tm === o.tm && x.lives > 0).length === 1; hl = fin ? 34 : Math.min(26, hl + 7); if (fin) W.emit('finish', { x: h.x, y: h.y, s: o.s, by: h.s }); }
   o.hl = hl; o.hl0 = hl; R.hl = h.drag ? 2 : hl; W.emit('hit', { s: o.s, by: h.s, x: h.x, y: h.y, d, kb, el: h.el, a: ang, fc: h.fc, ko, big: h.big }); return R;
 }
@@ -660,27 +674,27 @@ function shieldBreak(W, f) { f.sh = 32; setSt(f, 'dizzy'); f.hs = 190 - Math.min
 
 // ───────── 飛び道具 ─────────
 function stepProjectiles(W) {
-  const S = W.S, G = S.sg, w0 = STAGES[W.cfg.stage].W; const dead = [];
-  const floorAt = (x, y0, y1) => { if (y0 >= -.01 && y1 <= 0 && Math.abs(x) < w0) return 0; for (const p of G.plats) if (!p.flip && y0 >= p.y - p.dy - .01 && y1 <= p.y && Math.abs(x - p.x) < p.w / 2) return p.y; return null; };
+  const S = W.S, G = S.sg, on = x => { const s = floorOf(W, x); return Math.abs(x - s[0]) < s[1]; }; const dead = [];
+  const floorAt = (x, y0, y1) => { if (y0 >= -.01 && y1 <= 0 && on(x)) return 0; for (const p of G.plats) if (!p.flip && y0 >= p.y - p.dy - .01 && y1 <= p.y && Math.abs(x - p.x) < p.w / 2) return p.y; return null; };
   for (const p of S.P) {
     p.t++; const o = S.F[p.s], y0 = p.y; let end = p.t >= p.life;
-    switch (p.k) {
-      case 'rocket': p.vx = approach(p.vx, p.fc * .33, .011); if (Math.abs(p.vx) > .5) p.vx = sgn(p.vx) * .4; p.x += p.vx; p.y += p.vy; if ((p.y < 0 && p.y > -DEPTH && Math.abs(p.x) < w0)) end = true; if (end) p.v = 9; break;
+    const K2 = FPK[p.k]; if (K2) { if (K2.step(W, p, floorAt) === false) end = true; } else switch (p.k) {
+      case 'rocket': p.vx = approach(p.vx, p.fc * .33, .011); if (Math.abs(p.vx) > .5) p.vx = sgn(p.vx) * .4; p.x += p.vx; p.y += p.vy; if ((p.y < 0 && p.y > -DEPTH && on(p.x))) end = true; if (end) p.v = 9; break;
       case 'senko': p.vy = Math.max(p.vy - .008, -.2); p.y += p.vy; { const fy = floorAt(p.x, y0, p.y - .28); if (fy !== null || p.g) { if (fy !== null) { p.y = fy + .28; p.g = 1; p.vy = 0; } } } if (p.v === 1 && p.t > 12) end = true; if (p.y < -9) dead.push(p); p.d = 7 + Math.min(p.t, 300) / 300 * 10; p.r = .45 + Math.min(p.t, 300) / 300 * .4; if (end) p.v = 9; break;
       case 'bubble': p.vx *= .992; p.y += dsin(p.t * 5) * .006; p.x += p.vx; break;
       case 'pin': p.vx -= p.fc * .0078; if (p.vx * p.fc < 0) { if (p.g === 0) { p.g = 1; p.m = 0; } const dy = o.y + .8 - p.y; p.vy = clamp(dy * .06, -.12, .12); if (Math.abs(p.x - o.x) < .6 && Math.abs(dy) < 1.1) end = true; } p.x += p.vx; p.y += p.vy; break;
       case 'orb': if (p.g === 0) { if (!alive(o)) end = true; p.v += 4.5; p.x = o.x + dcos(p.v) * 1.12; p.y = o.y + .8 + dsin(p.v) * .42; if (p.t % 45 === 0) p.m = 0; } else { p.x += p.vx; p.y += p.vy; p.vy *= .97; } break;
       case 'foxfire': if (end) { p.v = 9; } break;
       case 'beam': p.x = o.x + p.fc * .4; p.y = o.y + 1 * scaleOf(o); break;
-      case 'shard': p.vy -= .0011; p.x += p.vx; p.y += p.vy; if (p.y < .1 && y0 >= .1 && Math.abs(p.x) < w0) end = true; break;
+      case 'shard': p.vy -= .0011; p.x += p.vx; p.y += p.vy; if (p.y < .1 && y0 >= .1 && on(p.x)) end = true; break;
       case 'snow': p.vy -= .0045; p.x += p.vx; p.y += p.vy; { const fy = floorAt(p.x, y0 - .5, p.y - .5); if (fy !== null) { p.y = fy + .5; p.vy = .02; } } break;
       case 'gbomb': p.vy = Math.max(p.vy - .006, -.17); p.x += p.vx; p.y += p.vy; if (floorAt(p.x, y0, p.y) !== null) { end = true; } if (end) p.v = 9; break;
       case 'shaku': p.y += (1.5 - p.y) * .055; if (p.t === 58) { end = true; p.v = 9; } break;
-      case 'school': p.x += p.vx; if (p.t % 7 === 0) p.m = 0; if (!p.g && p.x * p.fc > w0 - 1.5) { p.g = 1; p.m = 0; } break;
+      case 'school': p.x += p.vx; if (p.t % 7 === 0) p.m = 0; if (!p.g && (p.x - G.cx) * p.fc > (S.q ? 6 : STAGES[W.cfg.stage].W - 1.5)) { p.g = 1; p.m = 0; } break;
       case 'nadare': p.vy = Math.max(p.vy - .003, -.34); p.x += p.vx; p.y += p.vy; if (floorAt(p.x, y0, p.y) !== null) { end = true; W.emit('snowhit', { x: p.x, y: p.y }); } break;
       case 'puddle': case 'pillar': break;
       case 'spell': p.x += p.vx; p.y += p.vy; break;
-      case 'mega': p.vx = approach(p.vx, p.fc * .24, .004); p.x += p.vx; p.y += p.vy; if (p.y < .1 && p.y > -DEPTH && Math.abs(p.x) < w0) p.y = .1; if (end) p.v = 9; break;
+      case 'mega': p.vx = approach(p.vx, p.fc * .24, .004); p.x += p.vx; p.y += p.vy; if (p.y < .1 && p.y > -DEPTH && on(p.x)) p.y = .1; if (end) p.v = 9; break;
       case 'wave': p.x += p.vx; break;
       case 'save': p.vy = Math.max(p.vy - .006, -.2); p.y += p.vy; { const fy = floorAt(p.x, y0, p.y); if (fy !== null) { p.y = fy; p.vy = 0; } } break;
       case 'serve': case 'spike': case 'toss': { // バレーボール：床ではねる
@@ -690,33 +704,34 @@ function stepProjectiles(W) {
       case 'claw': clawStep(W, p, o); if (p.g === 99) end = true; break;
       case 'note': p.x += p.vx; p.v += 7; p.y += p.vy + dcos(p.v) * .042; break;
       case 'drone': { // いちばん近い相手を、ゆるやかに追う
-        let b = null, bd = 9; for (const e of S.F) if (e.tm !== p.tm && alive(e) && e.st !== 'respawn') { const d = len(e.x - p.x, e.y + .8 - p.y); if (d < bd) { bd = d; b = e; } }
-        if (b && p.t > 10) { const l = Math.max(.1, bd), ax = (b.x - p.x) / l * .165, ay = (b.y + .8 - p.y) / l * .165; p.vx = approach(p.vx, ax, .0075); p.vy = approach(p.vy, ay, .0075); } p.x += p.vx; p.y += p.vy; if (p.y < .15 && p.y > -DEPTH && Math.abs(p.x) < w0) p.y = .15; if (p.vx) p.fc = sgn(p.vx); break;
+        let b = null, bd = 9; for (const e of S.F) if (e.tm !== p.tm && alive(e) && !e.pr && e.st !== 'respawn') { const d = len(e.x - p.x, e.y + .8 - p.y); if (d < bd) { bd = d; b = e; } }
+        if (b && p.t > 10) { const l = Math.max(.1, bd), ax = (b.x - p.x) / l * .165, ay = (b.y + .8 - p.y) / l * .165; p.vx = approach(p.vx, ax, .0075); p.vy = approach(p.vy, ay, .0075); } p.x += p.vx; p.y += p.vy; if (p.y < .15 && p.y > -DEPTH && on(p.x)) p.y = .15; if (p.vx) p.fc = sgn(p.vx); break;
       }
-      case 'sat': { const e = S.F[p.v]; if (p.t < 32) { if (e && alive(e)) p.x = approach(p.x, clamp(e.x, -13, 13), .24); else if (p.t < 6) end = true; } if (p.t === 52) W.emit('sat', { s: p.s, x: p.x, n: p.g }); break; }
+      case 'sat': { const e = S.F[p.v]; if (p.t < 32) { if (e && alive(e)) p.x = approach(p.x, clamp(e.x, G.cx - 13, G.cx + 13), .24); else if (p.t < 6) end = true; } if (p.t === 52) W.emit('sat', { s: p.s, x: p.x, n: p.g }); break; }
     }
-    if (Math.abs(p.x) > 18 || p.y < -10 || p.y > 17) { end = true; if (p.k === 'mega') p.v = 0; }
+    if (Math.abs(p.x - G.cx) > (S.q ? 24 : 18) || p.y < -10 || p.y > 17) { end = true; if (p.k === 'mega') p.v = 0; }
     if (end) dead.push(p);
   }
   for (const p of dead) { if (p.v === 9) explode(W, p); else if (!QUIET[p.k]) W.emit('pend', { k: p.k, x: p.x, y: p.y }); }
   if (dead.length) S.P = S.P.filter(p => !dead.includes(p));
 }
-const QUIET = { puddle: 1, pillar: 1, beam: 1, claw: 1, sat: 1, wave: 1 };
+const QUIET = { sumi: 1, tent: 1, sweep: 1, fwave: 1, fire: 1, ebolt: 1, ubolt: 1, laser: 1, sumip: 1, puddle: 1, pillar: 1, beam: 1, claw: 1, sat: 1, wave: 1 };
 function explode(W, p) {
   const T = { mega: [1.35, 1],  rocket: [1, 0], senko: [1.05 + p.d * .045, 0], foxfire: [.95, 0], gbomb: [1.05, 0], shaku: [4.1, 1] }[p.k] || [1, 0]; W.emit('boom', { k: p.k, x: p.x, y: p.y, r: T[0], s: p.s });
   blast(W, { x: p.x, y: p.y, r: T[0], d: p.d, a: p.a, b: p.b, k: p.kg, el: p.el, s: p.s, tm: p.tm, big: T[1] });
 }
 const FWD = { spell: 1, wave: 1, serve: 1, spike: 1, note: 1, drone: 1 };
 function projHits(W, p, Q) {
-  const S = W.S; if (p.k === 'pillar' || p.k === 'save' || p.k === 'toss' || p.k === 'claw' || p.k === 'shaku' || (p.k === 'sat' && (p.t < 52 || p.t > 60)) || p.k === 'foxfire' || (p.k === 'senko' && p.t < 30)) return;
+  const S = W.S; if (p.k === 'sumip') { for (const o of S.F) if (o.tm !== p.tm && o.gnd && alive(o) && Math.abs(o.x - p.x) < p.r && Math.abs(o.y - p.y) < .2) o.sl = 12; return; } if (p.k === 'pillar' || p.k === 'save' || p.k === 'toss' || p.k === 'claw' || p.k === 'shaku' || (p.k === 'sat' && (p.t < 52 || p.t > 60)) || p.k === 'foxfire' || (p.k === 'senko' && p.t < 30)) return;
   for (const o of S.F) {
     if (o.tm === p.tm || !alive(o) || (p.m >> o.s & 1)) continue;
     if (p.k === 'puddle') { if (o.gnd && Math.abs(o.x - p.x) < p.r && Math.abs(o.y - p.y) < .2) o.sl = 16; continue; }
-    let hit; if (p.k === 'beam') { const x1 = p.x + p.fc * p.v, a = Math.min(p.x, x1), b = Math.max(p.x, x1); hit = p.t < 9 && circleHit(clamp(o.x, a, b), p.y, p.r, o); } else if (p.k === 'sat') hit = Math.abs(o.x - p.x) < p.r + ww(o) / 2 && o.y > -4; else hit = circleHit(p.x, p.y, p.r, o);
+    let hit; if (FPK[p.k]) { if (!FPK[p.k].hit(W, p, o, circleHit)) continue; if (o.inv || o.st === 'respawn' || o.st === 'held' || o.st === 'cage') continue; p.m |= 1 << o.s; FPK[p.k].on(W, p, o, Q); continue; }
+    if (p.k === 'beam') { const x1 = p.x + p.fc * p.v, a = Math.min(p.x, x1), b = Math.max(p.x, x1); hit = p.t < 9 && circleHit(clamp(o.x, a, b), p.y, p.r, o); } else if (p.k === 'sat') hit = Math.abs(o.x - p.x) < p.r + ww(o) / 2 && o.y > -4; else hit = circleHit(p.x, p.y, p.r, o);
     if (!hit) continue; if (o.inv || o.st === 'respawn' || o.st === 'held') continue; p.m |= 1 << o.s;
     if (p.k === 'rocket' || p.k === 'senko' || p.k === 'gbomb' || p.k === 'mega') { p.v = 9; p.life = 0; p.t = 0; p.k === 'senko' ? 0 : 0; if (o.st === 'shield' && o.sf <= 6 && p.k !== 'senko') { reflect(W, p, o); p.v = 0; p.life = 60; hitFighter(W, o, { s: p.s, d: 0, a: 0, b: 0, k: 0, fc: 1, x: p.x, y: p.y }); } continue; }
     if (o.st === 'shield' && o.sf <= 6 && REFL[p.k]) { o.gz = Math.min(100, o.gz + 9); reflect(W, p, o); W.emit('just', { s: o.s, x: p.x, y: p.y }); continue; }
-    if (p.k === 'bubble') { p.life = 0; p.t = 1; if (o.st === 'shield') { Q.push([o, { s: p.s, d: 4, a: 0, b: 0, k: 0, el: 'water', fc: p.fc, x: p.x, y: p.y }]); continue; } if (o.bbI || o.big > 0 || o.st === 'bubble' || o.st === 'frozen') { Q.push([o, { s: p.s, d: 3, a: 60, b: 22, k: .1, el: 'water', fc: p.fc, x: p.x, y: p.y }]); continue; }
+    if (p.k === 'bubble') { p.life = 0; p.t = 1; if (o.st === 'shield') { Q.push([o, { s: p.s, d: 4, a: 0, b: 0, k: 0, el: 'water', fc: p.fc, x: p.x, y: p.y }]); continue; } if (o.bbI || o.big > 0 || o.bs || o.pr || o.st === 'bubble' || o.st === 'frozen') { Q.push([o, { s: p.s, d: 3, a: 60, b: 22, k: .1, el: 'water', fc: p.fc, x: p.x, y: p.y }]); continue; }
       if (o.gb >= 0) { const t = S.F[o.gb]; if (t && t.st === 'held') { setSt(t, 'air'); t.gb = -1; } o.gb = -1; } setSt(o, 'bubble'); o.d += 3; o.hs = 52 + Math.min(48, Math.floor(o.d * .35)); o.vx = p.vx * .3; o.kx = o.ky = 0; o.gnd = 0; o.pl = -1; o.lh = p.s; o.lht = 480; W.emit('trap', { s: o.s, x: o.x, y: o.y + .8 }); continue; }
     if (p.k === 'school') { if (p.g) { Q.push([o, { s: p.s, d: 12, a: 42, b: p.b, k: p.kg, el: 'water', fc: p.fc, x: o.x, y: o.y + .8, big: 1 }]); p.m |= 1 << o.s; p.t = 1; } else Q.push([o, { s: p.s, d: p.d, a: 0, b: 0, k: 0, el: 'water', fc: p.fc, x: o.x, y: o.y + .8, set: [p.fc * .27, (p.y - o.y - .6) * .12 + .01, 10] }]); continue; }
     if (p.k === 'orb') { if (p.g) { p.life = 0; } }
@@ -730,7 +745,7 @@ function projHits(W, p, Q) {
 // ───────── アイテム ─────────  st: 0落下 1床 2手持ち 3投げた
 function spawnItem(W) {
   const S = W.S; if (S.I.filter(i => i.st < 2).length >= 4) return; let t = 0; for (const k in ITEMS) t += ITEMS[k].w; let r = rnd(S) * t, key = 'bomb'; for (const k in ITEMS) { r -= ITEMS[k].w; if (r <= 0) { key = k; break; } }
-  S.I.push({ id: S.nid++, k: key, x: (rnd(S) * 2 - 1) * (STAGES[W.cfg.stage].W - 1), y: 9, vx: 0, vy: 0, st: 0, t: 0, o: -1, tm: -1, m: 0, u: ITEMS[key].uses || 0, pl: -1 }); W.emit('itemspawn', { x: 0, y: 9 });
+  S.I.push({ id: S.nid++, k: key, x: S.sg.cx + (rnd(S) * 2 - 1) * ((S.q ? 9 : STAGES[W.cfg.stage].W) - 1), y: 9, vx: 0, vy: 0, st: 0, t: 0, o: -1, tm: -1, m: 0, u: ITEMS[key].uses || 0, pl: -1 }); W.emit('itemspawn', { x: 0, y: 9 });
 }
 function pickItem(W, f) {
   let b = null, bd = 1.25; for (const it of W.S.I) if (it.st < 2 && ITEMS[it.k].throwable) { const d = len(it.x - f.x, it.y - f.y - .4); if (d < bd) { bd = d; b = it; } }
@@ -743,15 +758,16 @@ function useItem(W, f, d) {
   const it = itemOf(W.S, f); f.it = 0; f.itk = ''; if (!it) { f.bA = f.bS = 0; return false; } if (d === 1 || d === 2) f.fc = d === 1 ? 1 : -1; startMove(W, f, 'throwi'); it.st = 3; it.t = 0; it.m = 1 << f.s; it.x = f.x + f.fc * .5; it.y = f.y + 1;
   if (d === 3) { it.vx = f.vx; it.vy = .36; } else if (d === 4) { it.vx = f.vx; it.vy = f.gnd ? .1 : -.3; } else { it.vx = f.fc * .34 + f.vx * .4; it.vy = .07; } W.emit('throw', { s: f.s, x: it.x, y: it.y }); return true;
 }
+const onF = (W, x) => { const s = floorOf(W, x); return Math.abs(x - s[0]) < s[1] + .1; };
 function stepItems(W) {
-  const S = W.S, G = S.sg, w0 = STAGES[W.cfg.stage].W; if (W.cfg.items && S.ph === 'play' && --S.itT <= 0) { S.itT = 400 + Math.floor(rnd(S) * 360); spawnItem(W); }
+  const S = W.S, G = S.sg; if (W.cfg.items && !S.q && S.ph === 'play' && --S.itT <= 0) { S.itT = 400 + Math.floor(rnd(S) * 360); spawnItem(W); }
   for (const it of S.I) {
     it.t++; const y0 = it.y;
     if (it.st === 2) { const f = S.F[it.o]; if (!f || f.it !== it.id || !alive(f)) { it.st = 0; it.t = 0; if (f && f.it === it.id) { f.it = 0; f.itk = ''; } } else { it.x = f.x + f.fc * .45; it.y = f.y + .7; } continue; }
     if (it.st === 1) { if (it.pl >= 0) { const p = G.plats[it.pl]; if (p.flip) { it.st = 0; it.vy = .25; } else { it.x += p.dx; it.y = p.y; } } if (it.t > 900) it.st = 9; }
     else {
       it.vy = Math.max(it.vy - (it.st === 3 ? .0085 : .004), it.st === 3 ? -.34 : -.055); it.x += it.vx; it.y += it.vy; it.vx *= it.st === 3 ? .996 : .96; let fy = null, pl = -1;
-      if (y0 >= -.01 && it.y <= 0 && Math.abs(it.x) < w0 + .1) fy = 0; else if (it.vy < 0) for (let i = 0; i < G.plats.length; i++) { const p = G.plats[i]; if (!p.flip && y0 >= p.y - p.dy - .01 && it.y <= p.y && Math.abs(it.x - p.x) < p.w / 2 + .1) { fy = p.y; pl = i; } }
+      if (y0 >= -.01 && it.y <= 0 && onF(W, it.x)) fy = 0; else if (it.vy < 0) for (let i = 0; i < G.plats.length; i++) { const p = G.plats[i]; if (!p.flip && y0 >= p.y - p.dy - .01 && it.y <= p.y && Math.abs(it.x - p.x) < p.w / 2 + .1) { fy = p.y; pl = i; } }
       if (fy !== null) {
         if (it.st === 3 && it.k === 'bomb') { boomItem(W, it); continue; }
         if (it.st === 3 && it.k === 'ball') { it.y = fy + .01; it.vy = Math.abs(it.vy) * .97 + .012; it.vx *= 1.03; it.m = 0; W.emit('boing', { x: it.x, y: it.y }); if (it.t > 260) it.st = 9; }
@@ -762,14 +778,15 @@ function stepItems(W) {
         for (const o of S.F) { if (!alive(o) || o.inv || o.st === 'respawn' || (it.m >> o.s & 1) || (o.tm === it.tm && !(it.k === 'ball' && it.t > 20))) continue; if (!circleHit(it.x, it.y, .34, o)) continue; it.m |= 1 << o.s; if (it.k === 'bomb') { boomItem(W, it); break; } hitFighter(W, o, { s: it.o, d: it.k === 'ball' ? 10 : 12, a: 50, b: 40, k: .7, el: 'hit', fc: sgn(it.vx) || 1, x: it.x, y: it.y }); if (it.k === 'ball') { it.vx *= -.9; it.vy = .16; } else it.st = 9; }
       }
     }
-    if (it.st < 2 && ITEMS[it.k].eat) for (const f of S.F) if (alive(f) && f.st !== 'respawn' && f.st !== 'hit' && len(it.x - f.x, it.y - f.y - .5) < .85) { it.st = 9; if (it.k === 'tako') f.d = Math.max(0, f.d - 28); else f.gz = Math.min(100, f.gz + 45); W.emit('eat', { s: f.s, k: it.k, x: f.x, y: f.y + 1 }); break; }
-    if (it.y < -9 || Math.abs(it.x) > 18) it.st = 9;
+    if (it.st < 2 && ITEMS[it.k].eat) for (const f of S.F) if (!f.en && alive(f) && f.st !== 'respawn' && f.st !== 'hit' && len(it.x - f.x, it.y - f.y - .5) < .85) { it.st = 9; if (S.q && (it.k === 'lan' || it.k === 'kake')) W.S.q.got = [it.k, f.s]; else if (it.k === 'tako') f.d = Math.max(0, f.d - 28); else f.gz = Math.min(100, f.gz + 45); W.emit('eat', { s: f.s, k: it.k, x: f.x, y: f.y + 1 }); break; }
+    if (it.y < -9 || Math.abs(it.x - G.cx) > (S.q ? 60 : 18)) it.st = 9;
   }
   if (S.I.some(i => i.st === 9)) S.I = S.I.filter(i => i.st !== 9);
 }
 function boomItem(W, it) { it.st = 9; W.emit('boom', { k: 'bomb', x: it.x, y: it.y, r: 1.95, s: it.o }); blast(W, { x: it.x, y: it.y, r: 1.95, d: 18, a: 55, b: 46, k: .8, el: 'fire', s: it.o, tm: it.tm, self: 1, big: 1 }); }
 
 // ───────── 撃墜と決着 ─────────
+export { setSt, addP, blast, circleHit, move, dropItem, hh, ww, physAir, tryGrab };
 function checkKO(W, f) {
   if (!alive(f) || f.st === 'respawn' || f.st === 'held' || f.st === 'crane' || (f.st === 'atk' && f.mv === 'ult')) return; const top = f.y > BLAST.top && (f.st === 'hit' || f.ky > .05); if (Math.abs(f.x) < BLAST.x && f.y > BLAST.bot && !top) return;
   const S = W.S, by = f.lh >= 0 && f.lh !== f.s ? f.lh : -1, dir = top ? 'U' : f.y <= BLAST.bot ? 'D' : f.x > 0 ? 'R' : 'L';
@@ -779,8 +796,8 @@ function checkKO(W, f) {
   W.emit('ko', { s: f.s, by, x: clamp(f.x, -13.5, 13.5), y: clamp(f.y, -5.5, 10.5), dir, last: f.lives <= 0 }); if (f.lives <= 0 && W.cfg.rule === 'stock' || S.sd) S.order.push(f.s);
   setSt(f, 'dead'); f.vx = f.vy = f.kx = f.ky = 0; f.hs = 0; f.hl = 0; f.big = 0; f.fm = 0; f.fd = 0; f.inv = 0; f.gnd = 0;
 }
-function respawn(W, f) {
-  const c = chr(f); setSt(f, 'respawn'); f.x = [-3, 3, -1, 1][f.s]; f.y = 6.4; f.d = 0; f.gz *= .75; if (c.key === 'iroha') { f.gz = Math.min(100, f.gz + 25); W.emit('bonus', { s: f.s, x: f.x, y: f.y }); } f.cn = COINS; f.sh = 50; f.lh = -1; f.jl = c.jumps - 1; f.uu = f.us = f.ad = f.ff = 0; f.lg = 0; f.frI = f.bbI = f.sl = f.hz = 0; f.tb = 0; f.flt = c.float || 0; f.fc = f.x < 0 ? 1 : -1; f.inv = 0; W.emit('respawn', { s: f.s, x: f.x, y: f.y });
+export function respawn(W, f, x) {
+  const c = chr(f); setSt(f, 'respawn'); f.x = x ?? [-3, 3, -1, 1][f.s]; f.y = 6.4; f.d = 0; f.gz *= .75; if (c.key === 'iroha') { f.gz = Math.min(100, f.gz + 25); W.emit('bonus', { s: f.s, x: f.x, y: f.y }); } f.cn = COINS; f.sh = 50; f.lh = -1; f.jl = jn(f, c); f.uu = f.us = f.ad = f.ff = 0; f.lg = 0; f.frI = f.bbI = f.sl = f.hz = 0; f.tb = 0; f.flt = c.float || 0; f.fc = f.x < 0 ? 1 : -1; f.inv = 0; W.emit('respawn', { s: f.s, x: f.x, y: f.y });
 }
 export function ranking(S, cfg) { // 上位から並べたスロット番号
   const ord = s => { const i = S.order.lastIndexOf(s); return i < 0 ? 99 : i; }; const F = S.F.slice();

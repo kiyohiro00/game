@@ -2,7 +2,8 @@
 import { CHARS, ITEMS, moveOf } from './chars.js';
 import { STAGES } from './stages.js';
 import { B, packInput, clamp } from './math.js';
-import { alive, enemies } from './sim.js';
+import { alive, enemies, floorOf } from './sim.js';
+import { FOES } from './foes.js';
 
 export const LEVELS = [
   { name: 'よわい', react: 26, aggr: .035, guard: .04, smart: .15, tech: .1, press: .5 },
@@ -20,7 +21,7 @@ export class Bot {
   out(x, y, b = 0, d = 0) { return packInput(clamp(Math.round(x), -3, 3), clamp(Math.round(y), -3, 3), b, d); }
   seq(...a) { for (const [n, x, y, b, d] of a) for (let i = 0; i < n; i++) this.q.push(this.out(x, y, b || 0, d || 0)); return this.q.shift(); }
   think(W) {
-    const r = this.decide(W); return r;
+    if (W.S.q) return this.story(W); const r = this.decide(W); return r;
   }
   decide(W) {
     const S = W.S, f = S.F[this.s], P = this.p, c = CHARS[f.c], st = STAGES[W.cfg.stage], W0 = st.W, G = S.sg, sm = P.smart;
@@ -46,6 +47,41 @@ export class Bot {
     if (!['idle', 'walk', 'run', 'crouch', 'air', 'shield', 'jsq'].includes(f.st)) return 27;
     if (f.st === 'shield') { const t = this.target(S, f); if (f.sf > 8 && !f.ss && (!t || t.st !== 'atk' || f.sf > 40)) { const r = R(); if (t && Math.abs(t.x - f.x) < 1.6 && r < .55 * sm + .1) return this.seq([1, 0, 0, B.GUARD], [2, 0, 0, B.GUARD | B.ATK], [1, 0, 0]); if (r < .75) return 27; return this.seq([2, sg(-f.x) * 3, 0, B.GUARD], [2, 0, 0]); } return this.out(0, 0, B.GUARD); }
     return this.neutral(W, S, f, c, W0, G, seen, P, sm);
+  }
+  // ── ストーリーのなかまCPU ── 人についていき、敵をたおし、つかまった人を助ける
+  story(W) {
+    const S = W.S, q = S.q, f = S.F[this.s], P = this.p, c = CHARS[f.c], G = S.sg, all = W.cfg.slots.every(s => s.cpu), H = S.F.slice(0, q.n), t0 = S.f + this.s * 7;
+    if (q.ph === 'intro' || q.ph === 'talk') { this.q.length = 0; return all && S.f % 24 === 0 ? this.out(0, 0, B.ATK) : 27; } if (q.ph === 'over') return all && q.t > 110 && S.f % 20 === 0 ? this.out(0, 0, B.ATK) : 27;
+    if (q.ph === 'charm') { this.q.length = 0; if (q.pk[this.s] >= 0 || q.t < 70 + this.s * 34) return 27; if (this.cp === undefined) this.cp = R() * q.of.length | 0; const k = Math.min(this.cp, q.of.length - 1); this.cp = undefined; return packInput(0, 0, 0, 5 + k); }
+    if (q.ph === 'final') return t0 % (P.press > .9 ? 7 : 11) === 0 ? this.out(0, 0, B.ATK) : 27; if (q.ph === 'bossend' || q.ph === 'clear' || q.ph === 'done' || S.ph !== 'play') { this.q.length = 0; return 27; }
+    if (['hit', 'dead', 'held', 'frozen', 'bubble', 'crane', 'cage', 'dizzy', 'respawn', 'ledge'].includes(f.st)) this.q.length = 0;
+    switch (f.st) {
+      case 'dead': case 'out': return 27; case 'ghost': { const t = enemies(S, f)[0]; if (!t) return 27; const dx = t.x - f.x; return this.out(Math.abs(dx) > .5 ? sg(dx) * 3 : 0, 0, Math.abs(dx) < .9 && S.f % 20 === 0 && f.a1 <= 0 ? B.ATK : 0); }
+      case 'hit': case 'tumble': { const [cx] = floorOf(W, f.x); return this.out(sg(cx - f.x) * 3, 2, f.st === 'tumble' && t0 % 9 === 0 ? B.GUARD : 0); } case 'held': case 'frozen': case 'bubble': case 'crane': case 'cage': case 'dizzy': return this.out(0, 0, S.f % 8 === 0 ? B.ATK : 0); case 'respawn': return f.sf > 44 + this.s * 5 ? this.out(1, 0) : 27; case 'ledge': return f.sf < 14 ? 27 : this.seq([2, -f.lx * 3, 0], [2, 0, 0]);
+    }
+    if (this.q.length) return this.q.shift();
+    // いく先：つかまった人を助ける → 敵 → 人のところ → 前へ
+    const foes = S.F.filter(e => e.en && alive(e) && !e.dy), near = foes.filter(e => !e.pr && Math.abs(e.x - f.x) < (q.L > -50 ? 40 : 9)), caged = H.find(h => h.st === 'cage'), hum = H.filter((h, i) => !W.cfg.slots[i].cpu && alive(h)), lead = hum.length ? hum[0] : null;
+    let t = caged && near.find(e => e.gb === caged.s); if (!t) { if (this.tgT-- <= 0 || !near.some(e => e.s === this.tg)) { let b = null, bd = 1e9; for (const e of near) { const k = Math.abs(e.x - f.x) + Math.abs(e.y - f.y) * 1.2 + R() * 3; if (k < bd) { bd = k; b = e; } } this.tg = b ? b.s : -1; this.tgT = 80 + R() * 120; } t = this.tg >= 0 ? S.F[this.tg] : null; if (t && (!alive(t) || t.dy)) t = null; }
+    if (!t && q.L < -50) { const p = foes.find(e => e.pr && Math.abs(e.x - f.x) < 3.4 && Math.abs(e.y - f.y) < 1.2); if (p) t = p; }
+    const D = t ? (t.c < 100 ? CHARS[t.c] : FOES[t.c - 100]) : null, wide = D ? Math.max(0, (D.w - .8) / 2) : 0; let gx = t ? t.x : lead ? lead.x - 1.3 * (1 + this.s % 3) * lead.fc : f.x + 4, dx = gx - f.x; if (t) dx = sg(dx) * Math.max(0, Math.abs(dx) - wide); let s = sg(dx) || f.fc; const ad = Math.abs(dx), ty = t ? clamp(f.y, t.y, t.y + Math.max(0, D.h - 1.2)) : 0, dy = t ? ty - f.y : 0;
+    const [c0, w0] = floorOf(W, f.x), over = Math.abs(f.x - c0) > w0 && f.pl < 0;
+    if (f.st === 'atk') { const m = moveOf(f); if (m.charge && f.mt === m.charge) return f.ch < 14 ? this.out(0, 0, f.mv.startsWith('sp') ? B.SPC : B.SMASH) : 27; if (f.mv.startsWith('jab') && f.mt > 5 && f.mt < 9) return this.out(0, 0, S.f % 2 ? B.ATK : 0); return over ? this.out(sg(c0 - f.x) * 3, 0) : 27; }
+    if (f.st === 'hold') return f.sf < 9 ? 27 : this.out((R() < .5 ? 1 : -1) * 3, 0); if (!['idle', 'walk', 'run', 'crouch', 'air', 'shield', 'jsq'].includes(f.st)) return 27; if (f.st === 'shield') return f.sf > 14 + R() * 10 ? 27 : this.out(0, 0, B.GUARD);
+    // 穴の上：むこう岸へ。足りなければ復帰わざ
+    if (!f.gnd && over) { const go = q.L < -50 && !(t && dx < 0) ? floorOf(W, f.x + 3.6) : [c0, w0], d = sg(go[0] - f.x) || 1; const pf = G.plats.some(p => Math.abs(p.x - f.x) < p.w / 2 + .1 && p.y <= f.y + .2 && f.y - p.y < 3); if (f.vy < -.02 && f.y < (pf ? -.2 : 1.3) && f.jl > 0) return this.seq([7, d * 3, 0, B.JUMP], [2, d * 3, 0]); if (f.vy < -.02 && f.y < -.5 && f.jl <= 0 && !f.uu) return this.seq([3, d * 3, 0, B.SPC, 3], [3, d * 3, 0]); return this.out(d * 3, 0); }
+    // 予告・飛び道具をよける
+    if (R() < .35 + P.smart * .6) for (const p of S.P) { if (p.tm === 0) continue; const px = p.x - f.x, ap = Math.abs(px), away = Math.abs(f.x - c0) > w0 - 1.2 ? sg(c0 - f.x) : -sg(px) || 1; if ((p.k === 'tent' && p.t < 56 && ap < 1.8) || (p.k === 'fire' && p.t < 104 && ap < 2.2) || (p.k === 'ebolt' && p.t < 53 && ap < 1.6)) return this.out(away * 3, 0); if ((p.k === 'fwave' || p.k === 'sweep') && f.gnd && px * p.vx < 0 && ap < 2.4 && ap > .8) return this.seq([9, 0, 0, B.JUMP], [2, 0, 0]); if (p.k === 'laser' && p.y < 1.6 && f.gnd && p.t > 34 && p.t < 60) return this.seq([10, 0, 0, B.JUMP], [2, 0, 0]); if (['spark', 'yami', 'sumi', 'mask', 'oko', 'yaki'].includes(p.k) && f.gnd && ap < 1.5 && Math.abs(p.y - f.y - .8) < 1.3 && px * p.vx <= 0 && R() < P.guard) return this.seq([8, 0, 0, B.GUARD]); }
+    if (t && f.gnd && t.st === 'atk' && ad < 2.6 && t.mt > 14 && t.mt < 44 && R() < P.guard * .12) return R() < .5 ? this.seq([10 + R() * 8, 0, 0, B.GUARD]) : this.seq([2, -s * 3, 0, B.GUARD], [2, 0, 0]);
+    if (f.gz >= 100 && !f.big && !f.fm && t && !t.pr && t.inv < 5 && ad < 7 && (t.bs || near.length > 2) && R() < .03) return f.fc === s || !f.gnd ? this.seq([2, 0, 0, B.ULT], [2, 0, 0]) : this.out(s, 0);
+    if (t && t.inv < 6 && R() < P.aggr * (t.st === 'stun' ? 3 : 1.5) + (t.pr ? .06 : 0)) { const v = { ...t, x: f.x + dx, y: f.y + dy, d: t.bs || t.hp < 18 ? 90 : 40 }, m = this.pick(f, v, v, dx, dy, s, c); if (m !== null && m !== undefined) return m; }
+    if (t && f.gnd && ad > 2.4 && ad < 8 && Math.abs(dy) < 1.4 && R() < P.aggr * .16 && c.key !== 'ponta') return s !== f.fc ? this.out(s, 0) : this.seq([['daru', 'yuki', 'iroha', 'kanako'].includes(c.key) ? 40 : 2, 0, 0, B.SPC], [3, 0, 0]);
+    // 移動
+    let go = t ? (ad > .95 ? s : ad < .3 && !t.bs ? -s : 0) : lead ? (ad > 1.2 ? s : 0) : 1; if (this.mv0 > 0) { this.mv0--; if (t) go = -s; } else if (t && ad < 1.5 && R() < .006) this.mv0 = 26;
+    if (f.gnd && f.pl < 0 && go && Math.abs(f.x + go * 1.1 - c0) > w0) { if (q.L > -50 && t && Math.abs(floorOf(W, t.x)[0] - c0) < .1) return this.out(0, 0); return this.seq([11, go * 3, 0, B.JUMP], [2, go * 3, 0]); }
+    if (f.gnd && f.pl >= 0 && !t && G.plats[f.pl] && Math.abs(f.x + go * .9 - G.plats[f.pl].x) > G.plats[f.pl].w / 2 && Math.abs(f.x - c0) > w0) return this.seq([11, go * 3, 0, B.JUMP], [2, go * 3, 0]);
+    if (t && f.gnd && dy > 1.1 && ad < 3 && R() < .08) return this.seq([10, go * 2, 0, B.JUMP], [3, go * 2, 0]); if (t && !f.gnd && dy > 1.2 && f.vy < .02 && f.jl > 0 && R() < .1) return this.seq([8, go * 2, 0, B.JUMP], [2, go, 0]); if (f.gnd && f.pl >= 0 && dy < -1.2 && ad < 3 && R() < .1) return this.seq([2, 0, -3], [2, 0, 0]);
+    return this.out(go * (ad > 1.7 || !t ? 3 : 2), 0);
   }
   target(S, f) {
     const E = enemies(S, f); if (!E.length) return null;
