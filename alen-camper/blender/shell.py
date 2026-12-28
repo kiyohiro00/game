@@ -51,7 +51,7 @@ def build():
     # --- FRP本体
     fr = mc('shell_frp', SH, (.10, 0, .70), (4.0, .98, 2.78), .0165, 'gel'); cut = []
     for s in (-1, 1): cut.append(prism('c', EDGE, 'xz', s * .86, s * 1.02))
-    RO = rpoly([(-.80, .80), (.80, .80), (.80, 2.485), (.76, 2.528), (.62, 2.560), (.30, 2.580), (0, 2.585), (-.30, 2.580), (-.62, 2.560), (-.76, 2.528), (-.80, 2.485)], .02, .025); cut.append(prism('c', RO, 'yz', 3.90, 4.05)); cut.append(box('c', (1.10, -.66, .70), (1.45, .66, 1.80), None, 0)); cut.append(box('c', (.62, -.66, 1.70), (1.40, .66, 1.905), None, 0)); cut.append(box('c', (1.225, -.87, 1.60), (1.46, .87, 1.90), None, 0)); cut.append(box('c', (1.25, -.90, .70), (3.93, .90, .765), None, 0))
+    RO = rpoly([(-.80, .80), (.80, .80), (.80, 2.485), (.76, 2.528), (.62, 2.560), (.30, 2.580), (0, 2.585), (-.30, 2.580), (-.62, 2.560), (-.76, 2.528), (-.80, 2.485)], .02, .025); cut.append(prism('c', RO, 'yz', 3.90, 4.05)); cut.append(box('c', (1.10, -.66, .70), (1.45, .66, 1.80), None, 0)); cut.append(box('c', (.62, -.66, 1.70), (1.40, .66, 1.905), None, 0)); cut.append(box('c', (1.225, -.87, 1.60), (1.46, .87, 1.90), None, 0)); cut.append(box('c', (1.25, -.87, .70), (3.90, .87, .765), None, 0))
     boolean(fr, cut); analytic_normals(fr, SH, 3e-3, prune=.012)
     bm = bmesh.new(); bm.from_mesh(fr.data); bmesh.ops.delete(bm, geom=[f for f in bm.faces if (lambda c: 1.212 < c.x < 1.8 and abs(c.y) < .80 and .75 < c.z < 1.94)(f.calc_center_median())], context='FACES'); bm.to_mesh(fr.data); bm.free()   # 室内に残る切り口を消す
     me = fr.data; print('frp faces', len(me.polygons))
