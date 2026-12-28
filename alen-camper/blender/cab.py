@@ -20,6 +20,11 @@ def tohalf(C):
     A = np.stack([y ** 0, y ** 2], -1); w = sstep(.05, .27, -y)
     for i in (0, 2): fit = A @ np.linalg.lstsq(A, Q[:, i], rcond=None)[0]; Q[:, i] = fit + (Q[:, i] - fit) * w
     Q[-1, 1] = 0; return np.vstack([C[:j], Q])
+def even_z(L):
+    """下グリルの口: 上下の縁を、写真をなぞった線のブレを除いたなめらかな左右対称の曲線にする"""
+    L = L.copy(); k = L[:, 1].argmin(); y2 = L[:, 1] ** 2; low = np.arange(len(L)) >= k; up = ~low & (L[:, 2] > .49); side = ~low & ~up
+    L[up, 2] = .513 - .045 * y2[up]; L[low, 2] = .391 - .020 * y2[low]; y0, z0 = L[up][-1, 1:]; y1, z1 = L[low][0, 1:]; t = np.linspace(0, 1, side.sum() + 2)[1:-1]; L[side, 1] = y0 + (y1 - y0) * t; L[side, 2] = z0 + (z1 - z0) * t
+    return BMP.snap(L)
 def full(L): return join(L, mir(L)[::-1])
 def strip(name, C, surf, w=.02, d=.013, closed=False):
     """隙間の奥をふさぐ黒い帯"""
@@ -28,7 +33,7 @@ def strip(name, C, surf, w=.02, d=.013, closed=False):
 def build():
     geo.CUR[0] = 'Cab'; X = {}
     J = lambda c, u, v, s=CAB: ph.onsurf(c, [(u, v)], s)[0]
-    A, B, C, D = J('c1a', 885, 468), J('c2a', 462, 518), J('c2a', 449, 850), J('c2a', 224, 877); E = J('w2', 1410, 388); F_ = J('w2', 1240, 140)
+    A, B, C, D = J('c1a', 885, 468), J('c2a', 462, 518), J('c2a', 449, 850), J('c2a', 224, 877); E = J('w2', 1412, 374); F_ = J('w2', 1240, 140)
     hoodside = ends(tr('c1a', [(885, 470), (862, 500), (835, 542), (808, 605), (790, 680)]), A, F_)
     doorfront = ends(tr('c2a', [(462, 518), (455, 600), (450, 700), (447, 780), (449, 850)]), B, C)
     fendertop = ends(tr('c1a', [(885, 468), (955, 461), (1000, 455), (1050, 447)]), A, B)
@@ -36,7 +41,7 @@ def build():
     lampbot = tr('w2', [(1398, 372), (1240, 394), (1100, 390), (960, 377), (842, 362)]); lampin = tr('w2', [(838, 345), (846, 275), (890, 207), (930, 156)]); lamptop = ends(tr('w2', [(945, 149), (1090, 146), (1240, 140)]), None, F_)
     LAMP = join(lampout, lampo2, lampbot, lampin, lamptop)
     arch = ph.onsurf('c2a', [(224, 877), (300, 851), (370, 842), (420, 844), (449, 850)], CAB); archf = ends(CAB.snap(spline(arch, .012)), D, C)
-    bseam = ends(tr('w2', [(1412, 400), (1435, 435), (1463, 474)]), E, D)
+    bseam = ends(tr('w2', [(1414, 384), (1435, 428), (1463, 474)]), E, D)
     hoodfr = tohalf(tr('w2', [(932, 156), (890, 205), (847, 271), (700, 257), (530, 236), (440, 215), (350, 192)], h=.01, sp=True))
     # --- ボンネット
     half = join(hoodside, lamptop[::-1], hoodfr)
@@ -93,12 +98,13 @@ def build():
     # カウル(黒)
     cw = resample(wbot, .02); cw = np.vstack([cw, mir(cw)[::-1][1:]]); sweep('cowl', cw + [-.030, 0, -.004], [(-.03, -.035), (-.010, -.035), (-.003, -.01), (-.004, .03), (-.03, .03)], 'blackpl', up=(0, -.0, 1))
     # --- バンパー
-    top = tr('w2', [(1410, 402), (1340, 396), (1240, 400), (1100, 396), (960, 383), (842, 368)], BMP); top2 = tohalf(tr('w2', [(838, 370), (786, 402), (752, 404), (640, 386), (440, 341), (330, 312), (270, 296)], BMP))
+    top = tr('w2', [(1412, 377), (1340, 388), (1240, 398), (1100, 395), (960, 383), (842, 368)], BMP); top2 = tohalf(tr('w2', [(838, 370), (786, 402), (752, 404), (640, 386), (440, 341), (330, 312), (270, 296)], BMP))
     bs = ends(BMP.snap(bseam), None, None); ab = tr('c2a', [(224, 877), (172, 918), (140, 985), (127, 1050), (124, 1120)], BMP); ab = ends(ab, bs[-1]); zb = .238
     y0 = ab[-1]; yy = np.linspace(0, 1, 60); a0 = np.arctan2(y0[1], -(y0[0] - .3)); aa = a0 * (1 - yy); d = np.stack([-np.cos(aa), np.sin(aa), 0 * aa], -1); bt = BMP.cast(np.array([.3, 0, zb]) + d * 2, -d); 
     hb = join(top2[::-1], top[::-1], bs, ab, BMP.snap(resample(np.vstack([y0, bt[0]]), .012)), bt)
     lo = join(tohalf(tr('w2', [(842, 714), (700, 685), (530, 640), (400, 590), (280, 548)], BMP))[::-1], tr('w2', [(852, 722), (880, 800), (902, 888)], BMP), tohalf(tr('w2', [(895, 896), (700, 832), (560, 785), (440, 742), (330, 700), (250, 672)], BMP)))
-    prj = PolarZ(.3, .9); LO = full(lo); panel('bumper', BMP, [full(hb), LO], prj, 'paint', h=.016, gap=.003, depth=.02)
+    lo = even_z(lo)
+    prj = PolarZ(.3, .9); LO = full(lo); panel('bumper', BMP, [full(hb), LO], prj, 'paint', h=.010, gap=.003, depth=.02)
     # 下グリル
     bk = BMP.offset(-.055); panel('lowgr_back', bk, [bk.snap(LO)], prj, 'seam', h=.04, edge=False)
     n, t, k = loop_frame(BMP, LO); rg = BMP.offset(-.008); sweep('lowgr_frame', rg.snap(LO), [(.0, -.010), (.002, .004), (-.03, .004), (-.03, -.004)], 'blackpl', up=BMP.normal(LO), closed=True)
@@ -107,8 +113,8 @@ def build():
     for y in (-.33, -.11, .11, .33): p = BMP.offset(-.04).cast(np.array([[-2, y, .43]]), V(1, 0, 0))[0]; box('lowgr_v', p + [-.004, -.004, -.075], p + [.006, .004, .075], 'dark', .001)
     # ナンバー台座
     pl = yz(rect(-.18, .18, .497, .682, .012, .01), -.6); PLS = BMP.offset(.007); panel('plate_base', PLS, [PLS.cast(np.c_[pl[:, 0] * 0 - 2, pl[:, 1:]], V(1, 0, 0))], Planar((1, 0, 0)), 'paint', h=.03, gap=0, depth=.012)
-    for y, zz, w, hh in [(-.095, .628, .012, .10), (.095, .628, .012, .10), (-.12, .668, .035, .018), (.118, .660, .030, .022), (0, .662, .03, .014)]:
-        p = PLS.cast(np.array([[-2, y, zz - (0 if hh < .05 else .0)]]), V(1, 0, 0))[0]; box('plate_slot', p + [-.0012, -w / 2, -hh / 2], p + [.004, w / 2, hh / 2], 'dark' if hh > .05 else 'blackpl', .001)
+    for y, zz, w, hh in [(-.084, .624, .022, .078), (.084, .624, .022, .078), (-.106, .653, .024, .020), (.106, .653, .024, .020), (0, .655, .030, .013)]:
+        p = PLS.cast(np.array([[-2, y, zz - (0 if hh < .05 else .0)]]), V(1, 0, 0))[0]; box('plate_slot', p + [-.0012, -w / 2, -hh / 2], p + [.004, w / 2, hh / 2], 'seam', .001)
     # --- 上グリル
     NS = CAB.offset(-.012); gt = tohalf(tr('w2', [(842, 276), (700, 262), (530, 240), (440, 219), (350, 197)], CAB)); gb = tohalf(tr('w2', [(832, 364), (782, 398), (752, 399), (640, 381), (440, 336), (330, 307), (270, 291)], CAB)); gs = tr('w2', [(843, 285), (836, 350)], CAB, sp=False)
     G = full(join(gt[::-1], gs, gb)); G = CAB.snap(G); gbk = CAB.offset(-.05); panel('gr_back', gbk, [gbk.snap(G)], Planar((1, 0, 0)), 'seam', h=.04, edge=False)

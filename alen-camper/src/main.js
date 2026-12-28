@@ -77,8 +77,9 @@ const intMats = [], cabMats = [], glassMats = [], CAB = /^(dash|dashl|seat|trimg
 function skin(src, inside, T, door) {
   const m = src.clone(); let n = src.name.replace(/\.\d+$/, ''); if (n === 'mesh' && !inside) n = 'shade';   // ドア窓の目隠し（光は通すが、向こうは見えない）
   m.name = n; m.side = THREE.DoubleSide; m.clippingPlanes = [clip]; m.vertexColors = false;
+  if (n === 'shade') { const q = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, transparent: true, opacity: GLASS.shade, clippingPlanes: [clip] }); q.name = n; q.userData.shade = 1; glassMats.push(q); return q; }
   if (n in GLASS) {   // ガラスは反射を足し、向こう側を少し暗くする
-    m.color.set(0); m.metalness = 0; m.roughness = .02; m.transparent = true; m.opacity = GLASS[n]; m.depthWrite = false; m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendEquation = THREE.AddEquation; m.clearcoat = 0; m.forceSinglePass = true; if (n === 'shade') m.userData.shade = 1; glassMats.push(m);
+    m.color.set(0); m.metalness = 0; m.roughness = .02; m.transparent = true; m.opacity = GLASS[n]; m.depthWrite = false; m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendEquation = THREE.AddEquation; m.clearcoat = 0; m.forceSinglePass = true; glassMats.push(m);
     if (m.vertexColors) m.vertexColors = false; return m;
   }
   if (inside) {
@@ -106,7 +107,7 @@ async function load() {
   const pm = new THREE.PMREMGenerator(renderer); envDay = pm.fromEquirectangular(eq).texture; pm.dispose(); scene.environment = envDay;
   const g = await new Promise((ok, ng) => { const l = new GLTFLoader(); l.setMeshoptDecoder(MeshoptDecoder); l.parse(glb, '', ok, ng); }), cache = {};
   g.scene.updateMatrixWorld(true); doorG.position.set(1.556, 0, .938); car.add(doorG); const top = [...g.scene.children];
-  for (const o of top) { const inside = /int/.test(o.name); o.traverse(c => { if (!c.isMesh) return; const dr = /door_int/.test(o.name), k = c.material.name + inside + dr; c.material = cache[k] ||= skin(c.material, inside, T, dr); const gl = glassMats.includes(c.material); c.castShadow = !gl && !inside; c.receiveShadow = !gl && !inside; if (gl) c.renderOrder = 2; }); if (/^door/.test(o.name)) { o.position.x -= 1.556; o.position.z -= .938; doorG.add(o); } else car.add(o); }
+  for (const o of top) { const inside = /int/.test(o.name); o.traverse(c => { if (!c.isMesh) return; const dr = /door_int/.test(o.name), k = c.material.name + inside + dr; c.material = cache[k] ||= skin(c.material, inside, T, dr); const gl = glassMats.includes(c.material); c.castShadow = !gl && !inside; c.receiveShadow = !gl && !inside; if (gl) c.renderOrder = c.material.userData.shade ? 1 : 2; }); if (/^door/.test(o.name)) { o.position.x -= 1.556; o.position.z -= .938; doorG.add(o); } else car.add(o); }
   scene.add(car, pad(gd, gn, mask), dome(sky)); light(); probe(); prog();
 }
 function probe() {   // 車内の映り込み用に、車内から見た景色を撮っておく
@@ -123,8 +124,10 @@ function light() {
 }
 
 // --- 目標の明るさ(外は.84。車内に入ると目が慣れるように上げる)
-const evOf = () => { const inn = S.mode === 'in'; if (S.night) return inn ? EV.nightIn : EV.nightOut; return inn ? (S.view === 'cockpit' ? EV.cab : EV.in) : EV.out; };
-const EV = { out: 1.12, in: 18, cab: 8.5, nightOut: 7.5, nightIn: 7.5 }, boostOf = () => S.night || S.mode === 'in' ? 1 : S.mode === 'plan' ? 3 : S.doorPinned ? 3.5 : 1;
+const evOf = () => { const inn = S.mode === 'in'; if (S.night) return inn ? (S.view === 'cockpit' ? EV.nightCab : EV.nightIn) : EV.nightOut; return inn ? (S.view === 'cockpit' ? EV.cab : EV.in) : EV.out; };
+/* 昼の室内(露出が大きいとき)だけ, Blenderの描画に合わせて明暗を少し強める */
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('color = agxDefaultContrastApprox( color );', 'color = agxDefaultContrastApprox( color ); { float k = smoothstep( 10., 22., toneMappingExposure ); vec3 h = .5 * pow( max( color, 0. ) * 2., vec3( 1.2 ) ); h = mix( h, 1. - .5 * pow( max( 2. - 2. * color, 0. ), vec3( 1.2 ) ), step( .5, color ) ); color = mix( color, h, k ); }');
+const EV = { out: 1.12, in: 25, cab: 8.5, nightOut: 7.5, nightIn: 7.5, nightCab: 30 }, boostOf = () => S.night || S.mode === 'in' ? 1 : S.mode === 'plan' ? 3 : S.doorPinned ? 3.5 : 1;
 
 // --- カメラの動き
 const ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2, look = new V3(), HOME = { pos: b2([-5.6, -6.3, 1.75]), tgt: b2([1.55, 0, 1.2]) };
@@ -222,7 +225,7 @@ function loop(now) {
   if (S.cut !== S.cutTo) { S.cut = near(S.cut, S.cutTo, k(4), .004); need(); }
   if (S.mode === 'in' && !S.busy) { if (Math.abs(S.fov - S.fovTo) > .02) { S.fov = near(S.fov, S.fovTo, k(12), .02); camera.fov = S.fov; camera.updateProjectionMatrix(); need(); } look.set(Math.sin(S.yaw) * Math.cos(S.pitch), Math.sin(S.pitch), Math.cos(S.yaw) * Math.cos(S.pitch)).add(camera.position); camera.lookAt(look); }
   if (ctl.enabled) { ctl.update(); keepOut(); }
-  if (dirty <= 0) return; dirty--; clip.constant = S.cut; UI.value = S.mode === 'in' ? 1 : 0; /* 真横から見た内装の板が, 外板を突き抜けて線に見えるのを防ぐ */ for (const q of [...intMats, ...cabMats]) { q.polygonOffset = S.mode === 'out'; q.polygonOffsetFactor = 1; q.polygonOffsetUnits = 2; } UD.value = U.amb.value + S.door * 3.4 * (S.night ? .006 : U.mul.value.r); renderer.toneMappingExposure = S.ev; { const c = S.mode === 'in' ? (S.night ? [.10, .078, .055] : [.36, .31, .25]) : S.night ? [.55, .36, .19] : [.30, .30, .285]; for (const q of glassMats) if (q.userData.shade) q.emissive.setRGB(c[0] / S.ev, c[1] / S.ev, c[2] / S.ev); if (S.night) UB.value.setRGB(.13 / S.ev, .088 / S.ev, .054 / S.ev); else UB.value.setRGB(.27 / S.ev, .20 / S.ev, .135 / S.ev); } { const d = S.night ? 1 : Math.min(1, (S.ev / 1.12) ** -.88); U.mul.value.setScalar(d); if (!S.night) { sun.intensity = SUN.col[0] * d; for (const t of tail) t.emissiveIntensity = d; scene.environmentIntensity = d; } } U.amb.value = near(U.amb.value, S.mode === 'plan' ? (S.night ? .05 : 1.1) : 0, .25, .01); if (U.amb.value !== (S.mode === 'plan' ? (S.night ? .05 : 1.1) : 0)) need(2);  /* 室内から見る屋外は, 目が慣れるぶん暗くする */ renderer.render(scene, camera); overlay();
+  if (dirty <= 0) return; dirty--; clip.constant = S.cut; UI.value = S.mode === 'in' ? 1 : 0; /* 真横から見た内装の板が, 外板を突き抜けて線に見えるのを防ぐ */ for (const q of [...intMats, ...cabMats]) { q.polygonOffset = S.mode === 'out'; q.polygonOffsetFactor = 1; q.polygonOffsetUnits = 2; } UD.value = U.amb.value + S.door * 3.4 * (S.night ? .006 : U.mul.value.r); renderer.toneMappingExposure = S.ev; { const c = S.mode === 'in' ? (S.night ? [.10, .078, .055] : [.36, .31, .25]) : S.night ? [.55, .36, .19] : [.30, .30, .285]; for (const q of glassMats) if (q.userData.shade) q.color.setRGB(c[0] / S.ev, c[1] / S.ev, c[2] / S.ev); if (S.night) UB.value.setRGB(.13 / S.ev, .088 / S.ev, .054 / S.ev); else UB.value.setRGB(.27 / S.ev, .20 / S.ev, .135 / S.ev); } { const d = S.night ? Math.min(1, (S.ev / 7.5) ** -.8) : Math.min(1, (S.ev / 1.12) ** -.72); U.mul.value.setScalar(d); if (!S.night) { sun.intensity = SUN.col[0] * d; for (const t of tail) t.emissiveIntensity = d; scene.environmentIntensity = d; } } const am = S.mode === 'plan' ? (S.night ? .05 : 1.1) : S.night && S.view === 'cockpit' && S.mode === 'in' ? .085 : 0;  /* 夜の運転席は, 月明かりぶんだけ見えるようにする */ U.amb.value = near(U.amb.value, am, .25, .0005); if (U.amb.value !== am) need(2);  /* 室内から見る屋外は, 目が慣れるぶん暗くする */ renderer.render(scene, camera); overlay();
 }
 (async () => {
   size(); try { await load(); } catch (e) { console.error(e); fail('読み込めませんでした。通信状況を確認して、ページを開き直してください。'); return; }
