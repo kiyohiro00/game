@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>戻り鐘 ― 死んでも、朝がくる</title>
+<meta name="description" content="死ぬたびに同じ朝へ戻る少年が、覚えたことだけを武器に、別の一日を選びなおしていくRPG。鐘の都カリヨンで、まだ誰も見たことのない「二日目の朝」をめざす。">
+<meta name="theme-color" content="#141730">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="assets/icon.png">
+<link rel="apple-touch-icon" href="assets/icon.png">
+<link rel="modulepreload" href="lib/three.custom.js">
+<link rel="preload" href="assets/klee.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/kaisei.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud" hidden><div id="dial"><span id="dl"></span></div><div class="t"><div id="dn"></div><div id="mapn"></div><div id="obj"></div></div></div>
+<button id="mbtn" class="panel" hidden>手帳</button>
+<div id="stick"><i></i></div>
+<button id="act"></button>
+<div id="bt" hidden></div>
+<div id="cut"></div>
+<div id="cg"></div>
+<div id="hz" hidden></div>
+<div id="talk" hidden><div id="busts"><canvas id="bL" class="bust"></canvas><canvas id="bR" class="bust"></canvas></div><div id="box"><div id="nm"></div><div id="tx"></div><i id="nx"></i></div></div>
+<button id="skip" class="panel" hidden>早送り</button>
+<div id="choice" hidden></div>
+<div id="ui"></div>
+<div id="panel" hidden></div>
+<div id="toasts" role="status"></div>
+<div id="end" hidden></div>
+<div id="title" hidden></div>
+<div id="boot"><b>戻り鐘</b><p>街をくみたてています</p></div>
+<noscript>このゲームはJavaScriptを使います。設定でJavaScriptをオンにしてください。</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

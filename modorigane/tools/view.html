@@ -1,0 +1,7 @@
+<!doctype html><meta charset=utf-8><style>html,body{margin:0;height:100%;overflow:hidden;background:#000}canvas{width:100%;height:100%;display:block}</style><canvas id=c></canvas><script type=module>
+import { Stage, SKY } from '../js/stage.js'; import { World, FX } from '../js/world.js'; import { MAPS } from '../js/maps.js';
+const q = new URLSearchParams(location.search), st = new Stage(document.getElementById('c'), false), W = new World(st), fx = W.fx = new FX(st), m = q.get('m') || 'plaza', M = m.startsWith('a_') ? MAPS.arena(m.slice(2)) : MAPS[m](); W.build(M);
+st.setSky(q.get('sky') || 'asa', 1); st.fade = 0; st.fadeTo = 0; fx.motes(SKY[st.sky].mote); const x = +q.get('x') || M.w / 2, z = +q.get('z') || M.h * .6; st.focus.set(x, W.hAt(x, z), z); st.at.copy(st.focus); if (m.startsWith('a_')) { st.view.pitch = st.vw.pitch = .3; st.view.dist = st.vw.dist = 22; }
+W.add('haru', x, z); W.add('nene', x + 1.3, z - .2); for (const a of (q.get('e') || '').split(';').filter(Boolean)) { const [i, X, Z, s] = a.split(','); W.add(i, +X, +Z, { s: +s || 1 }); }
+if (q.get('d')) st.view.dist = st.vw.dist = +q.get('d'); let n = 0, l = performance.now(); (function f() { const t = performance.now(), d = Math.min(.05, (t - l) / 1000); l = t; st.update(d); W.update(d); fx.update(d); st.render(); n++; window.N = n; requestAnimationFrame(f); })(); window.st = st; window.W = W; window.fx = fx;
+</script>
