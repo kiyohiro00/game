@@ -51,3 +51,4 @@ body.ev #hud,body.ev #mbtn,body.bt #hud{opacity:0;pointer-events:none}#skip{disp
 @media(max-height:480px) and (orientation:landscape){:root{--fs:15px}#box{padding:16px 24px 12px;min-height:6em}.bust{height:112vh;bottom:-34vh}.cmd{gap:4px}.cmd button{min-height:40px;padding:5px 14px}.card{padding:3px 10px 4px 6px;grid-template-columns:34px 1fr auto;gap:0 7px}.card canvas{width:34px}.cmd .d{min-height:0;padding:5px 12px}#dial{width:56px;height:56px}#dial::before{height:22px}#tc h1{font-size:76px}#tm{margin-top:8px;gap:7px;grid-template-columns:1fr 1fr;width:440px}#tm button{min-height:46px;padding:7px 14px}#choice{gap:7px;top:40%}#choice button{padding:7px 16px;min-height:44px}#ps{gap:4px}}
 @media(prefers-reduced-motion:reduce){#cg img,#title img,.bust.on{animation:none!important}}
 @media (orientation:landscape){#hz{padding-bottom:3.5vh;gap:6px}}
+@media (min-height:481px) and (max-height:640px) and (orientation:landscape){#choice{gap:8px;top:37%}}
