@@ -6,6 +6,7 @@
 
 | 作品 | 内容 | リンク |
 |---|---|---|
+| いか焼きの屋台 ― 写真から起こしたリアル3D | 夜の縁日のいか焼き屋台を、写真をもとにBlenderで実寸から作った3Dモデルのビューアー（3人の店員が焼いて手わたす動き、写真と同じ視点・料理・焼き手などの視点切り替え、高画質の画像。スマホ対応） | `ikayaki/` |
 | 戻り鐘 ― 死んでも、朝がくる | 死ぬたびに同じ朝へ戻る少年が、覚えたことを武器に別の一日を選びなおしていくRPG（立体の街とドット絵、動く立ち絵、技を見切る戦闘、結末まで。スマホのタッチ操作対応） | `modorigane/` |
 | アレンH ミライ ― 実写のような3Dキャンピングカー | キャブコン「アレンH ミライ」をBlenderで実寸から作った3Dモデルのビューアー（外観・室内・運転席・間取り、昼夜の切り替え、寸法と設備名の表示。スマホのタッチ操作対応。.blend つき） | `alen-camper/` |
 | うっかり島 — やったら昇天 | 自分だけが知らない死亡条件（272種類）をよけながら相手を脱落させ、海賊とボスが攻めてきたら協力して戦う、2〜8人の3Dオンライン対戦（CPU戦も。スマホのタッチ操作対応） | `ukkari-island/` |
@@ -38,6 +39,7 @@ hanabito/           ハナビト（index.html・style.css・js/・lib/・assets/
 ukkari-island/      うっかり島（index.html・style.css・js/・lib/・assets/ がそのまま公開される。ビルド不要。検証は ukkari-island/README.md）
 modorigane/         戻り鐘（index.html・style.css・js/・lib/・assets/ がそのまま公開される。ビルド不要。検証は node test/battle.mjs・play.mjs。くわしくは modorigane/README.md）
 alen-camper/        アレンH ミライ（index.html・app.js・assets/・renders/ がそのまま公開される。ソースは src/ と blender/、作り方は alen-camper/README.md）
+ikayaki/            いか焼きの屋台（index.html・app.js・assets/・renders/ がそのまま公開される。ソースは src/ と blender/、作り方は ikayaki/README.md）
 misono-map/         浦和美園 リアル3Dマップ（index.html・app.js・data/ がそのまま公開される。ソースは src/、misono-map/ で bun build.js。データの出典は misono-map/README.md）
 ```
 
