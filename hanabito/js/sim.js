@@ -6,7 +6,7 @@ import { initStory, stepStory, foeStep, foeHit, storyKO, storyHit, shadowInput, 
 
 export const K = { launch: .00385, dec: .0064, stun: .37, tumble: 74, count: 200 };
 export const FPS = 60;
-export const COINS = 3, SAVE = 540; // クレーンゲームに使える100円玉の数／セーブポイントの寿命
+export const COINS = 3, SAVE = 540, MED = 22; // クレーンゲームに使える100円玉の数／セーブポイントの寿命／瞑想で下げられる熱さ
 const ACT = { idle: 1, walk: 1, run: 1, crouch: 1 };
 export const chr = f => defOf(f);
 const jn = (f, c) => c.jumps - 1 + up(f, 'jmp'); // 空中ジャンプの回数（ストーリーのお守りで増える）
@@ -19,7 +19,7 @@ const has = (o, k) => (o & k) !== 0;
 export function createWorld(cfg, emit) {
   const S = {
     f: 0, ph: 'count', pt: 0, rng: cfg.seed | 0, frz: 0, frzBy: -1, time: cfg.time ? cfg.time * FPS : 0, sd: 0,
-    F: [], P: [], I: [], nid: 1, sg: initStage(cfg), win: -1, itT: 300, order: [],
+    F: [], P: [], I: [], nid: 1, sg: initStage(cfg), win: -1, itT: 300, order: [], ts: 0, tsBy: -1,
   };
   const sp = STAGES[cfg.stage].spawn;
   cfg.slots.forEach((sl, i) => {
@@ -36,7 +36,7 @@ function newFighter(sl, i, x, cfg) {
     uu: 0, us: 0, ad: 0, ff: 0, jt: 99, sh: 50, ss: 0, gz: cfg.practice ? 100 : 0, lives: cfg.rule === 'stock' ? cfg.stocks : 99, score: 0, kos: 0, falls: 0,
     lh: -1, lht: 0, bA: 0, bS: 0, bB: 0, bJ: 0, bU: 0, bG: 0, bd: 0, pi: 27, lg: 0, lcd: 0, lx: 0, gb: -1, it: 0, itk: '', itu: 0,
     frI: 0, bbI: 0, big: 0, flt: c.float || 0, hz: 0, sl: 0, a1: 0, a2: 0, a3: 0, aer: 0, bw: 0, dealt: 0, taken: 0, ex: 0, tt: 0,
-    fm: 0, fk: 0, cn: COINS, fd: 0, fb: -1,
+    fm: 0, fk: 0, cn: COINS, fd: 0, fb: -1, ab: 0, md: MED,
   };
 }
 export const enemies = (S, f) => S.F.filter(o => o.tm !== f.tm && alive(o) && !o.pr);
@@ -59,18 +59,21 @@ export function step(W, inp) {
     S.frz--; S.F.forEach((f, i) => buffer(f, inp[i], 1)); if (S.frz === 0) S.frzBy = -1; return;
   }
   const api = W.api || (W.api = makeApi(W));
-  const Q = S.q; if (Q) inp = stepStory(W, inp); else stepStage(S, cfg, api);
+  const Q = S.q; if (S.ts > 0 && (--S.ts === 0 || !alive(S.F[S.tsBy]) || S.ph === 'end' || (Q && !FLOW[Q.ph]))) { S.ts = 0; W.emit('tgo', { s: S.tsBy }); }
+  if (Q) inp = stepStory(W, inp); else if (!S.ts) stepStage(S, cfg, api);
   const fast = S.sg.fort === 'hayate';
-  for (const f of S.F) if (f.st !== 'out') stepFighter(W, f, S.ph === 'end' ? 27 : f.en ? (f.c < 100 ? shadowInput(W, f) : 27) : inp[f.s], fast);
-  stepProjectiles(W); if (cfg.items || S.I.length) stepItems(W);
+  for (const f of S.F) if (S.ts > 0 && stopped(S, f)) buffer(f, inp[f.s] ?? 27, 1); else if (f.st !== 'out') stepFighter(W, f, S.ph === 'end' ? 27 : f.en ? (f.c < 100 ? shadowInput(W, f) : 27) : inp[f.s], fast);
+  stepProjectiles(W); if ((cfg.items || S.I.length) && !S.ts) stepItems(W);
   detect(W);
   if (Q) { for (const f of S.F) if (f.st !== 'out') storyKO(W, f); return; }
   if (S.ph === 'play') {
     for (const f of S.F) checkKO(W, f);
-    if (S.time > 0 && !S.sd) { S.time--; if (S.time <= 600 && S.time > 0 && S.time % 60 === 0) W.emit('tick', { n: S.time / 60 }); }
+    if (S.time > 0 && !S.sd && !S.ts) { S.time--; if (S.time <= 600 && S.time > 0 && S.time % 60 === 0) W.emit('tick', { n: S.time / 60 }); }
     if (cfg.practice) { for (const f of S.F) { if (f.s > 0) { f.gz = 0; } else f.gz = 100; f.lives = 99; } } else checkEnd(W);
   }
 }
+// 時が止まっている間、動けない人（つかまれている人は、つかんだ人といっしょに動く）
+const FLOW = { go: 1, fight: 1, boss: 1 }, stopped = (S, f) => S.ts > 0 && f.tm !== S.F[S.tsBy].tm && !['held', 'crane', 'dead', 'out', 'respawn'].includes(f.st);
 function makeApi(W) {
   return {
     emit: (t, o) => W.emit(t, o),
@@ -107,6 +110,7 @@ function stepFighter(W, f, inp, fast) {
   if (f.hl > 0) { buffer(f, inp, 1); f.hl--; if (f.hl === 0 && f.st === 'hit' && f.sf === 0) applyDI(f, ix, iy); return; }
   buffer(f, inp, 0); f.pi = inp; f.sf++; f.tt++;
   if (f.inv > 0) f.inv--; if (f.dt > 0) f.dt--; if (f.lcd > 0) f.lcd--; if (f.frI > 0) f.frI--; if (f.bbI > 0) f.bbI--; if (f.hz > 0) f.hz--; if (f.sl > 0) f.sl--;
+  if (c.absorb && f.md < MED && f.mv !== 'spD') f.md = Math.min(MED, f.md + .02);
   if (f.lht > 0 && --f.lht === 0) f.lh = -1; if (f.jt < 99) f.jt++; if (f.ex > 0) f.ex--;
   if (f.big > 0 && --f.big === 0) W.emit('shrink', { s: f.s, x: f.x, y: f.y });
   if (f.fd > 0) f.fd--; if (f.fm > 0 && (f.fm > 1 || f.st !== 'atk') && --f.fm === 0) unform(W, f);
@@ -175,7 +179,7 @@ function stepFighter(W, f, inp, fast) {
       if (f.bJ) { startJump(W, f); } else if (f.bA) { startMove(W, f, 'grab'); }
       else if (Math.abs(ix) >= 2 && (Math.abs(pix) < 2 || f.sf <= 2)) { setSt(f, 'roll'); f.a1 = sgn(ix); f.fc = -f.a1; f.inv = 18; W.emit('dodge', { s: f.s, x: f.x, y: f.y }); }
       else if (iy <= -2 && (piy > -2 || f.sf <= 2)) { setSt(f, 'spot'); f.inv = 17; W.emit('dodge', { s: f.s, x: f.x, y: f.y }); }
-      else if (!has(inp, B.GUARD) && f.sf >= 5) { setSt(f, 'land'); f.a1 = 5; }
+      else if (!has(inp, B.GUARD) && f.sf >= 5) { if (c.absorb && f.ab >= 100 && enemies(S, f).some(o => Math.abs(o.x - f.x) < 13)) startMove(W, f, 'meteo'); else { setSt(f, 'land'); f.a1 = 5; } }
     }
     if (!f.gnd) setSt(f, 'air'); move(W, f); return;
   }
@@ -502,8 +506,55 @@ const SP = {
     if (t === 1) { let b = null, bd = 6; for (const e of enemies(W.S, f)) { const d = len(e.x - f.x, e.y - f.y); if (d < bd) { bd = d; b = e; } } W.emit('load', { s: f.s, x: f.x, y: f.y, k: 2 }); if (b) { const s = b.x >= f.x ? 1 : -1, [c0, w0] = floorOf(W, b.x), nx = b.x + s * .95; if (Math.abs(nx - c0) < w0 - .2 || !f.gnd) { f.x = nx; f.y = Math.max(b.y, f.gnd ? f.y : -2); if (b.y > .05 && !b.gnd) { f.gnd = 0; f.pl = -1; } f.fc = -s; } else f.fc = s; } W.emit('load', { s: f.s, x: f.x, y: f.y, k: 2 }); }
     f.vx *= .8; if (!f.gnd) f.vy = Math.max(f.vy - .004, -.05); return false;
   },
+  // ── クロノス ──
+  'kronos.spN': (W, f, t) => { if (!f.gnd) f.vy = Math.max(f.vy, -.05); if (t === 13) { const n = f.ch >= 24 ? 3 : 1; if (mine(W.S, f, 'shoku').length < 4) { tentacles(W, f, n); W.emit('summonk', { s: f.s, x: f.x, y: f.y + 1, n }); } else W.emit('fizz', { x: f.x + f.fc * .8, y: f.y + 1 }); } },
+  'kronos.spS': (W, f, t) => {
+    f.vx *= .7; f.vy = t < 24 ? 0 : f.vy; if (t === 1) W.emit('warp', { s: f.s, x: f.x, y: f.y, k: 0 }); if (t === 8) f.inv = Math.max(f.inv, 12);
+    if (t === 12) { W.emit('warp', { s: f.s, x: f.x, y: f.y, k: 1 }); warpTo(W, f); W.emit('warp', { s: f.s, x: f.x, y: f.y, k: 2 }); }
+    if (t >= 19 && t <= 23) { tryGrab(W, f, [0, 0, .85, .85, .72]); if (f.st === 'hold') { startMove(W, f, 'tthrow'); return false; } }
+    if (t === 20) for (const o of enemies(W.S, f)) if ((o.bs || o.big > 0) && !o.inv && circleHit(f.x + f.fc * .9, f.y + .9, 1, o)) hitFighter(W, o, { s: f.s, d: 13, a: 60, b: 50, k: .5, el: 'dark', fc: f.fc, x: f.x + f.fc * .9, y: f.y + 1, big: 1 }); // つかめない相手には爪
+    if (t < 24) return false;
+  },
+  'kronos.tthrow': (W, f, t) => {
+    const S = W.S, o = S.F[f.gb]; f.vx = 0; if (!f.a2 && (!o || o.st !== 'held')) { f.a2 = 1; f.mt = Math.max(f.mt, 56); }
+    if (f.a2) { if (!f.gnd) f.vy = Math.max(f.vy - .012, -.17); return false; }
+    if (t < 6) { f.vy = 0; return false; } if (t === 6) { f.gnd = 0; f.pl = -1; f.vy = .36; } if (t < 18) { f.vy = Math.max(0, f.vy - .03); return false; }
+    if (t < 50 && !f.gnd) { f.vy = -.5; return false; }
+    f.a2 = 1; f.mt = 50; f.vy = f.gnd ? 0 : -.05; o.gb = -1; f.gb = -1; o.gnd = 0; o.pl = -1; o.y = Math.max(o.y, f.y + .05); const q = { s: f.s, k: .62, el: 'dark', fc: f.fc, y: f.y + .4, big: 1 };
+    hitFighter(W, o, { ...q, d: 13, a: 76, b: 60, x: o.x, thr: 1 }); for (const e of enemies(S, f)) if (e !== o && !e.inv && e.st !== 'respawn' && len(e.x - f.x - f.fc * .8, e.y - f.y) < 2) hitFighter(W, e, { ...q, d: 8, a: 66, b: 48, k: .5, fc: e.x >= f.x ? 1 : -1, x: e.x }); f.hl = 7; W.emit('slamk', { s: f.s, x: f.x + f.fc * .8, y: f.y }); return false;
+  },
+  'kronos.spU': (W, f, t, ix) => { if (t < 8) { f.vx *= .7; f.vy = 0; return false; } if (t === 8) { addP(W.S, shot(f, 'yagura', { x: f.x, y: f.y, life: 44, r: .5, d: 0, el: 'dark' })); f.gnd = 0; f.pl = -1; f.vy = .4; W.emit('yagurak', { s: f.s, x: f.x, y: f.y }); } if (t < 27) { f.vx = ix * .03; f.vy -= .0063; return false; } },
+  'kronos.spD': (W, f, t, ix, iy, inp) => {
+    f.vx = approach(f.vx, 0, .012); if (!f.gnd) f.vy = Math.max(f.vy - .004, -.05); const E = 200; if (t === 14) W.emit('zen', { s: f.s, x: f.x, y: f.y + .9 });
+    if (t >= 14 && t < E) { const h = Math.min(.17, f.md, f.d); f.d -= h; f.md -= h; if ((!has(inp, B.SPC) && t > 24) || f.md < .05 || f.d < .05 && t > 40) f.mt = E; } return false;
+  },
+  'kronos.meteo': (W, f, t) => {
+    f.vx = f.vy = 0; if (t === 1) { f.ab = 0; W.emit('meteor', { s: f.s, x: f.x, y: f.y + 1 }); } const S = W.S, n = (t - 14) / 7; if (n < 0 || n > 6 || n !== Math.floor(n)) return false;
+    const E = enemies(S, f).filter(o => Math.abs(o.x - f.x) < 13); if (!E.length) return false; const big = n === 6, o = E[Math.floor(n) % E.length], s = o.x >= f.x ? 1 : -1, vy = big ? -.25 : -.3, tx = o.x + (big ? 0 : (rnd(S) * 2 - 1) * 1.7), vx = s * (big ? .06 : .1), y0 = Math.max(0, o.y) + 11;
+    addP(S, { k: 'meteo', s: f.s, tm: f.tm, fc: s, tg: o.s, x: tx + vx / vy * 11, y: y0, vx, vy, g: big ? 1 : 0, v: 0, life: 90, r: big ? 1.25 : .5, d: big ? 24 : 7, a: big ? 62 : 82, b: big ? 62 : 30, kg: big ? .8 : .12, el: 'fire' }); return false;
+  },
+  'kronos.ult': (W, f, t) => { f.vx = f.vy = 0; if (t === 12) { W.S.ts = 200; W.S.tsBy = f.s; W.emit('tstop', { s: f.s, x: f.x, y: f.y + 1 }); } return false; },
   'hiroshi.ult': (W, f, t) => { f.vx = f.vy = 0; const n = { 12: 0, 32: 1, 52: 2 }[t]; if (n !== undefined) for (const o of enemies(W.S, f)) if (o.st !== 'respawn') { addP(W.S, shot(f, 'sat', { x: o.x, y: 1, v: o.s, g: n, life: 66, r: .85, d: n === 2 ? 15 : 9, a: n === 2 ? 72 : 84, b: n === 2 ? 60 : 40, kg: n === 2 ? .74 : .3, el: 'digi' })); W.emit('lock', { s: o.s, x: o.x, y: o.y + .9 }); } return false; },
 };
+// 触手：いちばん近い相手（向いている側を優先）の、上・下・うしろ・ななめから出る。どこから来るかは、そのつど変わる
+const DIRS = [90, 270, 0, 50, 130];
+function tentacles(W, f, n) {
+  const S = W.S; let b = null, bd = 99; for (const o of enemies(S, f)) { const dx = o.x - f.x, d = len(dx, o.y - f.y) + (dx * f.fc < 0 ? 4 : 0); if (d < bd && Math.abs(dx) < 9.5) { bd = d; b = o; } }
+  const s = b && b.x < f.x ? -1 : 1; let i = Math.floor(rnd(S) * 5);
+  for (let k = 0; k < n; k++) { let a = DIRS[(i + k * 2) % 5]; if (!b) a = [270, 90, 50][k]; else if (s < 0) a = (540 - a) % 360; // a は相手から見た「出てくる場所」の角度。うしろ側（クロノスの反対）を多めに
+    addP(S, { k: 'shoku', s: f.s, tm: f.tm, fc: f.fc, g: b ? b.s : -1, x: b ? b.x : f.x + f.fc * (2.6 + k * 1.1), y: b ? b.y + .8 : f.y + .8, a, v: (a + 180) % 360, t: -k * 9, life: 44, r: .42, d: n > 1 ? 5.5 : 7.5, b: k === n - 1 ? 36 : 26, kg: k === n - 1 ? .54 : .2, el: 'dark' }); }
+}
+export const TENT = { tele: 15, out: 7, L: 3.5, back: 2.7 }; // 予告の長さ／のびきるまで／長さ／相手から根もとまで
+export const tentLen = t => t < TENT.tele ? 0 : t < TENT.tele + TENT.out ? (t - TENT.tele + 1) / TENT.out * TENT.L : t < 34 ? TENT.L : Math.max(0, 1 - (t - 34) / 9) * TENT.L;
+// 相手の目の前（向いているほう）へ。床がなければ反対側へ
+function warpTo(W, f) {
+  const S = W.S; let b = null, bd = 9; for (const o of enemies(S, f)) { const dx = o.x - f.x, [c0, w0] = floorOf(W, o.x); if (dx * f.fc < -.6 || o.st === 'respawn' || o.st === 'cage' || Math.abs(o.x - c0) > w0 + 2 || o.y < -1.5) continue; const d = len(dx, o.y - f.y); if (d < bd) { bd = d; b = o; } }
+  if (!b) { const [c0, w0] = floorOf(W, f.x); let x = f.x + f.fc * 3.6; if (f.gnd) { const p = f.pl >= 0 ? S.sg.plats[f.pl] : null, l = p ? p.x - p.w / 2 : c0 - w0, r = p ? p.x + p.w / 2 : c0 + w0; x = clamp(x, l + .1, r - .1); } f.x = x; return; }
+  let s = b.fc || -f.fc; const p = b.gnd && b.pl >= 0 ? S.sg.plats[b.pl] : null, [c0, w0] = p ? [p.x, p.w / 2] : floorOf(W, b.x), gap = .5 + ww(b) / 2; if (b.gnd && Math.abs(b.x + s * gap - c0) > w0 - .05) s = -s;
+  f.x = b.x + s * gap; f.y = b.y; f.fc = -s; f.gnd = b.gnd; f.pl = b.gnd ? b.pl : -1; f.vx = f.vy = f.kx = f.ky = 0;
+}
+// 攻撃の吸収：ガードで受けた強さをためる
+function absorb(W, o, d, x, y) { if (d <= 0) return; const b = o.ab; o.ab = Math.min(100, b + d * 2.8 + 8); W.emit('absorb', { s: o.s, x, y, n: o.ab }); if (b < 100 && o.ab >= 100) W.emit('absfull', { s: o.s, x: o.x, y: o.y + 1 }); }
 // 激怒：お金がなくなったとき（短い）と、奥義（長い）
 function goRage(W, f, n, big) { f.fm = f.fk = n; f.cn = 0; W.emit('rage', { s: f.s, x: f.x, y: f.y, big: big || 0 }); blast(W, { x: f.x, y: f.y + .9, r: big ? 2.3 : 1.7, d: big ? 12 : 6, a: 55, b: big ? 58 : 52, k: big ? .6 : .3, el: 'rage', s: f.s, tm: f.tm }); }
 function unform(W, f) { f.cn = COINS; W.emit('unform', { s: f.s, x: f.x, y: f.y }); }
@@ -599,7 +650,7 @@ function circleHit(x, y, r, o) { const h = hh(o), w = ww(o) / 2, y0 = o.y + Math
 function detect(W) {
   const S = W.S, Q = [];
   for (const f of S.F) {
-    if (f.st !== 'atk' || f.hl > 0) continue; const m = mvOf(f), c0 = chr(f).key; if (!m.hb) continue; const sc = scaleOf(f), fo = formOf(f), pw = fo ? fo.pow : 1, charged = m.charge && f.ch ? 1 + f.ch / (m.cmax || 60) * .45 : 1; if (f.en && f.dy) continue;
+    if (f.st !== 'atk' || f.hl > 0 || stopped(S, f)) continue; const m = mvOf(f), c0 = chr(f).key; if (!m.hb) continue; const sc = scaleOf(f), fo = formOf(f), pw = fo ? fo.pow : 1, charged = m.charge && f.ch ? 1 + f.ch / (m.cmax || 60) * .45 : 1; if (f.en && f.dy) continue;
     for (const h of m.hb) {
       if (f.mt < h.t[0] || f.mt > h.t[1]) continue; if (m.charge && f.mt === m.charge && f.ch && f.mt < h.t[0]) continue;
       if (f.hg !== h.g) { f.hg = h.g; f.hm = 0; }
@@ -620,7 +671,7 @@ function detect(W) {
   for (const [o, h] of Q) { const r = hitFighter(W, o, h); const a = S.F[h.s]; if (a && h.melee && a.st === 'atk') { a.hl = Math.max(a.hl, r.hl); if (r.block && !h.drag) a.vx -= h.fc * .05; if (a.itk === 'ringo' && a.mv.startsWith('swing') && !r.block) a.itu--; if (h.d > 0 && a.mv === 'spS' && chr(a).key === 'daru' && !r.block) { a.vx = -a.fc * .08; a.vy = .16; a.gnd = 0; setSt(a, 'air'); } } }
   // まきこみ：飛んでいる体が、ほかの相手にもぶつかる
   for (const f of S.F) {
-    if (f.pr || f.st !== 'hit' || !f.tb || f.hl || f.hs < 5) continue; const v = len(f.kx, f.ky); if (v < .24) continue;
+    if (f.pr || f.st !== 'hit' || !f.tb || f.hl || f.hs < 5 || stopped(S, f)) continue; const v = len(f.kx, f.ky); if (v < .24) continue;
     for (const o of S.F) if (o !== f && o.s !== f.lh && alive(o) && !o.inv && o.st !== 'hit' && o.st !== 'respawn' && o.st !== 'held' && !(f.bw >> o.s & 1) && (f.lh < 0 || S.F[f.lh].tm !== o.tm) && circleHit(f.x, f.y + .8, .42, o)) { f.bw |= 1 << o.s; const s = f.kx >= 0 ? 1 : -1; hitFighter(W, o, { s: f.lh, d: (4 + v * 13) * (f.lh >= 0 ? 1 + .8 * up(S.F[f.lh], 'chain') : 1), a: 42, b: 46, k: .55, el: 'bowl', fc: s, x: (f.x + o.x) / 2, y: (f.y + o.y) / 2 + .8 }); f.kx *= .72; f.ky *= .8; f.hl = 5; W.emit('bowl', { x: o.x, y: o.y + .8 }); }
   }
 }
@@ -640,8 +691,9 @@ export function hitFighter(W, o, h) {
   // ガード
   if (o.st === 'shield' && !h.thr) {
     const just = o.sf <= 6 && !o.ss; R.block = true; R.hl = Math.floor(hl * .7);
+    if (c.absorb) absorb(W, o, just ? h.d * 1.5 : h.d, h.x, h.y);
     if (just) { o.gz = Math.min(100, o.gz + 9); o.hl = 8; R.hl += 7; o.ss = 0; o.bA = 0; W.emit('just', { s: o.s, x: o.x + h.fc * -.4, y: o.y + .8 }); const j = up(o, 'just'); if (j) { W.emit('wavej', { s: o.s, x: o.x, y: o.y + .8 }); blast(W, { x: o.x, y: o.y + .8, r: 2.6 + j * .4, d: 9 + j * 5, a: 45, b: 70, k: .5, el: 'bolt', s: o.s, tm: o.tm }); } return R; }
-    o.sh -= h.d * 1.15; o.ss = Math.floor(h.d * .55 + 3); o.hl = R.hl; o.vx = h.fc * Math.min(.14, .02 + h.d * .006); W.emit('block', { s: o.s, x: h.x, y: h.y }); if (o.sh <= 0) shieldBreak(W, o); return R;
+    o.sh -= h.d * (c.absorb ? .5 : 1.15); o.ss = Math.floor(h.d * .55 + 3); o.hl = R.hl; o.vx = h.fc * Math.min(.14, .02 + h.d * .006); W.emit('block', { s: o.s, x: h.x, y: h.y }); if (o.sh <= 0) shieldBreak(W, o); return R;
   }
   // なかよし中の相手からの攻撃は、やさしくなる
   if (a && a !== o && a.fd > 0 && a.fb === o.s) h = { ...h, d: h.d * .65, b: h.b * .8, k: h.k * .82 };
@@ -649,7 +701,7 @@ export function hitFighter(W, o, h) {
   // 踏んばり（ひるまない）
   let m = o.st === 'atk' ? mvOf(o) : null, armor = o.big > 0 || (m && m.armor && o.mt >= m.armor[0] && o.mt <= m.armor[1]); const kettle = m && c.key === 'ponta' && o.mv === 'spD' && o.mt >= 6 && o.mt < 40;
   if (kettle && !h.thr) { W.emit('clang', { x: h.x, y: h.y }); R.block = true; R.hl = hl; o.hl = 4; return R; }
-  const iced = o.st === 'frozen', d = h.d; o.d = Math.min(999, o.d + d); o.taken += d; if (a && a !== o) { a.dealt += d; if (a.big <= 0 && a.fm <= 0) a.gz = Math.min(100, a.gz + d * (S.q ? .3 + .12 * up(a, 'gz') : .62)); o.lh = a.s; o.lht = 480; } if (h.s >= 0 || h.el !== 'chill') o.gz = Math.min(100, o.gz + d * .5);
+  const still = stopped(S, o); if (still) h = { ...h, d: h.d * .8, drag: 0 }; const iced = o.st === 'frozen', d = h.d; o.d = Math.min(999, o.d + d); o.taken += d; if (a && a !== o) { a.dealt += d; if (a.big <= 0 && a.fm <= 0 && !S.ts) a.gz = Math.min(100, a.gz + d * (S.q ? .3 + .12 * up(a, 'gz') : .62)); o.lh = a.s; o.lht = 480; } if (h.s >= 0 || h.el !== 'chill') o.gz = Math.min(100, o.gz + d * .5);
   const p = o.d, heat = a ? 1 + clamp((a.d - 40) / 110, 0, 1) * .12 : 1;
   let kb = ((p / 10 + p * d / 20) * (200 / (c.weight + 100)) * 1.4 + 18) * h.k + h.b; kb *= heat * (S.sg.fort === 'baizou' ? 1.4 : 1) * (iced ? .8 : 1) * (o.st === 'crouch' ? .85 : 1);
   const fo = formOf(o); if ((armor && kb < 190) || (fo && fo.arm && kb < fo.arm && !h.thr && !h.freeze && o.st !== 'crane')) { o.hl = Math.floor(hl * .5); R.hl = hl; W.emit('hit', { s: o.s, by: h.s, x: h.x, y: h.y, d, kb: 20, el: h.el, a: h.a, fc: h.fc, ar: 1 }); return R; }
@@ -667,7 +719,7 @@ export function hitFighter(W, o, h) {
     if (o.kx) o.fc = -sgn(o.kx);
   }
   if (o.en && o.dy) { hl = Math.min(hl, 9); if (o.dy === 1) { o.dy = 2; o.tb = 1; } }
-  let ko = false; if (kb > 95 && koPath(o, S)) { ko = true; const sides = new Set(S.F.filter(x => x.lives > 0 && x.st !== 'ghost' && x.st !== 'out').map(x => x.tm)); const fin = W.cfg.rule === 'stock' && o.lives === 1 && sides.size === 2 && S.F.filter(x => x.tm === o.tm && x.lives > 0).length === 1; hl = fin ? 34 : Math.min(26, hl + 7); if (fin) W.emit('finish', { x: h.x, y: h.y, s: o.s, by: h.s }); }
+  let ko = false; if (kb > 95 && !still && koPath(o, S)) { ko = true; const sides = new Set(S.F.filter(x => x.lives > 0 && x.st !== 'ghost' && x.st !== 'out').map(x => x.tm)); const fin = W.cfg.rule === 'stock' && o.lives === 1 && sides.size === 2 && S.F.filter(x => x.tm === o.tm && x.lives > 0).length === 1; hl = fin ? 34 : Math.min(26, hl + 7); if (fin) W.emit('finish', { x: h.x, y: h.y, s: o.s, by: h.s }); }
   o.hl = hl; o.hl0 = hl; R.hl = h.drag ? 2 : hl; W.emit('hit', { s: o.s, by: h.s, x: h.x, y: h.y, d, kb, el: h.el, a: ang, fc: h.fc, ko, big: h.big }); return R;
 }
 function shieldBreak(W, f) { f.sh = 32; setSt(f, 'dizzy'); f.hs = 190 - Math.min(90, f.d * .5); f.vy = .2; f.gnd = 0; f.pl = -1; f.vx = 0; W.emit('break', { s: f.s, x: f.x, y: f.y + .8 }); }
@@ -677,7 +729,7 @@ function stepProjectiles(W) {
   const S = W.S, G = S.sg, on = x => { const s = floorOf(W, x); return Math.abs(x - s[0]) < s[1]; }; const dead = [];
   const floorAt = (x, y0, y1) => { if (y0 >= -.01 && y1 <= 0 && on(x)) return 0; for (const p of G.plats) if (!p.flip && y0 >= p.y - p.dy - .01 && y1 <= p.y && Math.abs(x - p.x) < p.w / 2) return p.y; return null; };
   for (const p of S.P) {
-    p.t++; const o = S.F[p.s], y0 = p.y; let end = p.t >= p.life;
+    if (S.ts > 0 && p.tm !== S.F[S.tsBy].tm) continue; p.t++; const o = S.F[p.s], y0 = p.y; let end = p.t >= p.life;
     const K2 = FPK[p.k]; if (K2) { if (K2.step(W, p, floorAt) === false) end = true; } else switch (p.k) {
       case 'rocket': p.vx = approach(p.vx, p.fc * .33, .011); if (Math.abs(p.vx) > .5) p.vx = sgn(p.vx) * .4; p.x += p.vx; p.y += p.vy; if ((p.y < 0 && p.y > -DEPTH && on(p.x))) end = true; if (end) p.v = 9; break;
       case 'senko': p.vy = Math.max(p.vy - .008, -.2); p.y += p.vy; { const fy = floorAt(p.x, y0, p.y - .28); if (fy !== null || p.g) { if (fy !== null) { p.y = fy + .28; p.g = 1; p.vy = 0; } } } if (p.v === 1 && p.t > 12) end = true; if (p.y < -9) dead.push(p); p.d = 7 + Math.min(p.t, 300) / 300 * 10; p.r = .45 + Math.min(p.t, 300) / 300 * .4; if (end) p.v = 9; break;
@@ -692,7 +744,9 @@ function stepProjectiles(W) {
       case 'shaku': p.y += (1.5 - p.y) * .055; if (p.t === 58) { end = true; p.v = 9; } break;
       case 'school': p.x += p.vx; if (p.t % 7 === 0) p.m = 0; if (!p.g && (p.x - G.cx) * p.fc > (S.q ? 6 : STAGES[W.cfg.stage].W - 1.5)) { p.g = 1; p.m = 0; } break;
       case 'nadare': p.vy = Math.max(p.vy - .003, -.34); p.x += p.vx; p.y += p.vy; if (floorAt(p.x, y0, p.y) !== null) { end = true; W.emit('snowhit', { x: p.x, y: p.y }); } break;
-      case 'puddle': case 'pillar': break;
+      case 'puddle': case 'pillar': case 'yagura': break;
+      case 'shoku': { const e = p.g >= 0 ? S.F[p.g] : null; if (e && alive(e) && p.t < 11) { p.x = e.x; p.y = e.y + .8; } if (p.t === TENT.tele) W.emit('shokuo', { s: p.s, x: p.x, y: p.y, a: p.v }); break; }
+      case 'meteo': { const e = S.F[p.tg]; if (p.g && p.t < 26 && alive(e)) p.vx = approach(p.vx, clamp((e.x - p.x) / Math.max(8, (p.y - Math.max(0, e.y)) / -p.vy), -.16, .16), .012); p.x += p.vx; p.y += p.vy; if (p.y - p.r * .5 <= .02 && y0 - p.r * .5 > -.6 && on(p.x)) end = true; if (end) p.v = 9; break; } // 足場はつきぬけて、地面で爆発
       case 'spell': p.x += p.vx; p.y += p.vy; break;
       case 'mega': p.vx = approach(p.vx, p.fc * .24, .004); p.x += p.vx; p.y += p.vy; if (p.y < .1 && p.y > -DEPTH && on(p.x)) p.y = .1; if (end) p.v = 9; break;
       case 'wave': p.x += p.vx; break;
@@ -715,22 +769,26 @@ function stepProjectiles(W) {
   for (const p of dead) { if (p.v === 9) explode(W, p); else if (!QUIET[p.k]) W.emit('pend', { k: p.k, x: p.x, y: p.y }); }
   if (dead.length) S.P = S.P.filter(p => !dead.includes(p));
 }
-const QUIET = { sumi: 1, tent: 1, sweep: 1, fwave: 1, fire: 1, ebolt: 1, ubolt: 1, laser: 1, sumip: 1, puddle: 1, pillar: 1, beam: 1, claw: 1, sat: 1, wave: 1 };
+const QUIET = { shoku: 1, yagura: 1, sumi: 1, tent: 1, sweep: 1, fwave: 1, fire: 1, ebolt: 1, ubolt: 1, laser: 1, sumip: 1, puddle: 1, pillar: 1, beam: 1, claw: 1, sat: 1, wave: 1 };
 function explode(W, p) {
-  const T = { mega: [1.35, 1],  rocket: [1, 0], senko: [1.05 + p.d * .045, 0], foxfire: [.95, 0], gbomb: [1.05, 0], shaku: [4.1, 1] }[p.k] || [1, 0]; W.emit('boom', { k: p.k, x: p.x, y: p.y, r: T[0], s: p.s });
+  const T = { mega: [1.35, 1], meteo: p.g ? [2.6, 1] : [1.15, 0], rocket: [1, 0], senko: [1.05 + p.d * .045, 0], foxfire: [.95, 0], gbomb: [1.05, 0], shaku: [4.1, 1] }[p.k] || [1, 0]; W.emit('boom', { k: p.k === 'meteo' && p.g ? 'meteob' : p.k, x: p.x, y: p.y, r: T[0], s: p.s });
   blast(W, { x: p.x, y: p.y, r: T[0], d: p.d, a: p.a, b: p.b, k: p.kg, el: p.el, s: p.s, tm: p.tm, big: T[1] });
 }
 const FWD = { spell: 1, wave: 1, serve: 1, spike: 1, note: 1, drone: 1 };
 function projHits(W, p, Q) {
-  const S = W.S; if (p.k === 'sumip') { for (const o of S.F) if (o.tm !== p.tm && o.gnd && alive(o) && Math.abs(o.x - p.x) < p.r && Math.abs(o.y - p.y) < .2) o.sl = 12; return; } if (p.k === 'pillar' || p.k === 'save' || p.k === 'toss' || p.k === 'claw' || p.k === 'shaku' || (p.k === 'sat' && (p.t < 52 || p.t > 60)) || p.k === 'foxfire' || (p.k === 'senko' && p.t < 30)) return;
+  const S = W.S; if (p.k === 'sumip') { for (const o of S.F) if (o.tm !== p.tm && o.gnd && alive(o) && Math.abs(o.x - p.x) < p.r && Math.abs(o.y - p.y) < .2) o.sl = 12; return; } if (S.ts > 0 && p.tm !== S.F[S.tsBy].tm) return; if (p.k === 'yagura' || p.k === 'pillar' || p.k === 'save' || p.k === 'toss' || p.k === 'claw' || p.k === 'shaku' || (p.k === 'sat' && (p.t < 52 || p.t > 60)) || p.k === 'foxfire' || (p.k === 'senko' && p.t < 30)) return;
   for (const o of S.F) {
     if (o.tm === p.tm || !alive(o) || (p.m >> o.s & 1)) continue;
     if (p.k === 'puddle') { if (o.gnd && Math.abs(o.x - p.x) < p.r && Math.abs(o.y - p.y) < .2) o.sl = 16; continue; }
     let hit; if (FPK[p.k]) { if (!FPK[p.k].hit(W, p, o, circleHit)) continue; if (o.inv || o.st === 'respawn' || o.st === 'held' || o.st === 'cage') continue; p.m |= 1 << o.s; FPK[p.k].on(W, p, o, Q); continue; }
+    if (p.k === 'shoku') { // 触手は、根もとから先までの線で当たる
+      if (p.t < TENT.tele || p.t > 28) continue; const L = tentLen(p.t), cx = dcos(p.v), cy = dsin(p.v); hit = false; for (let q = 1; q <= 5 && !hit; q++) hit = circleHit(p.x + cx * (L * q / 5 - TENT.back), p.y + cy * (L * q / 5 - TENT.back), p.r, o); if (!hit || o.inv || o.st === 'respawn' || o.st === 'held') continue;
+      p.m |= 1 << o.s; const ang = Math.abs(cy) < .5 ? (cx > 0 ? 48 : 132) : cy > 0 ? 86 : 278; Q.push([o, { s: p.s, d: p.d, a: ang, b: p.b, k: p.kg, el: 'dark', fc: 1, x: o.x, y: o.y + .8 }]); continue;
+    }
     if (p.k === 'beam') { const x1 = p.x + p.fc * p.v, a = Math.min(p.x, x1), b = Math.max(p.x, x1); hit = p.t < 9 && circleHit(clamp(o.x, a, b), p.y, p.r, o); } else if (p.k === 'sat') hit = Math.abs(o.x - p.x) < p.r + ww(o) / 2 && o.y > -4; else hit = circleHit(p.x, p.y, p.r, o);
     if (!hit) continue; if (o.inv || o.st === 'respawn' || o.st === 'held') continue; p.m |= 1 << o.s;
-    if (p.k === 'rocket' || p.k === 'senko' || p.k === 'gbomb' || p.k === 'mega') { p.v = 9; p.life = 0; p.t = 0; p.k === 'senko' ? 0 : 0; if (o.st === 'shield' && o.sf <= 6 && p.k !== 'senko') { reflect(W, p, o); p.v = 0; p.life = 60; hitFighter(W, o, { s: p.s, d: 0, a: 0, b: 0, k: 0, fc: 1, x: p.x, y: p.y }); } continue; }
-    if (o.st === 'shield' && o.sf <= 6 && REFL[p.k]) { o.gz = Math.min(100, o.gz + 9); reflect(W, p, o); W.emit('just', { s: o.s, x: p.x, y: p.y }); continue; }
+    if (p.k === 'rocket' || p.k === 'senko' || p.k === 'gbomb' || p.k === 'mega' || p.k === 'meteo') { p.v = 9; p.life = 0; p.t = 0; if (o.st === 'shield' && o.sf <= 6 && REFL[p.k] && !chr(o).absorb) { reflect(W, p, o); p.v = 0; p.life = 60; hitFighter(W, o, { s: p.s, d: 0, a: 0, b: 0, k: 0, fc: 1, x: p.x, y: p.y }); } continue; }
+    if (o.st === 'shield' && o.sf <= 6 && REFL[p.k] && !chr(o).absorb) { o.gz = Math.min(100, o.gz + 9); reflect(W, p, o); W.emit('just', { s: o.s, x: p.x, y: p.y }); continue; }
     if (p.k === 'bubble') { p.life = 0; p.t = 1; if (o.st === 'shield') { Q.push([o, { s: p.s, d: 4, a: 0, b: 0, k: 0, el: 'water', fc: p.fc, x: p.x, y: p.y }]); continue; } if (o.bbI || o.big > 0 || o.bs || o.pr || o.st === 'bubble' || o.st === 'frozen') { Q.push([o, { s: p.s, d: 3, a: 60, b: 22, k: .1, el: 'water', fc: p.fc, x: p.x, y: p.y }]); continue; }
       if (o.gb >= 0) { const t = S.F[o.gb]; if (t && t.st === 'held') { setSt(t, 'air'); t.gb = -1; } o.gb = -1; } setSt(o, 'bubble'); o.d += 3; o.hs = 52 + Math.min(48, Math.floor(o.d * .35)); o.vx = p.vx * .3; o.kx = o.ky = 0; o.gnd = 0; o.pl = -1; o.lh = p.s; o.lht = 480; W.emit('trap', { s: o.s, x: o.x, y: o.y + .8 }); continue; }
     if (p.k === 'school') { if (p.g) { Q.push([o, { s: p.s, d: 12, a: 42, b: p.b, k: p.kg, el: 'water', fc: p.fc, x: o.x, y: o.y + .8, big: 1 }]); p.m |= 1 << o.s; p.t = 1; } else Q.push([o, { s: p.s, d: p.d, a: 0, b: 0, k: 0, el: 'water', fc: p.fc, x: o.x, y: o.y + .8, set: [p.fc * .27, (p.y - o.y - .6) * .12 + .01, 10] }]); continue; }
@@ -794,10 +852,10 @@ function checkKO(W, f) {
   if (f.it) dropItem(W, f, 1); if (f.gb >= 0) { const t = S.F[f.gb]; if (t) { t.gb = -1; } f.gb = -1; }
   S.P = S.P.filter(p => !(p.s === f.s && (p.k === 'orb' || p.k === 'save' || p.k === 'toss' || p.k === 'claw')));
   W.emit('ko', { s: f.s, by, x: clamp(f.x, -13.5, 13.5), y: clamp(f.y, -5.5, 10.5), dir, last: f.lives <= 0 }); if (f.lives <= 0 && W.cfg.rule === 'stock' || S.sd) S.order.push(f.s);
-  setSt(f, 'dead'); f.vx = f.vy = f.kx = f.ky = 0; f.hs = 0; f.hl = 0; f.big = 0; f.fm = 0; f.fd = 0; f.inv = 0; f.gnd = 0;
+  setSt(f, 'dead'); f.vx = f.vy = f.kx = f.ky = 0; f.hs = 0; f.hl = 0; f.big = 0; f.fm = 0; f.fd = 0; f.inv = 0; f.gnd = 0; f.ab = 0; f.md = MED;
 }
 export function respawn(W, f, x) {
-  const c = chr(f); setSt(f, 'respawn'); f.x = x ?? [-3, 3, -1, 1][f.s]; f.y = 6.4; f.d = 0; f.gz *= .75; if (c.key === 'iroha') { f.gz = Math.min(100, f.gz + 25); W.emit('bonus', { s: f.s, x: f.x, y: f.y }); } f.cn = COINS; f.sh = 50; f.lh = -1; f.jl = jn(f, c); f.uu = f.us = f.ad = f.ff = 0; f.lg = 0; f.frI = f.bbI = f.sl = f.hz = 0; f.tb = 0; f.flt = c.float || 0; f.fc = f.x < 0 ? 1 : -1; f.inv = 0; W.emit('respawn', { s: f.s, x: f.x, y: f.y });
+  const c = chr(f); setSt(f, 'respawn'); f.x = x ?? [-3, 3, -1, 1][f.s]; f.y = 6.4; f.d = 0; f.gz *= .75; if (c.key === 'iroha') { f.gz = Math.min(100, f.gz + 25); W.emit('bonus', { s: f.s, x: f.x, y: f.y }); } f.cn = COINS; f.ab = 0; f.md = MED; f.sh = 50; f.lh = -1; f.jl = jn(f, c); f.uu = f.us = f.ad = f.ff = 0; f.lg = 0; f.frI = f.bbI = f.sl = f.hz = 0; f.tb = 0; f.flt = c.float || 0; f.fc = f.x < 0 ? 1 : -1; f.inv = 0; W.emit('respawn', { s: f.s, x: f.x, y: f.y });
 }
 export function ranking(S, cfg) { // 上位から並べたスロット番号
   const ord = s => { const i = S.order.lastIndexOf(s); return i < 0 ? 99 : i; }; const F = S.F.slice();
@@ -813,7 +871,7 @@ function checkEnd(W) {
     const tms = [...new Set(S.F.map(f => f.tm))], val = tm => S.F.filter(f => f.tm === tm).reduce((n, f) => n + (cfg.rule === 'time' ? f.score : Math.max(0, f.lives)), 0), best = Math.max(...tms.map(val)), top = tms.filter(t => val(t) === best);
     if (top.length === 1) { finish(top[0]); return; }
     S.sd = 1; W.emit('sudden', {}); S.P = []; S.I = []; S.order = S.F.filter(f => !top.includes(f.tm)).map(f => f.s); let i = 0; // 同点なら延長戦
-    for (const f of S.F) { if (!top.includes(f.tm)) { f.st = 'out'; f.lives = 0; continue; } const x = STAGES[cfg.stage].spawn[i++ % 4]; Object.assign(f, { x, y: 0, vx: 0, vy: 0, kx: 0, ky: 0, d: 150, lives: 1, st: 'idle', sf: 0, mv: '', gnd: 1, pl: -1, hl: 0, hs: 0, tb: 0, big: 0, fm: 0, fd: 0, cn: COINS, it: 0, itk: '', gb: -1, inv: 60, fc: x < 0 ? 1 : -1 }); }
+    for (const f of S.F) { if (!top.includes(f.tm)) { f.st = 'out'; f.lives = 0; continue; } const x = STAGES[cfg.stage].spawn[i++ % 4]; Object.assign(f, { x, y: 0, vx: 0, vy: 0, kx: 0, ky: 0, d: 150, lives: 1, st: 'idle', sf: 0, mv: '', gnd: 1, pl: -1, hl: 0, hs: 0, tb: 0, big: 0, fm: 0, fd: 0, cn: COINS, ab: 0, md: MED, it: 0, itk: '', gb: -1, inv: 60, fc: x < 0 ? 1 : -1 }); }
   }
 }
 export { clone };
