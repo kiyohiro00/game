@@ -109,6 +109,32 @@ export class Sound {
     this.bug.push(mk(1.6, d => { for (let i = 0; i < d.length; i++) { const t = i/sr, env = Math.sin(Math.min(1, t/1.5)*Math.PI)*(0.55 + 0.45*Math.sin(6.283*31*t)); d[i] = (Math.sin(6.283*4480*t)*0.7 + Math.sin(6.283*8960*t)*0.12)*env*0.4; } }));
     this.bug.push(mk(0.25, d => { for (let i = 0; i < d.length; i++) { const t = i/sr, ph = (t % 0.06)/0.06, env = t < 0.19 ? Math.pow(Math.sin(Math.min(1, ph/0.4)*Math.PI), 2) : 0; d[i] = Math.sin(6.283*5600*t)*env*0.4; } }));
     this.owl = mk(2.6, d => { const hoot = (t0, len, f) => { for (let i = Math.floor(t0*sr); i < Math.floor((t0 + len)*sr) && i < d.length; i++) { const t = i/sr - t0, e = Math.pow(Math.sin(Math.PI*t/len), 1.5), ff = f*(1 - 0.05*t/len); d[i] += (Math.sin(6.283*ff*t) + 0.22*Math.sin(6.283*ff*2*t) + 0.06*Math.sin(6.283*ff*3*t))*e*0.5; } }; hoot(0, 0.45, 345); hoot(0.95, 0.22, 330); hoot(1.22, 0.75, 338); });
+    // ── 料理と酒 ──
+    // 焼ける音：細かな泡がはじけつづける「じゅうぅ」。粒の密度を場所ごとに変えて、息づくように
+    this.sizz = mk(5, d => { let e = 0, dens = 0.5, n = 0, lp = 0; for (let i = 0; i < d.length; i++) { if (--n <= 0) { dens = 0.15 + R()*R()*0.9; n = sr*(0.03 + R()*0.12); } if (R() < dens*0.020) e = Math.min(1.6, e + 0.25 + R()*0.6); e *= 0.9955; const w = R()*2 - 1; lp += (w - lp)*0.42; d[i] = (w - lp)*(0.16 + e*0.55); } });
+    this.gSizz = gain(); this.sizzLP = bq('lowpass', 9000, 0.4); chain(loop(this.sizz), bq('highpass', 1500, 0.5), this.sizzLP, this.gSizz); this.sizzPan = ctx.createStereoPanner(); this.gSizz.connect(this.sizzPan); this.sizzPan.connect(this.fire);
+    // 注ぐ音：とくとく、と満ちるほど高くなる
+    this.gPour = gain(); this.pourBP = bq('bandpass', 700, 3.2); const pg = gain(0.55); loop(this.pink, 1.3).connect(this.pourBP); this.pourBP.connect(this.gPour); chain(loop(this.grain, 1.6), bq('bandpass', 2600, 0.8), pg, this.gPour); this.gPour.connect(this.near);
+    this.pourLfo = ctx.createOscillator(); this.pourLfo.frequency.value = 7.5; const plg = gain(180); this.pourLfo.connect(plg); plg.connect(this.pourBP.frequency); this.pourLfo.start();
+    this.gFizz = gain(); chain(loop(this.white, 1.2), bq('highpass', 7200, 0.6), this.gFizz, this.near);
+    const tone = (sec, parts, noiseAmt = 0, nt = 0.002) => mk(sec, d => { for (let i = 0; i < d.length; i++) { const t = i/sr; let s = 0; for (const [f, a, tau] of parts) s += a*Math.sin(6.283*f*t + f)*Math.exp(-t/tau); d[i] = s*Math.min(1, t/0.0004) + (R()*2 - 1)*Math.exp(-t/nt)*noiseAmt; } });
+    this.glassBuf = []; this.iceBuf = []; for (let k = 0; k < 4; k++) { const f = 1850 + R()*500; this.glassBuf.push(tone(0.5, [[f, 0.32, 0.055], [f*2.32, 0.20, 0.040], [f*4.1, 0.10, 0.02], [240, 0.30, 0.018]], 0.25, 0.0012)); const q = 3300 + R()*1700; this.iceBuf.push(tone(0.4, [[q, 0.34, 0.060], [q*1.52, 0.24, 0.045], [q*2.41, 0.14, 0.028], [q*0.51, 0.10, 0.02]], 0.18, 0.0008)); }
+    this.boardBuf = [0, 1, 2].map(() => tone(0.14, [[430 + R()*90, 0.5, 0.012], [980, 0.22, 0.006], [170, 0.35, 0.020]], 0.35, 0.0014));
+    this.chopBuf = [0, 1, 2].map(() => tone(0.07, [[2300 + R()*500, 0.42, 0.006], [4100, 0.2, 0.004]], 0.3, 0.0009));
+    this.cutBuf = mk(0.30, d => { const a = filt(noise(d.length), 'bp', 2100, 0.9); for (let i = 0; i < d.length; i++) { const t = i/sr; d[i] = a[i]*Math.sin(Math.min(1, t/0.27)*Math.PI)*(0.5 + 0.5*Math.sin(t*520))*1.4; } });
+    this.capBuf = mk(0.5, d => { const h = filt(noise(d.length), 'hp', 4800, 0.6); for (let i = 0; i < d.length; i++) { const t = i/sr; d[i] = (R()*2 - 1)*Math.exp(-t/0.0018)*0.8 + Math.sin(6.283*760*t)*Math.exp(-t/0.012)*0.4 + (t > 0.01 ? h[i]*Math.exp(-(t - 0.01)/0.10)*0.9 : 0); } });
+    this.corkBuf = mk(0.3, d => { for (let i = 0; i < d.length; i++) { const t = i/sr; d[i] = Math.sin(6.283*(330 + 700*Math.exp(-t/0.014))*t)*Math.exp(-t/0.030)*0.9 + (R()*2 - 1)*Math.exp(-t/0.002)*0.25; } });
+    this.gulpBuf = [0, 1, 2].map(() => mk(0.26, d => { const f0 = 210 + R()*50; let ph = 0; for (let i = 0; i < d.length; i++) { const t = i/sr, f = f0*(1 + 1.5*Math.exp(-Math.pow((t - 0.075)/0.030, 2))); ph += 6.283*f/sr; d[i] = Math.sin(ph)*Math.exp(-Math.pow((t - 0.07)/0.042, 2))*0.7 + (R()*2 - 1)*Math.exp(-Math.pow((t - 0.03)/0.010, 2))*0.08; } }));
+    this.chewBuf = [0, 1].map((c) => [0, 1, 2, 3].map(() => mk(0.20, d => { const a = filt(noise(d.length), 'bp', c ? 2600 : 900, 0.8); let e = 0, n = 0; for (let i = 0; i < d.length; i++) { const t = i/sr; if (--n <= 0) { e = R() < (c ? 0.6 : 0.9) ? 0.3 + R() : 0; n = sr*(c ? 0.004 + R()*0.008 : 0.02); } d[i] = a[i]*e*Math.sin(Math.min(1, t/0.19)*Math.PI)*1.3; } })));
+    this.creakBuf = mk(1.1, d => { let ph = 0; for (let i = 0; i < d.length; i++) { const t = i/sr, f = 420 + 160*Math.sin(t*5.2) + 60*Math.sin(t*19); ph += 6.283*f/sr; const g = Math.pow(0.5 + 0.5*Math.sin(ph*0.07 + 3*Math.sin(t*8)), 6); d[i] = (Math.sin(ph) + 0.5*Math.sin(ph*2.7) + 0.35*Math.sin(ph*4.3))*g*Math.sin(Math.min(1, t/1.05)*Math.PI)*0.4; } });
+    this.pingBuf = tone(1.2, [[1318, 0.30, 0.30], [2637, 0.08, 0.16], [3954, 0.03, 0.08]]);
+    // ── 雨 ── 森を打つ遠い雨と、頭の上の布をたたく雨粒
+    this.gRain = gain(); chain(loop(this.pink, 1.6), bq('highpass', 700, 0.4), bq('lowpass', 6500, 0.4), this.gRain, this.far);
+    this.tarpBuf = mk(6, (d) => { for (let k = 0; k < 560; k++) { const at = Math.floor(R()*(d.length - 3000)), f = 210 + R()*R()*900, a = 0.10 + 0.5*R()*R()*R(), tau = 0.004 + R()*0.010; for (let i = 0; i < 2600; i++) { const t = i/sr; d[at + i] += (Math.sin(6.283*f*t)*0.7 + (R()*2 - 1)*0.5*Math.exp(-t/0.002))*Math.exp(-t/tau)*a; } } }, 2);
+    this.gTarp = gain(); chain(loop(this.tarpBuf), bq('lowpass', 3200, 0.5), this.gTarp, this.master);
+    // ── ラジオ ── 小さな箱から流れる、弦をつまびく曲（その場で作る）
+    this.gRadio = gain(); const rp = ctx.createStereoPanner(); rp.pan.value = 0.62; this.radioIn = gain(1); chain(this.radioIn, bq('highpass', 260, 0.7), bq('peaking', 1300, 0.9), bq('lowpass', 3300, 0.6), this.gRadio, rp, this.master); const rs = gain(0.25); rp.connect(rs); rs.connect(this.rev);
+    chain(loop(this.grain, 2.2), bq('highpass', 2400), gain(0.012), this.radioIn); this.notes = {}; this.nextBar = 0; this.barN = 0;
     this.nextBug = [1.5, 3.2, 6]; this.nextOwl = 35 + R()*40; this.nextTink = 2; this.nextCrk = 0.1;
     this.ready = true;
   }
@@ -213,6 +239,11 @@ export class Sound {
       if (I > 0.02 || s.glow > 0.05) { const a = Math.pow(10, -(2 + R()*24)/20); this._play(this._pick(this.crk.group), 1.28*a*(0.35 + 0.65*Math.min(1, sI + s.glow*0.3))*p2, (R() - 0.5)*0.7, 0.85 + R()*0.35); }
       this.nextCrk += -Math.log(1 - R()*0.999)/rate;
     }
+    // 焼ける音・注ぐ音・雨・ラジオ
+    const sz = Math.min(2.2, s.sizzle || 0); set(this.gSizz.gain, 0.34*Math.pow(sz, 0.65)*(0.85 + 0.15*Math.sin(this.t*2.3))*px, 0.12); set(this.sizzLP.frequency, 5200 + 2600*Math.min(1.5, sz), 0.2); set(this.sizzPan.pan, Math.max(-0.7, Math.min(0.7, (s.sizzlePan || 0)*2)), 0.2);
+    set(this.gPour.gain, 0.42*(s.pour || 0), 0.04); set(this.pourBP.frequency, 520 + 1250*(s.fill || 0), 0.05); set(this.gFizz.gain, s.fizz ? 0.050 : 0.010*(s.bubbles || 0), 0.15);
+    const rn = s.rain || 0; set(this.gRain.gain, 0.42*rn, 0.6); set(this.gTarp.gain, 0.26*rn, 0.6);
+    set(this.gRadio.gain, s.radio ? 0.30 : 0, 0.25); if (s.radio) this._radio(dt);
     // 息・竹
     const bl = s.blow*(0.85 + 0.3*R()); set(this.gBlow.gain, (s.pipe ? 0.10 : 0.42)*bl, 0.03); set(this.blowBP.frequency, 800 + 380*s.blow); set(this.gPipe.gain, s.pipe ? 0.95*bl : 0, 0.03);
     set(this.gInhale.gain, 0.13*(s.inhale || 0), 0.04); set(this.inBP.frequency, 1100 + 1500*(s.inhale || 0));
@@ -229,9 +260,49 @@ export class Sound {
     this.nextTink -= dt;
     if (this.nextTink <= 0) { const amt = Math.min(1, s.glow*1.6)*(1 - 0.85*Math.min(1, I*1.5)); if (amt > 0.05) { const n = 1 + (R() < 0.35 ? 1 + Math.floor(R()*3) : 0); for (let i = 0; i < n; i++) this._play(this._pick(this.crk.tink), 0.055*amt*(0.2 + R())*p2, (R() - 0.5)*0.5, 0.75 + R()*0.6, null, i*(0.02 + R()*0.06)); } this.nextTink = (0.10 + R()*1.1)/(0.3 + amt); }
     // 虫・フクロウ
-    for (let k = 0; k < 3; k++) { this.nextBug[k] -= dt; if (this.nextBug[k] <= 0) { this._play(this.bug[k], (0.016 + 0.018*R())*(1 - 0.5*w), [-0.7, 0.55, 0.1][k] + (R() - 0.5)*0.1, 0.97 + R()*0.06, this.far); this.nextBug[k] = [0.62, 2.6, 0.9][k]*(0.9 + R()*0.5) + (R() < 0.12 ? 3 + R()*9 : 0); } }
-    this.nextOwl -= dt; if (this.nextOwl <= 0) { this._play(this.owl, 0.05, R() < 0.5 ? -0.8 : 0.7, 0.96 + R()*0.08, this.far); this.nextOwl = 70 + R()*130; }
+    for (let k = 0; k < 3; k++) { this.nextBug[k] -= dt; if (this.nextBug[k] <= 0) { this._play(this.bug[k], (0.016 + 0.018*R())*(1 - 0.5*w)*(1 - 0.9*rn), [-0.7, 0.55, 0.1][k] + (R() - 0.5)*0.1, 0.97 + R()*0.06, this.far); this.nextBug[k] = [0.62, 2.6, 0.9][k]*(0.9 + R()*0.5) + (R() < 0.12 ? 3 + R()*9 : 0); } }
+    this.nextOwl -= dt; if (this.nextOwl <= 0) { this._play(this.owl, 0.05*(1 - rn), R() < 0.5 ? -0.8 : 0.7, 0.96 + R()*0.08, this.far); this.nextOwl = 70 + R()*130; }
   }
+  // ── 料理と酒 ──
+  food(kind, at, v = 1) {
+    if (!this.ready) return; const N = this.near, p = at ? this.panOf(at) : 0.2;
+    if (kind === 'lay') { this._burst(this.sizz, 0.42*(0.5 + 0.5*Math.min(1.6, v)), 0.9, p); this._play(this._pick(this.click), 0.05, p, 0.8, N); }
+    else if (kind === 'drip') this._burst(this.sizz, 0.22, 0.25, p);
+    else if (kind === 'grab') { this._play(this._pick(this.click), 0.07, p, 0.85 + R()*0.15, N, 0, 4500); this._play(this._pick(this.crunch), 0.03, p, 1.6, N, 0.01, 2400); }
+    else if (kind === 'put') this._play(this.thud, 0.10, p, 1.5 + R()*0.4, N);
+    else if (kind === 'plate') { this._play(this._pick(this.boardBuf), 0.17, p, 0.75 + R()*0.1, N); this._play(this._pick(this.clang), 0.02, p, 0.7, N); }
+    else if (kind === 'board') this._play(this._pick(this.boardBuf), 0.26, p, 0.95 + R()*0.15, N);
+    else if (kind === 'cut') this._play(this.cutBuf, 0.14, p, 0.95 + R()*0.15, N);
+    else if (kind === 'chop') { this._play(this._pick(this.chopBuf), 0.20, p, 0.9 + R()*0.2, N); this._play(this._pick(this.chopBuf), 0.10, p, 1.1, N, 0.045); }
+    else if (kind === 'tear') this._play(this._pick(this.crunch), 0.09, p, 1.4 + R()*0.4, N, 0, 3600);
+    else if (kind === 'glass') this._play(this._pick(this.glassBuf), 0.17, p, 0.62 + R()*0.1, N, 0, 5200);
+    else if (kind === 'bite') { this._play(this._pick(this.crunch), 0.16, 0, 1.1 + R()*0.3, N, 0, 5000); this._play(this._pick(this.chewBuf[1]), 0.16, 0, 1, N, 0.02); }
+    else if (kind === 'flare') { this._burst(this.sizz, 0.20 + 0.30*v, 0.35, p); if (v > 0.6) this.whoomp(0.45); }
+  }
+  _burst(buf, v, dur, pan = 0) { const ctx = this.ctx, t = ctx.currentTime, s = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createStereoPanner(); s.buffer = buf; s.loop = true; s.playbackRate.value = 1.05 + R()*0.2; p.pan.value = Math.max(-1, Math.min(1, pan)); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v*this.prox, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); s.connect(g); g.connect(p); p.connect(this.fire); s.start(t, R()*4); s.stop(t + dur + 0.05); }
+  creak(v = 1) { if (this.ready) { this._play(this.creakBuf, 0.20*v, -0.35, 0.85 + R()*0.25, this.near); this._play(this._pick(this.clang), 0.05*v, -0.2, 0.62, this.near, 0.9); } }
+  ping(low = 0) { if (this.ready) this._play(this.pingBuf, 0.075, 0, low ? 0.75 : 1, this.near); }
+  ice(v = 1) { if (this.ready) { this._play(this._pick(this.iceBuf), 0.20*v, 0.25, 0.9 + R()*0.25, this.near); if (R() < 0.6) this._play(this._pick(this.iceBuf), 0.10*v, 0.25, 0.95 + R()*0.3, this.near, 0.05 + R()*0.07); } }
+  open(what) { if (this.ready) this._play(what === 'whisky' || what === 'shochu' ? this.corkBuf : this.capBuf, what === 'whisky' || what === 'shochu' ? 0.16 : 0.20, 0.25, 0.95 + R()*0.1, this.near); }
+  gulp(v = 1) { if (this.ready) this._play(this._pick(this.gulpBuf), 0.34*v, 0, 0.9 + R()*0.2, this.near); }
+  chew(crisp = 0) { if (!this.ready) return; for (let i = 0; i < 5; i++) this._play(this._pick(this.chewBuf[crisp]), (crisp ? 0.14 : 0.13)*(1 - i*0.12), 0, 0.85 + R()*0.3, this.near, 0.10 + i*0.27 + R()*0.04); }
+  ahh(v = 1) { // 飲んだあとの、満ち足りたひと息
+    if (!this.ready) return; const ctx = this.ctx, t = ctx.currentTime + 0.12, s = ctx.createBufferSource(); s.buffer = this.pink; const a = this._bq('bandpass', 780, 2.2), b = this._bq('bandpass', 1350, 3.0), g = ctx.createGain(), L = 0.45 + 0.65*v; a.frequency.setValueAtTime(880, t); a.frequency.linearRampToValueAtTime(560, t + L);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.30*(0.4 + 0.6*v), t + 0.07); g.gain.exponentialRampToValueAtTime(0.001, t + L); s.connect(a); s.connect(b); a.connect(g); b.connect(g); g.connect(this.near); s.start(t, R()*3); s.stop(t + L + 0.05); }
+  _pluck(m) { // 弦をはじく（カープラス＝ストロング法）
+    if (this.notes[m]) return this.notes[m]; const sr = this.sr, f = 440*Math.pow(2, (m - 69)/12), n = Math.max(2, Math.round(sr/f - 0.5)), len = Math.floor(sr*2.6), b = this.ctx.createBuffer(1, len, sr), d = b.getChannelData(0), q = new Float32Array(n); let lp = 0; for (let i = 0; i < n; i++) { lp += ((R()*2 - 1) - lp)*0.34; q[i] = lp; } const dc = q.reduce((a, c) => a + c, 0)/n; for (let i = 0; i < n; i++) q[i] -= dc;
+    const damp = 0.9965 - 0.0010*Math.max(0, (m - 52)/12); for (let i = 0, k = 0; i < len; i++) { const j = k + 1 === n ? 0 : k + 1; d[i] = q[k]*1.5; q[k] = (q[k]*0.56 + q[j]*0.44)*damp; k = j; } return this.notes[m] = b;
+  }
+  _radio(dt) {
+    const now = this.ctx.currentTime; if (this.nextBar < now - 1) this.nextBar = now + 0.2; if (this.nextBar > now + 0.6) return;
+    // ゆったりした四つの和音をくり返し、ときどき旋律がのる
+    const CH = [[41, 53, 57, 60, 64], [40, 52, 55, 59, 62], [38, 50, 57, 60, 65], [43, 50, 53, 59, 64], [36, 52, 55, 59, 64], [45, 52, 55, 60, 64], [38, 54, 57, 60, 64], [43, 53, 57, 59, 65]], c = CH[this.barN % 8], beat = 0.46, t0 = this.nextBar - now, scale = [60, 62, 64, 67, 69, 71, 72, 74, 76];
+    const pat = [[0, 0, 0.9], [1, 2, 0.45], [2, 3, 0.5], [3, 4, 0.55], [4, 1, 0.5], [5, 3, 0.45], [6, 4, 0.5], [7, 2, 0.4]]; for (const [b, i, v] of pat) if (R() > 0.10 || b === 0) this._play(this._pluck(c[i]), v*0.55, 0, 1, this.radioIn, t0 + b*beat + R()*0.018);
+    if (this.barN % 16 > 3) { let i = 2 + ((R()*5) | 0); for (let b = 0; b < 8; b += R() < 0.5 ? 2 : 1) { if (R() < 0.52) { this._play(this._pluck(scale[i]), 0.42 + R()*0.2, 0, 1, this.radioIn, t0 + b*beat + R()*0.02); } i = Math.max(0, Math.min(8, i + ((R()*5) | 0) - 2)); } }
+    this.nextBar += beat*8; this.barN++;
+  }
+  shutter() { if (this.ready) { this._play(this._pick(this.click), 0.16, 0, 0.7, this.near); this._play(this._pick(this.stickBuf), 0.10, 0, 0.6, this.near, 0.07); } }
+  fadeOut() { if (this.ready) this.master.gain.setTargetAtTime(0, this.ctx.currentTime, 1.4); }
   suspend() { if (this.ctx) this.ctx.suspend(); }
   resume() { if (this.ctx) this.ctx.resume(); }
 }

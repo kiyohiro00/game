@@ -1,13 +1,17 @@
-// 焚火 ― 全体のつなぎ込み（描画ループ・入力・視点・UI）。体と手の動きは gesture.js
+// 焚火 ― 全体のつなぎ込み（描画ループ・入力・視点）。体と手の動きは gesture.js、料理と酒は feast.js、画面の表示は ui.js
 import * as THREE from '../lib/three.module.js';
 import { FireFluid, makeFireMesh, DOMAIN } from './fluid.js';
-import { Hearth } from './wood.js';
+import { Hearth, TA } from './wood.js';
 import { PieceView, setLogTime, makeEmberBed, EmberChunks, initWoodTextures } from './logs.js';
 import { buildScene } from './scene.js';
 import { Post } from './post.js';
 import { Sparks } from './sparks.js';
 import { Sound } from './audio.js';
 import { Gestures } from './gesture.js';
+import { buildCamp } from './camp.js';
+import { Bar } from './drink.js';
+import { Feast } from './feast.js';
+import { UI } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
 const V3 = THREE.Vector3;
@@ -25,6 +29,7 @@ initWoodTextures(renderer);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(50, 16/9, 0.03, 600);
 const env = buildScene(scene);
+const camp = buildCamp(scene, env, renderer);
 const hearth = new Hearth();
 hearth.stones = env.stones;
 // 炎は奥と手前の二枚の流体。薪は二枚のあいだに挟まれ、炎に巻かれて見える
@@ -57,6 +62,10 @@ let hintText = '', hintStage = 0, hintDoneAt = -1, flash = 0;
 
 const g = new Gestures({ scene, env, hearth, sound, sparks, chunks, hover, blow, camera, onTool: (t) => setTool(t), onHint: (m) => flashHint(m), onFlash: (v) => { flash = v; blinkQ = 0.45; } });
 g.setVisible(false);
+const bar = new Bar(scene, camp, post);
+const feast = new Feast({ scene, env, camp, hearth, g, sound, sparks, bar, camera, say: (a, b, c) => ui.say(a, b, c), setTool: (t) => setTool(t) });
+const ui = new UI({ feast, camp, bar, wake: () => wakeUI(), onRest: (k) => rest(k) });
+feast.onEat = (k, gr) => ui.ate(k, gr); feast.onDrink = (k) => ui.drank(k); feast.onPair = (d, k) => ui.paired(d, k);
 
 // ───────── 画面サイズ ─────────
 function resize() {
@@ -98,7 +107,7 @@ function updateHover() {
   ray.setFromCamera(_ndc.set(mouse.nx, mouse.ny), camera);
   const o = ray.ray.origin, d = ray.ray.direction;
   hover.piece = null; hover.pick = null; hover.valid = false;
-  const hit = rayToPieces(o, d);
+  const fp = tool === 'hand' && !drag && started ? feast.pickRay(o, d) : null, hit = fp ? null : rayToPieces(o, d);
   let tG = 1e9;
   if (d.y < -1e-4) tG = (hearth.bedHeight()*0.5 - o.y)/d.y;
   if (hit && hit.t < tG) {
@@ -113,16 +122,18 @@ function updateHover() {
   const r = Math.hypot(hover.point.x, hover.point.z);
   hover.far = r;
   if (r > 0.8) { hover.point.x *= 0.8/r; hover.point.z *= 0.8/r; if (!hover.piece) hover.point.y = Math.max(hover.point.y, 0); }
-  if (tool === 'hand' && !hover.piece && !drag) {
+  if (fp) hover.pick = fp.pick;
+  else if (tool === 'hand' && !hover.piece && !drag) {
     const hits = ray.intersectObjects(env.pick, true);
     if (hits.length && hits[0].distance < 4 && hits[0].distance < tG + 0.6) hover.pick = hits[0].object.userData.pick;
   }
 }
 
 // ───────── 道具の持ち替え ─────────
-const TOOL_NAMES = { hand: '火ばさみ', tinder: '火口', kindling: '細枝', log: '薪', match: 'マッチ', pipe: '火吹き竹' };
+const TOOL_NAMES = { '@lantern': 'ランタン', '@radio': 'ラジオ', '@tea': 'ほうじ茶を淹れる', hand: '火ばさみ', tinder: '火口', kindling: '細枝', log: '薪', match: 'マッチ', pipe: '火吹き竹' };
 const isPiece = (k) => k === 'tinder' || k === 'kindling' || k === 'log';
 function setTool(t) {
+  if (t !== 'hand' && ui && ui.tab !== 'tools') ui.open('tools');
   tool = t; g.want = t; if (t !== 'pipe') blow.held = blow.held && blow.key;
   for (const b of document.querySelectorAll('#tools button')) b.classList.toggle('on', b.dataset.tool === t);
   wakeUI();
@@ -149,7 +160,10 @@ canvas.addEventListener('pointerdown', (e) => {
   setMouse(e); wakeUI(); mouse.moved = 0; mouse.button = e.button; mouse.downAt = time;
   try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* 合成イベントでは捕捉できない */ }
   updateHover(); pokeAt = null;
+  if (feast.prompt && e.button === 0) { feast.hold = true; return; }
   if (e.button === 2 || e.button === 1) { looking = true; return; }
+  if (ui.tab && ui.tab !== 'tools') { ui.open(null); }
+  if (hover.pick && hover.pick.kind) { feast.eatHold = true; feast.click(hover.pick); return; }
   if (tool === 'match' || isPiece(tool)) { g.click = g.time; return; }
   if (tool === 'pipe') { if (Math.hypot(hover.point.x, hover.point.z) < 0.6 && hover.valid) { blow.held = true; blow.key = false; } else looking = true; return; }
   // 手ぶら：薪の上なら火ばさみでつかむ
@@ -160,6 +174,7 @@ canvas.addEventListener('pointerdown', (e) => {
     document.body.classList.add('grab');
     return;
   }
+  if (hover.pick && hover.pick[0] === '@') { if (hover.pick === '@tea') feast.mix('tea'); else rest(hover.pick.slice(1)); return; }
   if (hover.pick && hover.pick !== 'hand') { setTool(hover.pick); return; }
   if (hover.valid && hover.far < 0.5) pokeAt = hover.point.clone();
   looking = true;
@@ -173,6 +188,7 @@ function dragPoint() {
 const _dp = new V3();
 function endPointer(e) {
   if (e && e.type === 'pointerup' && e.clientX !== undefined) setMouse(e);
+  feast.hold = false; feast.sipHold = false;
   if (drag) { dragPoint(); drag.req.active = false; drag = null; document.body.classList.remove('grab'); }
   if (!blow.key) blow.held = false;
   if (looking && mouse.button === 2 && mouse.moved < 5 && tool !== 'hand') setTool('hand');
@@ -192,7 +208,8 @@ canvas.addEventListener('wheel', (e) => {
 }, { passive: false });
 window.addEventListener('keydown', (e) => {
   if (!started) return;
-  if (e.code === 'Space') { blow.held = true; blow.key = true; wakeUI(); e.preventDefault(); return; }
+  if (e.code === 'Space' && feast.prompt) { feast.hold = true; e.preventDefault(); return; }
+  if (e.code === 'Space') { if (feast.busy) { e.preventDefault(); return; } blow.held = true; blow.key = true; wakeUI(); e.preventDefault(); return; }
   if (e.repeat) return;
   wakeUI();
   switch (e.key.toLowerCase()) {
@@ -201,7 +218,10 @@ window.addEventListener('keydown', (e) => {
     case '3': setTool('log'); break;
     case '4': case 'm': setTool('match'); break;
     case '5': case 'b': setTool('pipe'); break;
-    case '0': case 'escape': setTool('hand'); $('help').classList.remove('show'); break;
+    case '0': case 'escape': setTool('hand'); ui.open(null); $('help').classList.remove('show'); $('book').classList.remove('show'); break;
+    case 'd': feast.sip(true); break;
+    case 't': feast.eatHold = true; feast.eat(); break;
+    case 'p': rest('photo'); break;
     case 'q': tilt(-0.19); break;
     case 'e': tilt(0.19); break;
     case 'g': if (tool === 'hand') { g.warmReq = true; g.idle = 1; g.quiet = 9; } break;
@@ -210,21 +230,44 @@ window.addEventListener('keydown', (e) => {
     case 'u': document.body.classList.toggle('noui'); break;
   }
 });
-window.addEventListener('keyup', (e) => { if (e.code === 'Space') { blow.held = false; blow.key = false; } });
-window.addEventListener('blur', () => { blow.held = false; blow.key = false; });
+window.addEventListener('keyup', (e) => { if (e.code === 'Space') { blow.held = false; blow.key = false; feast.hold = false; } if (e.key.toLowerCase() === 'd') { feast.sipHold = false; feast.hold = false; } });
+window.addEventListener('pointermove', (e) => { mouse.on = e.target === canvas; }, true);
+window.addEventListener('blur', () => { blow.held = false; blow.key = false; feast.hold = feast.sipHold = false; });
 for (const b of document.querySelectorAll('#tools button')) b.addEventListener('click', () => { if (started) setTool(tool === b.dataset.tool ? 'hand' : b.dataset.tool); });
 for (const b of document.querySelectorAll('#pace button')) b.addEventListener('click', () => {
   hearth.pace = parseFloat(b.dataset.pace);
   for (const o of document.querySelectorAll('#pace button')) o.classList.toggle('on', o === b);
 });
 $('btnHelp').addEventListener('click', () => $('help').classList.toggle('show'));
-$('help').addEventListener('click', (e) => { if (e.target === $('help')) $('help').classList.remove('show'); });
-$('blowBtn').addEventListener('pointerdown', (e) => { blow.held = true; blow.key = true; e.preventDefault(); });
+$('blowBtn').addEventListener('pointerdown', (e) => { wakeUI(); if (!feast.busy) { blow.held = true; blow.key = true; } e.preventDefault(); });
+// ───────── くつろぐ ─────────
+function rest(k) {
+  if (k === 'rain') { camp.setRain(!camp.raining); ui.say(camp.raining ? '降ってきた' : '雨があがった', camp.raining ? 'タープの下は、特等席' : '', 2.6); }
+  else if (k === 'lantern') { camp.lantern.lit = !camp.lantern.lit; sound.food('chop', camp.lantern.g.position); }
+  else if (k === 'radio') { camp.radioOn = !camp.radioOn; sound.food('chop', camp.radio.g.position); }
+  else if (k === 'warm') { setTool('hand'); g.warmReq = true; g.idle = 1; g.quiet = 9; ui.open(null); }
+  else if (k === 'book') ui.book();
+  else if (k === 'photo') photo();
+  else if (k === 'sleep') { ui.open(null); setTool('hand'); camp.lantern.lit = false; camp.radioOn = false; ui.sleep(clockText(), playT/60); setTimeout(() => sound.fadeOut(), 900); setTimeout(() => { asleep = true; }, 4200); }
+}
+// いまの眺めを、一枚の写真に
+function photo() {
+  render(); const w = canvas.width, h = canvas.height, c = document.createElement('canvas'), m = Math.round(Math.min(w, h)*0.045); c.width = w + m*2; c.height = h + m*3.1; const x = c.getContext('2d'); x.fillStyle = '#f1e9da'; x.fillRect(0, 0, c.width, c.height); x.drawImage(canvas, m, m);
+  const d = new Date(), F = getComputedStyle(document.body).fontFamily; x.fillStyle = '#3a2a1c'; x.textBaseline = 'middle'; x.font = `600 ${Math.round(m*0.72)}px ${F}`; x.fillText('焚火', m, h + m*2.05); x.font = `500 ${Math.round(m*0.50)}px ${F}`; x.textAlign = 'right'; x.fillText(`${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}　${clockText()}`, c.width - m, h + m*2.05);
+  sound.shutter(); $('view').animate([{ opacity: 0.15 }, { opacity: 1 }], { duration: 420 }); c.toBlob((b) => { if (!b) return; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `takibi_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}_${clockText().replace(':', '')}.jpg`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 8000); }, 'image/jpeg', 0.93); ui.say('一枚、撮れた', '', 2);
+}
+// 野営の時計：日暮れから始まり、夜はゆっくり進む
+let playT = 0, clock0 = 17*60 + 40, duskT = 0, asleep = false;
+const DUSK = 330;
+const clockMin = () => clock0 + (playT < DUSK ? playT*0.24 : DUSK*0.24 + (playT - DUSK)*0.16);
+const clockText = () => { const m = Math.floor(clockMin()) % 1440; return `${Math.floor(m/60)}:${String(m % 60).padStart(2, '0')}`; };
 for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) $('blowBtn').addEventListener(ev, () => { blow.held = false; blow.key = false; });
 
 // ───────── 手引き ─────────
 let flashT = 0, flashMsg = '';
+const touch = window.matchMedia && window.matchMedia('(hover: none)').matches;
 function flashHint(msg) { flashMsg = msg; flashT = 4; }
+const I0 = () => hearth.intensity;
 function updateHints(dt) {
   const P = hearth.pieces, count = (k) => P.reduce((n, p) => n + (p.kind === k ? 1 : 0), 0);
   const nT = count('tinder'), nK = count('kindling'), nL = count('log');
@@ -238,21 +281,25 @@ function updateHints(dt) {
       '切り株の上の火口（ほくち）を手に取り、炉のまんなかに置く',
       '細枝を、火口に立てかけるように五、六本。空気の通り道を残して',
       'マッチを擦り、火口にそっと近づける',
-      '細枝に火が移ったら、薪を二、三本。寄り添わせるようにくべる　／　弱いときは Space 長押しで息を吹く',
-      'あとは、ただ火を見つめる。弱くなったら薪をくべ、熾（おき）に息を吹きかける',
+      '細枝に火が移ったら、薪を二、三本。寄り添わせるようにくべる。弱いときは、息を吹く',
+      'いい火になった。さあ、肴を焼いて、一杯やろう',
     ][hintStage];
-    if (hintStage === 4 && time > hintDoneAt) { hintStage = 5; msg = ''; }
+    if (hintStage === 4 && (time > hintDoneAt || feast.dishes.length || bar.kind)) { hintStage = 5; msg = ''; }
   } else {
-    if (!burning && hearth.bed.E > 0.25 && nL === 0) msg = '熾が残っている。薪をのせて息を吹けば、また燃え上がる';
+    const N = feast.night, cooking = feast.cooking.length, any = Object.keys(N.dishes).length;
+    if (!cooking && !any && !feast.dishes.length && burning) msg = '【肴】から、今夜の一品を選ぶ';
+    else if (cooking && !Object.keys(N.drinks).length && !feast.busy) msg = '焼けるのを待つあいだに、【酒】から一杯';
+    else if (cooking && I0() < 0.12 && hearth.glowPower < 0.35) msg = '火が弱い。【火】から薪を足して、息を吹こう';
+    else if (!burning && hearth.bed.E > 0.25 && nL === 0) msg = '熾が残っている。薪をのせて息を吹けば、また燃え上がる';
     else if (!burning && hearth.bed.E < 0.05 && hearth.glowPower < 0.02 && hearth.everLit && P.every(p => p.maxT < 150)) msg = '火が消えた。もういちど、火口から';
   }
   if (flashT > 0) { flashT -= dt; msg = flashMsg; }
   let sub = '';
-  if (drag) sub = 'ホイール：薪を回す　Q / E：傾ける　離すと、そっと置く';
-  else if (g.piece) sub = (g.piece.spec.kind === 'tinder' ? 'クリックで置く' : 'クリックで置く　ホイール：向き　Q / E：傾き') + '　右クリック：戻す';
-  else if (tool === 'match' && g.match.state === 'lit') sub = '火を近づけてしばらく待つ　クリックで振り消す';
-  else if (tool === 'pipe') sub = '熾をねらって、クリック長押し（または Space）で吹く　右クリック：置く';
-  else if (tool === 'hand' && hintStage >= 3 && (hover.piece || (hover.valid && hover.far < 0.5))) sub = hover.piece ? 'ドラッグ：火ばさみで薪を動かす' : 'クリック：熾をつつく';
+  if (drag) sub = touch ? '離すと、そっと置く' : 'ホイール：薪を回す　Q / E：傾ける　離すと、そっと置く';
+  else if (g.piece) sub = touch ? '置きたい場所をタップ' : (g.piece.spec.kind === 'tinder' ? 'クリックで置く' : 'クリックで置く　ホイール：向き　Q / E：傾き') + '　右クリック：戻す';
+  else if (tool === 'match' && g.match.state === 'lit') sub = '火を近づけて、しばらく待つ';
+  else if (tool === 'pipe') sub = '熾をねらって、長押しで吹く';
+  else if (tool === 'hand' && hintStage >= 3 && hintStage < 5 && (hover.piece || (hover.valid && hover.far < 0.5))) sub = hover.piece ? 'ドラッグ：火ばさみで薪を動かす' : 'クリック：熾をつつく';
   if (sub) msg = (msg || '') + '<span class="sub">' + sub + '</span>';
   if (msg !== hintText) { hintText = msg; const h = $('hint'); h.innerHTML = msg; h.classList.toggle('show', !!msg); }
 }
@@ -298,12 +345,16 @@ function updateCamera() {
   camera.position.y += 0.0045*Math.sin(time*1.25) + 0.002*Math.sin(time*0.53) + 0.012*blow.inhale*c;
   camera.position.z += 0.004*Math.sin(time*0.41);
   camera.position.addScaledVector(F, (-0.035*blow.inhale + 0.014*blow.amount)*c);      // 吸うと身を引き、吹くと前へ出る
+  if (b.st > 0.3) { const k = Math.exp(-dtLast*2.6*b.st); if (!looking) { cam.yaw *= k; cam.pitch *= k; } }
+  // ほろ酔い：景色がゆったり揺れる
+  const z = feast.buzz, bz = Math.min(1.3, z*z*0.7 + z*0.3);
   const yaw0 = Math.atan2(-F.x, -F.z), pitch0 = Math.asin(clamp(F.y, -1, 1)), shake = blow.amount*c*0.0016;
   camera.rotation.order = 'YXZ';
   camera.rotation.set(
-    pitch0 + cam.pitch + 0.0025*Math.sin(time*0.9) + shake*Math.sin(time*47),
-    yaw0 + cam.yaw + 0.002*Math.sin(time*0.37) + shake*Math.sin(time*39),
-    clamp(-b.vel.x*0.05, -0.06, 0.06) + 0.004*Math.sin(time*0.23));
+    pitch0 + cam.pitch + 0.13*b.sip + bz*0.008*Math.sin(time*0.41 + 1) + 0.0025*Math.sin(time*0.9) + shake*Math.sin(time*47),
+    yaw0 + cam.yaw + bz*0.014*Math.sin(time*0.33) + 0.002*Math.sin(time*0.37) + shake*Math.sin(time*39),
+    clamp(-b.vel.x*0.05, -0.06, 0.06) + bz*0.013*Math.sin(time*0.27) + 0.004*Math.sin(time*0.23));
+  const ov = window.__dbg && window.__dbg.camOv; if (ov) { camera.position.set(...ov.eye); camera.rotation.z = 0; camera.lookAt(...ov.look); }
   camera.updateMatrixWorld();
 }
 
@@ -315,8 +366,10 @@ sound.panOf = panOf;
 let fpsAcc = 0, fpsN = 0, uiTick = 0, lightFl = 0, lightFl2 = 0, scrape = 0;
 const spawnChunk = (e) => { if (e.kind !== 'tinder') chunks.spawn(e.x, e.y, e.z, e.kind === 'log' ? 0.018 + 0.016*e.power : 0.006, hearth, e.kind === 'log' ? 0 : 1); };
 
+let dtLast = 1/60;
+const _fp = new V3(0, 0.4, 0), ctx = { fire: 0, fireP: _fp };
 function update(dt) {
-  time += dt;
+  time += dt; dtLast = dt; if (started) playT += dt;
   // 風：ゆるやかな流れに、ときどき突風
   gust += (Math.random() - 0.5)*dt*1.6; gust *= Math.exp(-dt*0.35);
   wind = clamp(0.28*Math.sin(time*0.043) + 0.18*Math.sin(time*0.11 + 2) + gust, -1, 1);
@@ -331,6 +384,7 @@ function update(dt) {
     if (!hearth.pieces.includes(drag.req.piece)) { drag.req.active = false; drag = null; document.body.classList.remove('grab'); }
   }
   if (started) g.update(dt); else g.dt = dt;
+  ctx.fire = Math.pow(Math.min(2.2, hearth.intensity), 0.8)*(1 + 0.35*lightFl) + 0.18*Math.min(1.5, hearth.glowPower); _fp.set(hearth.centroid.x, hearth.centroid.y + 0.22, hearth.centroid.z); feast.update(dt, ctx);
   flash *= Math.exp(-dt*5);
   const gp = g.req.grab && g.req.grab.piece;
   scrape += (Math.max(g.scrapeReq || 0, (gp && gp.grab && gp.contact) ? Math.min(1, (gp.speed || 0)*1.2) : 0) - scrape)*Math.min(1, dt*10);
@@ -376,6 +430,8 @@ function update(dt) {
 
   // 流体へ発生源を渡す（カメラから見た位置を、それぞれの板の上へ投影）
   hearth.collectEmitters(emitters);
+  if (hearth.loaded > 0) for (const e of emitters) e.fuel *= 1 - 0.13*Math.min(2, hearth.loaded);       // 網に物がのると、炎の先が抑えられる
+  feast.emit(emitters);
   if (M.state === 'lit') emitters.unshift({ x: hearth.match.pos.x, y: hearth.match.pos.y + 0.03, z: hearth.match.pos.z, r: 0.018, fuel: 0, heat: 0.9, smoke: 0.05 });
   else if (M.smokeT > 0) emitters.unshift({ x: M.pos.x, y: M.pos.y, z: M.pos.z, r: 0.012, fuel: 0, heat: 0.5, smoke: 1.6*Math.min(1, M.smokeT) });
   _camPos.copy(camera.position);
@@ -417,9 +473,11 @@ function update(dt) {
 
   sparks.update(dt, wind, hearth.centroid.y + 0.3 + 0.5*Math.min(1.5, I));
   env.update(time, dt);
+  duskT = started ? 1 - smoothstep(playT + duskOff, 10, DUSK) : 0.42; camp.dusk += (duskT - camp.dusk)*(started ? Math.min(1, dt*0.8) : 1);
+  env.windNow = wind; camp.update(time, dt, Ivis, fl, hearth.centroid);
 
   // 眼の順応：火が強いと周りは闇に沈み、熾だけになると星が見えてくる
-  const lum = Ivis + 0.8*Math.min(1.5, G) + (M.state === 'lit' ? 0.08 : 0);
+  const lum = Ivis + 0.8*Math.min(1.5, G) + (M.state === 'lit' ? 0.08 : 0) + 1.1*camp.dusk + 0.10*camp.lantern.v;
   const prox = clamp(1.9/Math.max(0.5, _camPos.distanceTo(_p.set(hearth.centroid.x, 0.2, hearth.centroid.z))), 0.85, 2.3);
   const target = clamp(1.25/(0.42 + 1.45*lum*(0.75 + 0.25*prox)), 0.42, 3.0);
   exposure += (target - exposure)*Math.min(1, dt*(target < exposure ? 1.6 : 0.22));
@@ -429,7 +487,7 @@ function update(dt) {
   const pu = post.u;
   pu.uExposure.value = exposure; pu.uTime.value = time; pu.uBlink.value = blink*blink*(3 - 2*blink);
   pu.uHaze.value = 0.0045*Math.min(1.4, I + G*0.25);
-  pu.uWarm.value = Math.max(0, I*prox - 1.2);      // ごく近くへ寄ったときだけ、顔に熱を感じる
+  pu.uBloomAmt.value = 0.055 + 0.035*Math.min(1.2, feast.buzz); pu.uWarm.value = Math.max(0, I*prox - 1.2) + 0.8*Math.min(1.2, feast.buzz);      // ごく近くへ寄ったときだけ、顔に熱を感じる
   _p.set(hearth.centroid.x, 0.12, 0).project(camera); pu.uFireA.value.set(_p.x*0.5 + 0.5, _p.y*0.5 + 0.5, 0.075*(1.9/Math.max(0.6, _camPos.z)));
   _p.set(hearth.centroid.x + wind*0.35, 1.9, 0).project(camera); pu.uFireB.value.set(_p.x*0.5 + 0.5, _p.y*0.5 + 0.5, 0);
 
@@ -437,16 +495,19 @@ function update(dt) {
   uiTick -= dt;
   if (uiTick <= 0) {
     uiTick = 0.25; updateHints(0.25);
-    if (litAt >= 0) { const s = Math.floor(time - litAt); $('elapsed').textContent = `${String(Math.floor(s/3600)).padStart(2, '0')}:${String(Math.floor(s/60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }
+    { const z = feast.buzz, w = z > 1.05 ? 'だいぶ酔った' : z > 0.55 ? 'いい気分' : z > 0.18 ? 'ほろ酔い' : '', t = clockText() + '|' + w; if (t !== clockShown) { clockShown = t; $('clock').innerHTML = `${clockText()}<small>${w}</small>`; } }
     const tip = $('tip');
-    if (hover.pick && hover.pick !== 'hand' && tool === 'hand') { tip.textContent = TOOL_NAMES[hover.pick]; tip.style.left = mouse.x + 16 + 'px'; tip.style.top = mouse.y + 12 + 'px'; tip.classList.add('show'); canvas.style.cursor = 'pointer'; }
+    if (started && mouse.on && hover.pick && hover.pick !== 'hand' && tool === 'hand' && !touch) { tip.textContent = hover.pick.name || TOOL_NAMES[hover.pick]; tip.style.left = mouse.x + 16 + 'px'; tip.style.top = mouse.y + 12 + 'px'; tip.classList.add('show'); canvas.style.cursor = 'pointer'; }
     else { tip.classList.remove('show'); canvas.style.cursor = hover.piece && tool === 'hand' ? 'grab' : ''; }
   }
+  ui.update(dt); if (feast.busy || feast.kan || feast.cooking.length) { uiIdle = Math.min(uiIdle, 5); if (uiHidden) wakeUI(); }      // 火にかけているあいだは、札を出しておく
   uiIdle += dt;
-  if (!uiHidden && uiIdle > 7 && tool === 'hand' && !$('help').classList.contains('show')) { uiHidden = true; document.body.classList.add('idle'); }
+  if (!uiHidden && uiIdle > 9 && tool === 'hand' && !ui.tab && hintStage >= 5 && !document.querySelector('.sheet.show')) { uiHidden = true; document.body.classList.add('idle'); }
 
-  sound.update(dt, { intensity: I, glow: G, hiss: hearth.hiss, wind, blow: blow.amount, inhale: blow.inhale, flick: fl, prox, pipe: g.pipe.held, move: started ? g.body.move + (g.moveAmt || 0)*0.35 : 0, rub: g.rubbing || 0, scrape });
+  sound.update(dt, { intensity: I, glow: G, hiss: hearth.hiss, wind, blow: blow.amount, inhale: blow.inhale, flick: fl, prox, pipe: g.pipe.held, move: started ? g.body.move + (g.moveAmt || 0)*0.35 : 0, rub: g.rubbing || 0, scrape,
+    sizzle: feast.sizzle, sizzlePan: feast.sizzlePan, pour: feast.pouring, fill: bar.level, fizz: feast.fizz, bubbles: bar.kind && !bar.empty && (bar.mix.soda || bar.mix.beer) ? 1 : 0, rain: camp.wet, radio: camp.radioOn });
 }
+let clockShown = '', duskOff = 0;
 
 function render() { post.render(scene, camera); }
 
@@ -455,7 +516,7 @@ function loop(now) {
   requestAnimationFrame(loop);
   const raw = (now - last)/1000; last = now;
   const dt = Math.min(0.05, raw);
-  if (document.hidden) return;
+  if (document.hidden || window.__noraf || asleep) return;
   update(dt); render();
   // 重い環境では画質を下げる。下げても速くならない（画面側の都合で間引かれている）ときは元に戻す
   if (raw < 0.25 && !document.hidden) { fpsAcc += raw; fpsN++; }
@@ -475,46 +536,54 @@ function tune(ms) {
 }
 
 // ───────── 起動 ─────────
+// 題のうしろで、先に火を育てておく
+const spawnQuiet = () => { for (const e of hearth.events) if (e.type === 'crumble') spawnChunk(e); };
+function sim(sec) { const dt = 1/60; for (let t = 0; t < sec; t += dt) { hearth.update(dt); spawnQuiet(); } }
+function buildFire(logs = 3) {
+  const V = (x, y, z) => new V3(x, y, z);
+  hearth.addPiece('tinder', V(0, 0.06, 0), V(1, 0, 0));
+  for (let i = 0; i < 9; i++) { const a = i/9*6.28 + 0.2, t = 0.9; hearth.addPiece('kindling', V(Math.cos(a)*0.07, 0.16, Math.sin(a)*0.07), V(-Math.cos(a)*Math.cos(t), Math.sin(t), -Math.sin(a)*Math.cos(t))); sim(0.3); }
+  sim(1.5); hearth.match.lit = true; hearth.match.pos.set(0.03, 0.05, 0.02); sim(3); hearth.match.lit = false; sim(14);
+  for (let i = 0; i < logs; i++) { const a = i/logs*6.28 + 0.5, t = 0.5; hearth.addPiece('log', V(Math.cos(a)*0.12, 0.22, Math.sin(a)*0.12), V(-Math.cos(a)*Math.cos(t), Math.sin(t), -Math.sin(a)*Math.cos(t)), { w0: 0.12 }); sim(0.8); }
+  sim(40);
+  // 薪の転びかたで火の勢いは変わる。弱く組み上がった夜は、もう一本寄り添わせておく
+  for (let k = 0; k < 2 && logs >= 3 && hearth.intensity < 1.9; k++) { const a = 1.5 + k*2.1; hearth.addPiece('log', V(Math.cos(a)*0.05, 0.24, Math.sin(a)*0.05), V(-Math.sin(a), 0.12, Math.cos(a)), { w0: 0.10 }); sim(26); }
+}
+// 炉を空にして、いちから
+function clearFire() {
+  hearth.pieces.length = 0; hearth.version++; Object.assign(hearth.bed, { coal: 0, T: TA, ash: 0, E: 0, burn: 0 }); hearth.everLit = false; hearth.intensity = hearth.glowPower = hearth.hiss = 0; hearth.centroid.set(0, 0.15, 0); chunks.clear(); for (const l of layers) l.fluid.clear();
+}
 resize();
 update(1/60); render();
-$('title').classList.add('ready');
-$('title').addEventListener('click', () => {
-  if (started) return;
-  started = true;
-  sound.start();
-  g.setVisible(true);
-  $('title').classList.add('gone');
-  document.body.classList.add('playing');
-  setTimeout(() => { $('title').style.display = 'none'; }, 2600);
-  wakeUI();
-});
+let ready = false, startWith = 'ready';
+setTimeout(() => { buildFire(3); for (let i = 0; i < (window.__noraf ? 3 : 40); i++) update(1/60); render(); ready = true; last = performance.now(); $('title').classList.add('ready'); }, 60);
+for (const b of $('sky').children) b.addEventListener('click', () => { for (const q of $('sky').children) q.classList.toggle('on', q === b); camp.setRain(b.dataset.sky === 'rain'); });
+function begin(how) {
+  if (started || !ready) return; started = true; startWith = how; sound.start(); g.setVisible(true);
+  if (how === 'scratch') { clearFire(); duskOff = 0; camp.dusk = 0.8; exposure = 2.2; hintStage = 0; camp.lantern.lit = true; ui.open('tools'); } else { duskOff = 110; playT = 0; clock0 = 18*60 + 10; hintStage = 5; hearth.bed.coal = Math.max(hearth.bed.coal, 0.35); hearth.bed.ash = Math.max(hearth.bed.ash, 0.25); hearth.bed.T = Math.max(hearth.bed.T, 650); }
+  $('title').classList.add('gone'); document.body.classList.add('playing'); setTimeout(() => { $('title').style.display = 'none'; }, 2000); wakeUI();
+}
+for (const b of document.querySelectorAll('#title .start button')) b.addEventListener('click', () => begin(b.dataset.start));
 document.addEventListener('visibilitychange', () => { if (document.hidden) sound.suspend(); else if (started) sound.resume(); last = performance.now(); });
 requestAnimationFrame(loop);
 
 // 検証用（Browserペインが隠れていて rAF が止まるときは、ここから手動でコマ送りする）
 window.__dbg = {
+  camp,
   THREE, hearth, layers, camera, cam, env, post, sparks, sound, scene, renderer, g, chunks, hover, mouse, blow,
   get exposure() { return exposure; }, set exposure(v) { exposure = v; },
   get tool() { return tool; }, setTool,
   step(n = 1, dt = 1/60) { for (let i = 0; i < n; i++) update(dt); render(); },
-  sim(sec) { const dt = 1/60; for (let t = 0; t < sec; t += dt) { hearth.update(dt); for (const e of hearth.events) if (e.type === 'crumble') spawnChunk(e); } },
-  start() { $('title').click(); },
+  sim,
+  begin, feast, ui, bar, clearFire, buildFire, rest, get playT() { return playT; }, set playT(v) { playT = v; }, get ready() { return ready; },
+  start() { begin('scratch'); },
   // 合成のポインタ操作（nx, ny は -1..1 の画面座標）
   ptr(type, nx, ny, button = 0) {
     const x = (nx*0.5 + 0.5)*window.innerWidth, y = (-ny*0.5 + 0.5)*window.innerHeight;
     canvas.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, button, pointerId: 77, bubbles: true }));
   },
   ndcOf(v) { const p = new V3(v.x, v.y, v.z).project(camera); return [p.x, p.y]; },
-  // すぐ燃えている状態を作る
-  quick(logs = 3) {
-    const V = (x, y, z) => new V3(x, y, z);
-    hearth.addPiece('tinder', V(0, 0.06, 0), V(1, 0, 0));
-    for (let i = 0; i < 9; i++) { const a = i/9*6.28 + 0.2, t = 0.9; hearth.addPiece('kindling', V(Math.cos(a)*0.07, 0.16, Math.sin(a)*0.07), V(-Math.cos(a)*Math.cos(t), Math.sin(t), -Math.sin(a)*Math.cos(t))); this.sim(0.3); }
-    this.sim(1.5);
-    hearth.match.lit = true; hearth.match.pos.set(0.03, 0.05, 0.02); this.sim(3); hearth.match.lit = false; this.sim(14);
-    for (let i = 0; i < logs; i++) { const a = i/logs*6.28 + 0.5, t = 0.5; hearth.addPiece('log', V(Math.cos(a)*0.12, 0.22, Math.sin(a)*0.12), V(-Math.cos(a)*Math.cos(t), Math.sin(t), -Math.sin(a)*Math.cos(t)), { w0: 0.12 }); this.sim(0.8); }
-    this.sim(40);
-  },
+  quick(logs = 3) { clearFire(); buildFire(logs); },
   // 連続した動作をコマ割りの一枚絵にして保存する（tools/shotserver.cjs を立てておく）
   strip: null, _i: 0,
   sheet(cols = 3, rows = 3, w = 640, h = 360) { const c = document.createElement('canvas'); c.width = cols*w; c.height = rows*h; this.strip = { c, x: c.getContext('2d'), cols, w, h }; this._i = 0; },

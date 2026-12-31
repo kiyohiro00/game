@@ -602,6 +602,7 @@ export class EmberChunks {
       this.items.push({ x: px, z: pz, dy: Math.max(0, y - hearth.groundY(px, pz)), s, s0: s, rx: Math.random()*6.283, ry: Math.random()*6.283, rz: Math.random()*6.283, k: 0.6 + Math.random()*0.8, seed: Math.random()*100, heat: 1.2, vy: 0 });
     }
   }
+  clear() { this.items.length = 0; this.mesh.count = 0; }
   kick(x, z, r) {   // つつかれた塊は少し転がる
     for (const c of this.items) {
       const d = Math.hypot(c.x - x, c.z - z);

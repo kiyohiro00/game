@@ -8,16 +8,17 @@ void main(){ vUv = position.xy*0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1
 const HEAD = /* glsl */`
 precision highp float; precision highp sampler2D;
 in vec2 vUv; out vec4 outColor;
+vec3 safe(vec3 c){ return any(isnan(c)) || any(isinf(c)) ? vec3(0.0) : c; }   // 計算の壊れた画素を、ぼかしで広げない
 `;
 // デュアルフィルタ（Kawase）による縮小・拡大ぼかし
 const DOWN = HEAD + /* glsl */`
 uniform sampler2D uTex; uniform vec2 uTexel; uniform float uFirst;
 void main(){
-  vec3 c = texture(uTex, vUv).rgb*4.0;
-  c += texture(uTex, vUv + uTexel*vec2( 1.0,  1.0)).rgb;
-  c += texture(uTex, vUv + uTexel*vec2(-1.0,  1.0)).rgb;
-  c += texture(uTex, vUv + uTexel*vec2( 1.0, -1.0)).rgb;
-  c += texture(uTex, vUv + uTexel*vec2(-1.0, -1.0)).rgb;
+  vec3 c = safe(texture(uTex, vUv).rgb)*4.0;
+  c += safe(texture(uTex, vUv + uTexel*vec2( 1.0,  1.0)).rgb);
+  c += safe(texture(uTex, vUv + uTexel*vec2(-1.0,  1.0)).rgb);
+  c += safe(texture(uTex, vUv + uTexel*vec2( 1.0, -1.0)).rgb);
+  c += safe(texture(uTex, vUv + uTexel*vec2(-1.0, -1.0)).rgb);
   c /= 8.0;
   if (uFirst > 0.5) c = min(c, vec3(60.0));   // 火の粉などの極端な値でちらつかないように
   outColor = vec4(c, 1.0);
@@ -66,7 +67,7 @@ void main(){
   vec2 q = vec2(uv.x*asp*26.0, uv.y*20.0 - uTime*2.6);
   vec2 warp = vec2(n2(q) - 0.5, n2(q + 17.0) - 0.5) + 0.5*vec2(n2(q*2.3 + 5.0) - 0.5, n2(q*2.3 + 31.0) - 0.5);
   uv += warp*mask*uHaze*vec2(1.0/asp, 1.0);
-  vec3 col = texture(uScene, uv).rgb;
+  vec3 col = safe(texture(uScene, uv).rgb);
   vec3 bloom = texture(uBloom, vUv).rgb;
   col = mix(col, bloom, uBloomAmt);
   col *= uExposure;

@@ -2,90 +2,193 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>焚火 ― ただ、火を見つめる</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0a0605">
+<title>焚火 ― 火をおこし、肴を焼いて、酒を飲む</title>
 <style>
   :root{
-    --ink: rgba(244, 226, 198, .92);
-    --ink-dim: rgba(244, 226, 198, .52);
+    --ink: rgba(244, 226, 198, .94);
+    --ink-dim: rgba(244, 226, 198, .58);
     --ember: #ff9a4a;
     --line: rgba(244, 226, 198, .16);
-    --panel: rgba(10, 8, 7, .62);
-    --serif: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "Noto Serif JP", "MS PMincho", serif;
+    --panel: rgba(14, 9, 7, .78);
+    --serif: "Shippori Mincho", "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "Noto Serif JP", "MS PMincho", serif;
+    --sb: env(safe-area-inset-bottom, 0px);
   }
-  *{ box-sizing: border-box; margin: 0; padding: 0; }
+  *{ box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body{ width: 100%; height: 100%; overflow: hidden; background: #000; color: var(--ink);
-    font-family: var(--serif); -webkit-font-smoothing: antialiased; user-select: none; }
+    font-family: var(--serif); -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   canvas#view{ position: fixed; inset: 0; display: block; outline: none; touch-action: none; }
   body.idle{ cursor: none; }
   body.idle canvas#view{ cursor: none !important; }
   body.grab canvas#view{ cursor: grabbing !important; }
-  button{ font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+  button{ font: inherit; color: inherit; background: none; border: none; cursor: pointer; touch-action: manipulation; }
+  button:focus-visible{ outline: 1px solid var(--ember); outline-offset: 2px; }
 
-  /* ── はじまりの画面 ── */
-  #title{ position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    background: radial-gradient(ellipse at 50% 68%, rgba(60, 22, 6, .55) 0%, rgba(8, 5, 4, .93) 42%, #020202 80%);
-    cursor: pointer; transition: opacity 2.4s ease; }
+  /* ── はじまりの画面 ── うしろに、ほんものの野営地が見えている */
+  #title{ position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 11vh;
+    background: linear-gradient(180deg, rgba(4, 3, 3, .74) 0%, rgba(4, 3, 3, .30) 40%, rgba(4, 3, 3, .10) 58%, rgba(4, 3, 3, .78) 100%); transition: opacity 1.8s ease; }
   #title.gone{ opacity: 0; pointer-events: none; }
-  #title h1{ font-weight: 500; font-size: clamp(64px, 13vw, 168px); letter-spacing: .32em; text-indent: .32em; line-height: 1;
-    color: #f6dfb8; text-shadow: 0 0 46px rgba(255, 120, 30, .42), 0 0 6px rgba(255, 190, 110, .35); }
-  #title .sub{ margin-top: 30px; font-size: clamp(14px, 1.5vw, 19px); letter-spacing: .5em; text-indent: .5em; color: var(--ink-dim); }
-  #title .go{ margin-top: 11vh; font-size: 15px; letter-spacing: .4em; text-indent: .4em; color: var(--ink); opacity: 0; transition: opacity 1.2s ease; }
-  #title.ready .go{ opacity: 1; animation: breathe 3.6s ease-in-out infinite; }
-  #title .note{ position: absolute; bottom: 34px; font-size: 12px; letter-spacing: .28em; color: rgba(244, 226, 198, .34); }
-  @keyframes breathe{ 0%, 100%{ opacity: .38; } 50%{ opacity: 1; } }
+  #title h1{ font-weight: 600; font-size: clamp(66px, 12.5vw, 158px); letter-spacing: .30em; text-indent: .30em; line-height: 1;
+    color: #f8e3bf; text-shadow: 0 0 46px rgba(255, 120, 30, .50), 0 2px 18px rgba(0, 0, 0, .7); }
+  #title .sub{ margin-top: 26px; font-size: clamp(14px, 1.55vw, 20px); letter-spacing: .34em; text-indent: .34em; color: var(--ink); text-shadow: 0 1px 12px #000; text-align: center; line-height: 2; }
+  #title .menu{ position: absolute; left: 50%; bottom: calc(74px + var(--sb)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 14px; width: min(94vw, 620px); opacity: 0; transition: opacity 1s ease; }
+  #title.ready .menu{ opacity: 1; }
+  .seg{ display: inline-flex; border: 1px solid var(--line); border-radius: 3px; padding: 3px; background: rgba(8, 5, 4, .55); }
+  .seg button{ padding: 8px 18px; font-size: 14px; letter-spacing: .16em; text-indent: .16em; color: var(--ink-dim); border-radius: 2px; white-space: nowrap; }
+  .seg button.on{ color: #1d1008; background: #eeb274; }
+  #title .start{ display: flex; gap: 12px; width: 100%; }
+  #title .start button{ flex: 1; padding: 17px 10px 15px; border: 1px solid rgba(255, 178, 104, .42); border-radius: 3px; background: rgba(28, 13, 6, .70); font-size: 18px; letter-spacing: .18em; text-indent: .18em; color: #ffe2b8; transition: background .25s, border-color .25s; }
+  #title .start button small{ display: block; margin-top: 6px; font-size: 12px; letter-spacing: .10em; text-indent: .10em; color: var(--ink-dim); }
+  #title .start button:hover{ background: rgba(86, 36, 10, .78); border-color: rgba(255, 178, 104, .8); }
+  #title .note{ position: absolute; bottom: calc(26px + var(--sb)); font-size: 12px; letter-spacing: .14em; color: rgba(244, 226, 198, .50); text-align: center; width: 100%; padding: 0 12px; line-height: 1.7; text-wrap: balance; }
+  #title .wait{ position: absolute; bottom: 160px; font-size: 14px; letter-spacing: .3em; color: var(--ink-dim); transition: opacity .5s; }
+  #title.ready .wait{ opacity: 0; }
 
   /* ── 手元の表示 ── */
-  .ui{ transition: opacity 1.4s ease; }
+  .ui{ transition: opacity 1.2s ease; }
   body:not(.playing) .ui, body.idle .ui, body.noui .ui{ opacity: 0; pointer-events: none; }
-  #tools{ position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 10; display: flex; gap: 2px;
-    padding: 5px; border: 1px solid var(--line); border-radius: 3px; background: var(--panel); backdrop-filter: blur(6px); }
-  #tools button{ min-width: 78px; padding: 9px 12px 8px; font-size: 15px; letter-spacing: .16em; text-indent: .16em; color: var(--ink-dim);
-    border-radius: 2px; transition: color .25s, background .25s; white-space: nowrap; }
-  #tools button small{ display: block; margin-top: 3px; font-family: ui-monospace, Consolas, monospace; font-size: 10px; letter-spacing: .1em; text-indent: 0; opacity: .55; }
-  #tools button:hover{ color: var(--ink); background: rgba(244, 226, 198, .06); }
-  #tools button.on{ color: #1a0f08; background: linear-gradient(180deg, #ffc27d, #f08a3c); }
-  #tools button.on small{ opacity: .7; }
-  #blowBtn{ position: fixed; right: 26px; bottom: 26px; z-index: 10; padding: 11px 16px 10px; font-size: 14px; letter-spacing: .2em;
-    border: 1px solid var(--line); border-radius: 3px; background: var(--panel); color: var(--ink-dim); touch-action: none; }
-  #blowBtn small{ display: block; margin-top: 3px; font-family: ui-monospace, Consolas, monospace; font-size: 10px; opacity: .55; letter-spacing: .1em; }
-  #blowBtn.on{ color: var(--ember); border-color: rgba(255, 154, 74, .5); }
-  #hint{ position: fixed; left: 50%; bottom: 104px; transform: translateX(-50%); z-index: 9; width: min(86vw, 780px); text-align: center;
-    font-size: clamp(14px, 1.3vw, 17px); line-height: 1.9; letter-spacing: .14em; color: var(--ink);
-    text-shadow: 0 1px 10px rgba(0, 0, 0, .95), 0 0 3px rgba(0, 0, 0, .9); opacity: 0; transition: opacity 1.2s ease; pointer-events: none; }
+  body.idle .ui *, body.noui .ui *, body:not(.playing) .ui *{ pointer-events: none !important; }
+  #dock{ position: fixed; left: 50%; bottom: calc(18px + var(--sb)); transform: translateX(-50%); z-index: 10; display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: calc(100vw - 220px); }
+  #tabs{ display: flex; gap: 2px; padding: 4px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); }
+  #tabs button{ min-width: 84px; padding: 11px 14px 10px; font-size: 19px; line-height: 1; color: var(--ink-dim); border-radius: 2px; transition: color .2s, background .2s; }
+  #tabs button:hover{ color: var(--ink); }
+  #tabs button.on{ color: #1a0f08; background: linear-gradient(180deg, #ffc27d, #ee8c40); }
+  .panel{ display: none; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); max-width: 100%; }
+  .panel.on{ display: flex; }
+  #tools{ gap: 2px; padding: 5px; }
+  #tools button{ min-width: 78px; padding: 10px 12px 9px; font-size: 15px; letter-spacing: .12em; text-indent: .12em; color: var(--ink-dim); border-radius: 2px; transition: color .25s, background .25s; white-space: nowrap; }
+  kbd{ display: block; margin-top: 4px; font-family: ui-monospace, Consolas, monospace; font-size: 10px; letter-spacing: .08em; text-indent: 0; opacity: .6; }
+  #tools button:hover, #rest button:hover{ color: var(--ink); background: rgba(244, 226, 198, .07); }
+  #tools button.on, #rest button.on{ color: #1a0f08; background: linear-gradient(180deg, #ffc27d, #f08a3c); }
+  .cards{ gap: 6px; padding: 7px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
+  .cards::-webkit-scrollbar{ display: none; }
+  .card{ position: relative; flex: 0 0 auto; width: 128px; padding: 0 0 9px; text-align: center; border-radius: 3px; border: 1px solid transparent; overflow: hidden; scroll-snap-align: center; transition: background .2s, border-color .2s; }
+  .card:hover{ background: rgba(244, 226, 198, .07); border-color: var(--line); }
+  .card i{ display: block; height: 84px; background: url(cards.jpg) no-repeat; background-size: calc(100%*7) auto; border-radius: 3px 3px 0 0; }
+  .card b{ display: block; margin-top: 8px; font-weight: 500; font-size: 14px; letter-spacing: .04em; color: var(--ink); white-space: nowrap; }
+  .card span{ display: block; margin-top: 3px; font-size: 11px; color: var(--ink-dim); white-space: nowrap; }
+  .card.off{ opacity: .38; }
+  #rest{ gap: 2px; padding: 5px; flex-wrap: wrap; justify-content: center; }
+  @media (min-width: 900px){ #rest{ flex-wrap: nowrap; } #rest button{ min-width: 74px; } }
+  #rest button{ min-width: 84px; padding: 11px 12px 10px; font-size: 15px; letter-spacing: .08em; color: var(--ink-dim); border-radius: 2px; white-space: nowrap; }
+
+  /* 網の上の札 */
+  #grill{ display: flex; gap: 7px; align-items: stretch; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  #grill::-webkit-scrollbar{ display: none; }
+  #grill:empty{ display: none; }
+  .chip{ flex: 0 0 auto; display: flex; flex-direction: column; gap: 5px; min-width: 156px; padding: 9px 11px 9px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); }
+  .chip.hot{ border-color: rgba(255, 170, 90, .75); }
+  .chip.burn{ border-color: #ff5a36; }
+  .chip .nm{ display: flex; justify-content: space-between; gap: 10px; font-size: 14px; white-space: nowrap; }
+  .chip .nm em{ font-style: normal; font-size: 12.5px; color: #ffbe7a; }
+  .chip.burn .nm em{ color: #ff8262; }
+  .chip .st{ display: flex; gap: 9px; font-size: 12px; color: var(--ink-dim); white-space: nowrap; }
+  .chip .st u{ text-decoration: none; display: inline-flex; align-items: center; gap: 5px; }
+  .chip .st u::before{ content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--c, #c97a66); box-shadow: 0 0 0 1px rgba(255, 255, 255, .22); }
+  .chip .st u.p::before{ display: none; }
+  .chip .bt{ display: flex; gap: 5px; margin-top: 1px; }
+  .chip .bt button{ flex: 1; padding: 8px 9px 7px; font-size: 13.5px; border: 1px solid var(--line); border-radius: 3px; color: var(--ink); white-space: nowrap; transition: background .2s; }
+  .chip .bt button:hover{ background: rgba(244, 226, 198, .10); }
+  .chip .bt button.go{ color: #1a0f08; background: #f6a85c; border-color: transparent; }
+  .chip.ctl{ min-width: 0; justify-content: space-between; }
+  .chip.ctl .seg{ background: none; }
+  .chip.ctl .seg button{ padding: 7px 10px; font-size: 13px; letter-spacing: 0; text-indent: 0; }
+
+  /* 右手の三つのボタン */
+  #acts{ position: fixed; right: calc(20px + env(safe-area-inset-right, 0px)); bottom: calc(18px + var(--sb)); z-index: 11; display: flex; flex-direction: column; gap: 9px; }
+  #acts button{ width: 74px; height: 74px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--ink-dim); font-size: 15px; line-height: 1.25; touch-action: none; transition: color .2s, border-color .2s, background .2s; }
+  #acts button.can{ color: #ffe2b8; border-color: rgba(255, 178, 104, .55); }
+  #acts button.on{ color: #1a0f08; background: #f6a85c; border-color: transparent; }
+  #acts kbd{ font-size: 9.5px; margin-top: 3px; }
+
+  /* 字幕 */
+  #cap{ position: fixed; left: 50%; top: 58%; transform: translate(-50%, 6px); z-index: 9; width: min(90vw, 860px); text-align: center; pointer-events: none; opacity: 0; transition: opacity .7s ease, transform 1.2s ease; text-shadow: 0 2px 14px rgba(0, 0, 0, .95), 0 0 4px rgba(0, 0, 0, .9); }
+  #cap.show{ opacity: 1; transform: translate(-50%, 0); }
+  #cap b{ display: block; font-weight: 600; font-size: clamp(21px, 2.5vw, 33px); letter-spacing: .10em; line-height: 1.5; color: #fff1d8; }
+  #cap span{ display: block; margin-top: 4px; font-size: clamp(13px, 1.25vw, 17px); letter-spacing: .14em; color: #ffc990; }
+  #hint{ position: fixed; left: 50%; top: 24px; transform: translateX(-50%); z-index: 9; width: min(78vw, 780px); text-align: center; font-size: clamp(14px, 1.25vw, 16.5px); line-height: 1.8; letter-spacing: .10em; color: var(--ink);
+    text-shadow: 0 1px 10px rgba(0, 0, 0, .95), 0 0 3px rgba(0, 0, 0, .9); opacity: 0; transition: opacity 1s ease; pointer-events: none; }
+  #hint::before{ content: ''; position: absolute; inset: -14px -4%; z-index: -1; background: radial-gradient(closest-side, rgba(8, 5, 4, .62), rgba(8, 5, 4, .38) 60%, transparent); }
   #hint.show{ opacity: 1; }
-  body.idle #hint.show, body:not(.playing) #hint.show, body.noui #hint.show{ opacity: 0; }
-  #hint .sub{ display: block; margin-top: 2px; font-size: 12px; letter-spacing: .16em; color: var(--ink-dim); }
-  #btnHelp{ position: fixed; right: 26px; top: 22px; z-index: 10; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 50%;
-    background: var(--panel); color: var(--ink-dim); font-size: 15px; }
+  body.idle #hint.show, body:not(.playing) #hint.show, body.noui #hint.show, body.noui #cap.show{ opacity: 0; }
+  #hint .sub{ display: block; margin-top: 1px; font-size: 12.5px; letter-spacing: .10em; color: var(--ink-dim); }
+
+  /* 注ぐ */
+  #pour{ position: fixed; left: 50%; bottom: calc(96px + var(--sb)); transform: translateX(-50%); z-index: 12; display: none; flex-direction: column; align-items: center; gap: 9px; }
+  #pour.show{ display: flex; }
+  #pour button{ min-width: 250px; padding: 17px 26px 15px; border-radius: 40px; border: 1px solid rgba(255, 178, 104, .6); background: rgba(40, 18, 7, .82); color: #ffe2b8; font-size: 18px; letter-spacing: .12em; touch-action: none; }
+  #pour button small{ display: block; margin-top: 4px; font-size: 12px; letter-spacing: .08em; color: var(--ink-dim); }
+  #pour button.on{ background: #f6a85c; color: #1a0f08; }
+  #pour button.on small{ color: rgba(26, 15, 8, .75); }
+  body.pouring #dock, body.pouring #acts{ opacity: 0; pointer-events: none; transition: opacity .2s; }
+  body.pouring #dock *, body.pouring #acts *{ pointer-events: none !important; }
+
+  #btnHelp{ position: fixed; right: 22px; top: 20px; z-index: 10; width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 50%; background: var(--panel); color: var(--ink-dim); font-size: 15px; }
   #btnHelp:hover{ color: var(--ink); }
-  #elapsed{ position: fixed; left: 28px; top: 28px; z-index: 10; font-family: ui-monospace, Consolas, monospace; font-size: 12px; letter-spacing: .22em; color: rgba(244, 226, 198, .36); }
-  #tip{ position: fixed; z-index: 12; padding: 4px 10px; font-size: 13px; letter-spacing: .2em; border: 1px solid var(--line); background: var(--panel);
-    border-radius: 2px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  #clock{ position: fixed; left: 26px; top: 22px; z-index: 10; font-size: 21px; letter-spacing: .06em; font-variant-numeric: tabular-nums; color: rgba(244, 226, 198, .72); text-shadow: 0 1px 8px rgba(0, 0, 0, .8); }
+  #clock small{ display: block; margin-top: 4px; font-size: 12.5px; letter-spacing: .08em; color: var(--ink-dim); }
+  #tip{ position: fixed; z-index: 12; padding: 5px 11px; font-size: 13px; letter-spacing: .10em; border: 1px solid var(--line); background: var(--panel); border-radius: 2px; opacity: 0; transition: opacity .2s; pointer-events: none; white-space: nowrap; }
   #tip.show{ opacity: 1; }
 
-  /* ── 手引き ── */
-  #help{ position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .55);
-    opacity: 0; pointer-events: none; transition: opacity .5s ease; }
-  #help.show{ opacity: 1; pointer-events: auto; }
-  #help .card{ width: min(92vw, 660px); max-height: 88vh; overflow: auto; padding: 34px 40px 30px; border: 1px solid var(--line); border-radius: 3px; background: rgba(12, 9, 7, .9); }
-  #help h2{ font-weight: 500; font-size: 22px; letter-spacing: .4em; margin-bottom: 20px; color: #f6dfb8; }
-  #help h3{ font-weight: 500; font-size: 13px; letter-spacing: .3em; color: var(--ember); margin: 20px 0 8px; }
-  #help p, #help li{ font-size: 14px; line-height: 2; letter-spacing: .08em; color: rgba(244, 226, 198, .8); }
-  #help ol{ padding-left: 1.6em; }
-  #help table{ width: 100%; border-collapse: collapse; }
-  #help td{ padding: 5px 0; font-size: 13.5px; letter-spacing: .08em; color: rgba(244, 226, 198, .8); border-bottom: 1px solid rgba(244, 226, 198, .07); }
-  #help td:first-child{ width: 42%; font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: var(--ink-dim); }
-  #pace{ display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 3px; margin-top: 4px; }
-  #pace button{ padding: 5px 14px; font-size: 13px; letter-spacing: .14em; color: var(--ink-dim); border-radius: 2px; }
-  #pace button.on{ color: #1a0f08; background: #f0a25c; }
-  @media (max-width: 720px){
-    #tools{ max-width: calc(100vw - 16px); }
-    #tools button{ min-width: 0; padding: 9px 7px 8px; font-size: 12.5px; letter-spacing: .06em; text-indent: .06em; }
-    #blowBtn{ bottom: 92px; right: 12px; }
-    #hint{ bottom: 150px; }
-    #help .card{ padding: 24px 22px; }
+  /* ── 手引き・手帖 ── */
+  .sheet{ position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .58); opacity: 0; pointer-events: none; transition: opacity .4s ease; }
+  .sheet.show{ opacity: 1; pointer-events: auto; }
+  .sheet .page{ position: relative; width: min(94vw, 700px); max-height: 88vh; overflow: auto; padding: 32px 38px 28px; border: 1px solid var(--line); border-radius: 4px; background: rgba(15, 10, 8, .95); }
+  .sheet h2{ font-weight: 600; font-size: 22px; letter-spacing: .24em; margin-bottom: 16px; color: #f6dfb8; }
+  .sheet h3{ font-weight: 600; font-size: 14px; letter-spacing: .14em; color: var(--ember); margin: 20px 0 7px; }
+  .sheet p, .sheet li{ font-size: 14px; line-height: 1.95; letter-spacing: .04em; color: rgba(244, 226, 198, .84); }
+  .sheet ol{ padding-left: 1.6em; }
+  .sheet table{ width: 100%; border-collapse: collapse; }
+  .sheet td{ padding: 5px 0; font-size: 13.5px; letter-spacing: .04em; color: rgba(244, 226, 198, .84); border-bottom: 1px solid rgba(244, 226, 198, .07); vertical-align: top; }
+  .sheet td:first-child{ width: 40%; padding-right: 12px; color: var(--ink-dim); }
+  .sheet .x{ position: sticky; float: right; top: 0; width: 40px; height: 40px; margin: -10px -14px 0 0; font-size: 20px; color: var(--ink-dim); }
+  .memo{ display: grid; grid-template-columns: repeat(auto-fill, minmax(188px, 1fr)); gap: 6px 18px; }
+  .memo div{ display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; font-size: 14px; border-bottom: 1px solid rgba(244, 226, 198, .08); white-space: nowrap; }
+  .memo div.no{ color: rgba(244, 226, 198, .34); }
+  .memo em{ font-style: normal; color: #ffbe7a; }
+
+  /* ── 眠る ── */
+  #end{ position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: #050302; opacity: 0; pointer-events: none; transition: opacity 3s ease; }
+  #end.show{ opacity: 1; pointer-events: auto; }
+  #end .in{ width: min(92vw, 560px); max-height: 92vh; overflow: auto; text-align: center; padding: 20px; }
+  #end h2{ font-weight: 600; font-size: 30px; letter-spacing: .24em; text-indent: .24em; color: #f8e3bf; }
+  #end .day{ margin-top: 10px; font-size: 14px; letter-spacing: .12em; color: var(--ink-dim); }
+  #end ul{ list-style: none; margin: 26px 0 20px; text-align: left; border-top: 1px solid var(--line); }
+  #end li{ display: flex; justify-content: space-between; gap: 14px; padding: 11px 4px; border-bottom: 1px solid var(--line); font-size: 15px; }
+  #end li span:last-child{ text-align: right; color: #ffcf98; }
+  #end .last{ font-size: 16px; line-height: 2; letter-spacing: .10em; }
+  #end .again{ margin-top: 24px; padding: 14px 34px 13px; border: 1px solid rgba(255, 178, 104, .5); border-radius: 3px; font-size: 16px; letter-spacing: .14em; color: #ffe2b8; }
+
+  @media (max-width: 760px){
+    #title{ padding-top: 13vh; }
+    #title .sub{ letter-spacing: .14em; text-indent: .14em; font-size: 15px; }
+    #title .start{ flex-direction: column; gap: 9px; }
+    #title .start button{ padding: 14px 10px 12px; }
+    #dock{ left: 8px; right: 8px; transform: none; max-width: none; align-items: stretch; }
+    #tabs button{ flex: 1; min-width: 0; padding: 13px 4px 12px; }
+    #tools{ justify-content: space-between; }
+    #tools button{ min-width: 0; flex: 1; padding: 11px 2px 10px; font-size: 13px; letter-spacing: 0; text-indent: 0; }
+    #rest button{ min-width: 0; flex: 1 0 23%; font-size: 13.5px; padding: 12px 4px 11px; letter-spacing: 0; }
+    .card{ width: 112px; } .card i{ height: 74px; }
+    #acts{ bottom: calc(86px + var(--sb)); right: 10px; transition: bottom .25s; }
+    #acts button{ width: 66px; height: 66px; font-size: 14px; }
+    body.t-tools #acts{ bottom: calc(150px + var(--sb)); } body.t-food #acts, body.t-drink #acts{ bottom: calc(226px + var(--sb)); } body.t-rest #acts{ bottom: calc(196px + var(--sb)); }
+    body.cooking #acts{ bottom: calc(202px + var(--sb)); }
+    body.cooking.t-tools #acts{ bottom: calc(266px + var(--sb)); } body.cooking.t-food #acts, body.cooking.t-drink #acts{ bottom: calc(342px + var(--sb)); } body.cooking.t-rest #acts{ bottom: calc(312px + var(--sb)); }
+    #hint{ top: 74px; width: 92vw; letter-spacing: .04em; } #cap{ top: 46%; }
+    #clock{ left: 16px; top: 16px; } #btnHelp{ right: 12px; top: 14px; }
+    .sheet .page{ padding: 22px 20px; }
+    .chip{ min-width: 148px; }
   }
+  @media (hover: none){ kbd{ display: none; } }
+  @media (max-height: 520px){
+    #dock{ left: 12px; right: 104px; transform: none; max-width: none; align-items: center; bottom: calc(8px + var(--sb)); gap: 5px; }
+    #tabs button{ padding: 9px 12px 8px; flex: none; min-width: 74px; } #tools button, #rest button{ padding: 8px 10px 7px; min-width: 64px; flex: none; } #rest{ flex-wrap: nowrap; } #rest button{ font-size: 13px; }
+    .chip{ min-width: 0; padding: 6px 8px; gap: 4px; } .chip .nm{ font-size: 12.5px; } .chip .st, .chip.ctl .nm{ display: none; } .chip .bt button{ padding: 6px 8px 5px; font-size: 12.5px; } .chip.ctl .seg button{ padding: 6px 8px; }
+    #acts, body.cooking #acts, body[class*="t-"] #acts{ bottom: calc(10px + var(--sb)); right: calc(14px + env(safe-area-inset-right, 0px)); gap: 7px; }
+    #pour{ bottom: 22px; } #hint{ top: 14px; } #end h2{ font-size: 22px; } #end ul{ margin: 12px 0; } #end li{ padding: 6px 4px; font-size: 13.5px; } #end .last{ font-size: 14px; line-height: 1.7; } #end .again{ margin-top: 12px; padding: 10px 26px; }
+    #title{ padding-top: 5vh; } #title h1{ font-size: 58px; } #title .sub{ margin-top: 8px; } #title .menu{ bottom: 46px; gap: 8px; } #title .start{ flex-direction: row; } #title .start button{ padding: 9px 8px; } .card i{ height: 60px; background-size: calc(100%*7) auto; } .card{ width: 96px; padding-bottom: 6px; } .card b{ font-size: 12.5px; margin-top: 5px; } .card span{ font-size: 10px; } #cap{ top: 40%; } #acts button{ width: 58px; height: 58px; } }
 </style>
 </head>
 <body>
@@ -93,58 +196,91 @@
 
 <div id="title">
   <h1>焚火</h1>
-  <div class="sub">ただ、火を見つめる</div>
-  <div class="go">クリックして はじめる</div>
-  <div class="note">ヘッドホン推奨 ／ 部屋を暗くして</div>
+  <div class="sub">火をおこし、肴を焼いて、酒を飲む。</div>
+  <div class="wait">薪を組んでいます</div>
+  <div class="menu">
+    <div class="seg" id="sky"><button data-sky="clear" class="on">晴れた夜</button><button data-sky="rain">雨の夜</button></div>
+    <div class="start">
+      <button data-start="scratch">火をおこす<small>火口とマッチ、いちから</small></button>
+      <button data-start="ready">すぐに焼く<small>火はもう、いい具合に燃えている</small></button>
+    </div>
+  </div>
+  <div class="note">音ありで。　お酒は二十歳になってから。飲んだら乗らない。</div>
 </div>
 
-<div id="elapsed" class="ui"></div>
-<button id="btnHelp" class="ui" title="手引き (H)">？</button>
+<div id="clock" class="ui"></div>
+<button id="btnHelp" class="ui" title="手引き (H)" aria-label="手引き">？</button>
 <div id="hint"></div>
+<div id="cap" aria-live="polite"></div>
 <div id="tip"></div>
-<div id="tools" class="ui">
-  <button data-tool="hand" class="on">手ぶら<small>0</small></button>
-  <button data-tool="tinder">火口<small>1</small></button>
-  <button data-tool="kindling">細枝<small>2</small></button>
-  <button data-tool="log">薪<small>3</small></button>
-  <button data-tool="match">マッチ<small>4</small></button>
-  <button data-tool="pipe">火吹き竹<small>5</small></button>
-</div>
-<button id="blowBtn" class="ui">息を吹く<small>Space 長押し</small></button>
 
-<div id="help">
-  <div class="card">
+<div id="acts" class="ui">
+  <button id="drinkBtn">飲む<kbd>D 長押し</kbd></button>
+  <button id="eatBtn">食べる<kbd>T</kbd></button>
+  <button id="blowBtn">吹く<kbd>Space</kbd></button>
+</div>
+
+<div id="dock" class="ui">
+  <div id="grill"></div>
+  <div id="tools" class="panel">
+    <button data-tool="hand" class="on">手ぶら<kbd>0</kbd></button>
+    <button data-tool="tinder">火口<kbd>1</kbd></button>
+    <button data-tool="kindling">細枝<kbd>2</kbd></button>
+    <button data-tool="log">薪<kbd>3</kbd></button>
+    <button data-tool="match">マッチ<kbd>4</kbd></button>
+    <button data-tool="pipe">火吹き竹<kbd>5</kbd></button>
+  </div>
+  <div id="food" class="panel cards"></div>
+  <div id="drink" class="panel cards"></div>
+  <div id="rest" class="panel">
+    <button data-rest="rain">雨</button><button data-rest="lantern" class="on">ランタン</button><button data-rest="radio">ラジオ</button><button data-rest="warm">手をかざす</button>
+    <button data-rest="photo">写真</button><button data-rest="book">手帖</button><button data-rest="sleep">眠る</button>
+  </div>
+  <div id="tabs">
+    <button data-tab="tools" title="火の世話">火</button><button data-tab="food" title="肴を焼く">肴</button><button data-tab="drink" title="酒をつくる">酒</button><button data-tab="rest" title="くつろぐ">憩</button>
+  </div>
+</div>
+<div id="pour"><button><span></span><small></small></button></div>
+
+<div id="help" class="sheet">
+  <div class="page">
+    <button class="x" aria-label="閉じる">×</button>
     <h2>焚火の手引き</h2>
     <h3>火をおこす</h3>
     <ol>
       <li>火口（ほくち）を炉のまんなかに置く。</li>
       <li>細枝を、火口に立てかけるように五、六本。すき間が空気の通り道になる。</li>
       <li>マッチを擦り、火口に近づけてしばらく待つ。</li>
-      <li>細枝に火が回ったら、薪を二、三本。一本だけでは火はもたない。寄り添わせると、互いの熱で燃えつづける。</li>
+      <li>細枝に火が回ったら、薪を二、三本。寄り添わせると、互いの熱で燃えつづける。</li>
     </ol>
+    <h3>肴を焼く</h3>
+    <p>【肴】から選ぶと、網にのる。炎は強くて表面がすぐ焼ける。熾（おき）は弱いが、芯までじっくり届く。焦げそうなら網を高く、火が足りなければ低く、または薪を足す。下の面に焼き色がついたら返し、頃合いで上げる。脂が落ちると炎が上がる。ステーキは少し休ませてから切ると、肉汁が逃げない。</p>
+    <h3>酒をつくる</h3>
+    <p>【酒】から選ぶ。注ぐところは長押しで、割合は好みで。熱燗は、ちろりを熾のそばで温め、好きな温度で引き上げる。飲むときも長押し。肴と酒には、ぴたりと合う「名コンビ」がある。見つけると手帖に残る。酔いが回ったら、ほうじ茶を。</p>
     <h3>火を守る</h3>
-    <p>炎が小さくなったら薪をくべる。炎が消えても、赤い熾（おき）が残っていれば、薪をのせて息を吹きかけるとまた燃え上がる。湿った薪はシューと鳴き、白い煙を出してなかなか燃えない。火ばさみで薪を寄せたり、熾をつついて空気を入れたりもできる。息は、吸ってから細く長く。切れたら自然に吸いなおす。強い炎の上に手を出しつづけると、熱くて手が引ける。</p>
+    <p>炎が小さくなったら薪をくべる。炎が消えても、赤い熾が残っていれば、薪をのせて息を吹きかけるとまた燃え上がる。湿った薪はシューと鳴いてなかなか燃えない。薪をくべるあいだ、網はひとりでに火の外へよける。</p>
     <h3>操作</h3>
     <table>
-      <tr><td>1 / 2 / 3 / 4 / 5</td><td>火口・細枝・薪・マッチ・火吹き竹を手に取る（手元の実物をクリックしてもよい）</td></tr>
+      <tr><td>網の上の肴をクリック</td><td>そのとき必要なこと（返す・しょうゆ・上げる）をする</td></tr>
+      <tr><td>グラスを長押し ・ D</td><td>飲む。押しているあいだ飲みつづける</td></tr>
+      <tr><td>皿をクリック ・ T</td><td>食べる</td></tr>
+      <tr><td>Space 長押し</td><td>屈みこんで息を吹く。火吹き竹なら一点へ強く</td></tr>
+      <tr><td>1 / 2 / 3 / 4 / 5</td><td>火口・細枝・薪・マッチ・火吹き竹（実物をクリックしてもよい）</td></tr>
       <tr><td>クリック</td><td>持っている物を、そっと置く</td></tr>
-      <tr><td>薪の上でドラッグ</td><td>火ばさみでつかんで動かす。離すと静かに下ろす</td></tr>
-      <tr><td>炉の中をクリック</td><td>火ばさみで熾をつつき、空気を入れる</td></tr>
-      <tr><td>ホイール ・ Q / E</td><td>持っている（つかんでいる）薪の向き ・ 傾き</td></tr>
-      <tr><td>Space 長押し</td><td>屈みこんで、カーソルのあたりへ息を吹く。火吹き竹なら一点へ強く</td></tr>
-      <tr><td>G</td><td>手をかざして暖まる（しばらく眺めていても、ときどき手をかざす）</td></tr>
+      <tr><td>薪をドラッグ</td><td>火ばさみでつかんで動かす</td></tr>
+      <tr><td>炉の中をクリック</td><td>熾をつつき、空気を入れる</td></tr>
+      <tr><td>ホイール ・ Q / E</td><td>持っている薪の向き ・ 傾き。手ぶらなら火に寄る／離れる</td></tr>
       <tr><td>何もない所をドラッグ</td><td>あたりを見回す。見上げれば星空</td></tr>
-      <tr><td>ホイール（手ぶらのとき）</td><td>火に身を寄せる ／ 離れる</td></tr>
-      <tr><td>0 ・ Esc ・ 右クリック</td><td>持っている物を戻して、手を空ける</td></tr>
-      <tr><td>F ・ U ・ H</td><td>全画面 ・ 表示を消す ・ この手引き</td></tr>
+      <tr><td>ランタン・ラジオ・やかん</td><td>クリックで、灯す・鳴らす・ほうじ茶を淹れる</td></tr>
+      <tr><td>G ・ F ・ U ・ P ・ H</td><td>手をかざす ・ 全画面 ・ 表示を消す ・ 写真 ・ この手引き</td></tr>
     </table>
     <h3>薪の燃える速さ</h3>
-    <div id="pace">
-      <button data-pace="0.4">ゆっくり</button><button data-pace="1" class="on">ふつう</button><button data-pace="2.5">はやい</button>
-    </div>
-    <p style="margin-top:18px; color: rgba(244,226,198,.45); font-size:12.5px;">何もしなければ、表示はしずかに消える。月の満ち欠けと星の位置は、いまの実際の日時に合わせてある。</p>
+    <div class="seg" id="pace"><button data-pace="0.4">ゆっくり</button><button data-pace="1" class="on">ふつう</button><button data-pace="2.5">はやい</button></div>
+    <p style="margin-top:16px; color: rgba(244,226,198,.55); font-size:12.5px;">何もしなければ、表示はしずかに消える。月の満ち欠けと星の位置は、いまの実際の日時に合わせてある。</p>
   </div>
 </div>
+<div id="book" class="sheet"><div class="page"><button class="x" aria-label="閉じる">×</button><div class="body"></div></div></div>
+<div id="end"><div class="in"></div></div>
 
 <script type="module" src="src/main.js"></script>
 </body>
