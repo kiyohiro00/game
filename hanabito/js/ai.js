@@ -39,6 +39,7 @@ export class Bot {
     if (this.q.length) return this.q.shift();
     const off = Math.abs(f.x) > W0 + .05 && !f.gnd; if (off || (f.y < -.3 && !f.gnd)) return this.recover(f, W0, c, sm, S);
     if (f.st === 'atk') { // ため攻撃・長押し技
+      if (f.mv === 'spD' && c.key === 'kronos') return this.zen(S, f);
       const m = moveOf(f); if (m.charge && f.mt === m.charge) { const t = this.target(S, f); const near = t && Math.abs(t.x - f.x) < 2.6; return (f.ch < 8 || (!near && f.ch < 45)) ? this.out(0, 0, f.mv.startsWith('sp') ? B.SPC : B.SMASH) : 27; }
       if (f.mv === 'spS' && c.key === 'daru') return this.out(0, 0, Math.abs(f.x + f.vx * 22) < W0 ? B.SPC : 0); if (f.mv === 'spD' && c.key === 'yuki') return this.out(0, 0, B.SPC); if (f.mv === 'spU' && c.key === 'iroha' && !f.fm && f.mt > 14 && f.mt < 24) return this.out(0, 0, f.y < 1 && Math.abs(f.x) > W0 - .5 ? B.SPC : 0);
       if (f.mv.startsWith('jab') && f.mt > 5 && f.mt < 9) return this.out(0, 0, S.f % 2 ? B.ATK : 0); return 27;
@@ -47,6 +48,17 @@ export class Bot {
     if (!['idle', 'walk', 'run', 'crouch', 'air', 'shield', 'jsq'].includes(f.st)) return 27;
     if (f.st === 'shield') { const t = this.target(S, f); if (f.sf > 8 && !f.ss && (!t || t.st !== 'atk' || f.sf > 40)) { const r = R(); if (t && Math.abs(t.x - f.x) < 1.6 && r < .55 * sm + .1) return this.seq([1, 0, 0, B.GUARD], [2, 0, 0, B.GUARD | B.ATK], [1, 0, 0]); if (r < .75) return 27; return this.seq([2, sg(-f.x) * 3, 0, B.GUARD], [2, 0, 0]); } return this.out(0, 0, B.GUARD); }
     return this.neutral(W, S, f, c, W0, G, seen, P, sm);
+  }
+  // クロノス：吸収・メテオ・瞑想・テレポートつかみ
+  zen(S, f) { const t = this.target(S, f); return t && Math.abs(t.x - f.x) < 2.5 && Math.abs(t.y - f.y) < 2.5 && !['hit', 'down', 'dizzy', 'frozen'].includes(t.st) ? 27 : this.out(0, -3, B.SPC, 4); }
+  kronos(S, f, t, v, dx, dy, ad, s, P) {
+    const st = S.ts > 0; if (st) return null;
+    if (f.gnd && f.ab >= 100 && ad < 11 && R() < .03 + P.smart * .08) return this.seq([7, 0, 0, B.GUARD], [2, 0, 0]);
+    if (f.gnd && f.ab < 100 && v.st === 'atk' && ad < 3.2 && v.mt < 14 && R() < Math.max(.3, P.guard * .8)) return this.seq([14 + R() * 16, 0, 0, B.GUARD]);
+    if (f.gnd && f.ab < 100) for (const p of S.P) if (p.tm !== f.tm && p.d > 0 && Math.abs(p.y - f.y - .9) < 1.4 && (f.x - p.x) * p.vx > 0 && Math.abs(f.x - p.x) < 2.2 && R() < Math.max(.35, P.guard)) return this.seq([16, 0, 0, B.GUARD]);
+    if (f.gnd && f.d > 20 && (f.md ?? 0) > 13 && ad > 4 && R() < .012 + P.smart * .03) return this.seq([2, 0, -3, B.SPC, 4]);
+    if (!f.us && ad > 1.7 && ad < 8.5 && Math.abs(dy) < 3 && !t.bs && !t.pr && !t.inv && !['hit', 'down', 'respawn', 'ledge', 'getup'].includes(v.st) && R() < .004 + P.aggr * .09) return this.seq([2, s * 3, 0, B.SPC, s > 0 ? 1 : 2], [2, 0, 0]);
+    return null;
   }
   // ── ストーリーのなかまCPU ── 人についていき、敵をたおし、つかまった人を助ける
   story(W) {
@@ -66,7 +78,7 @@ export class Bot {
     if (!t && q.L < -50) { const p = foes.find(e => e.pr && Math.abs(e.x - f.x) < 3.4 && Math.abs(e.y - f.y) < 1.2); if (p) t = p; }
     const D = t ? (t.c < 100 ? CHARS[t.c] : FOES[t.c - 100]) : null, wide = D ? Math.max(0, (D.w - .8) / 2) : 0; let gx = t ? t.x : lead ? lead.x - 1.3 * (1 + this.s % 3) * lead.fc : f.x + 4, dx = gx - f.x; if (t) dx = sg(dx) * Math.max(0, Math.abs(dx) - wide); let s = sg(dx) || f.fc; const ad = Math.abs(dx), ty = t ? clamp(f.y, t.y, t.y + Math.max(0, D.h - 1.2)) : 0, dy = t ? ty - f.y : 0;
     const [c0, w0] = floorOf(W, f.x), over = Math.abs(f.x - c0) > w0 && f.pl < 0;
-    if (f.st === 'atk') { const m = moveOf(f); if (m.charge && f.mt === m.charge) return f.ch < 14 ? this.out(0, 0, f.mv.startsWith('sp') ? B.SPC : B.SMASH) : 27; if (f.mv.startsWith('jab') && f.mt > 5 && f.mt < 9) return this.out(0, 0, S.f % 2 ? B.ATK : 0); return over ? this.out(sg(c0 - f.x) * 3, 0) : 27; }
+    if (f.st === 'atk') { const m = moveOf(f); if (f.mv === 'spD' && c.key === 'kronos') return this.zen(S, f); if (m.charge && f.mt === m.charge) return f.ch < (c.key === 'kronos' && f.mv === 'spN' ? 26 : 14) ? this.out(0, 0, f.mv.startsWith('sp') ? B.SPC : B.SMASH) : 27; if (f.mv.startsWith('jab') && f.mt > 5 && f.mt < 9) return this.out(0, 0, S.f % 2 ? B.ATK : 0); return over ? this.out(sg(c0 - f.x) * 3, 0) : 27; }
     if (f.st === 'hold') return f.sf < 9 ? 27 : this.out((R() < .5 ? 1 : -1) * 3, 0); if (!['idle', 'walk', 'run', 'crouch', 'air', 'shield', 'jsq'].includes(f.st)) return 27; if (f.st === 'shield') return f.sf > 14 + R() * 10 ? 27 : this.out(0, 0, B.GUARD);
     // 動く床を乗りついで進む
     const spot = i => { const p = i < 0 ? null : G.plats[i]; return p ? [p.x - p.w / 2, p.x + p.w / 2, p.y] : [c0 - w0, c0 + w0, 0]; };
@@ -78,8 +90,9 @@ export class Bot {
     if (R() < .35 + P.smart * .6) for (const p of S.P) { if (p.tm === 0) continue; const px = p.x - f.x, ap = Math.abs(px), away = Math.abs(f.x - c0) > w0 - 1.2 ? sg(c0 - f.x) : -sg(px) || 1; if ((p.k === 'tent' && p.t < 56 && ap < 1.8) || (p.k === 'fire' && p.t < 104 && ap < 2.2) || (p.k === 'ebolt' && p.t < 53 && ap < 1.6)) return this.out(away * 3, 0); if ((p.k === 'fwave' || p.k === 'sweep') && f.gnd && px * p.vx < 0 && ap < 2.4 && ap > .8) return this.seq([9, 0, 0, B.JUMP], [2, 0, 0]); if (p.k === 'laser' && p.y < 1.6 && f.gnd && p.t > 34 && p.t < 60) return this.seq([10, 0, 0, B.JUMP], [2, 0, 0]); if (['spark', 'yami', 'sumi', 'mask', 'oko', 'yaki'].includes(p.k) && f.gnd && ap < 1.5 && Math.abs(p.y - f.y - .8) < 1.3 && px * p.vx <= 0 && R() < P.guard) return this.seq([8, 0, 0, B.GUARD]); }
     if (t && f.gnd && t.st === 'atk' && ad < 2.6 && t.mt > 14 && t.mt < 44 && R() < P.guard * .12) return R() < .5 ? this.seq([10 + R() * 8, 0, 0, B.GUARD]) : this.seq([2, -s * 3, 0, B.GUARD], [2, 0, 0]);
     if (f.gz >= 100 && !f.big && !f.fm && t && !t.pr && t.inv < 5 && ad < 7 && (t.bs || near.length > 2) && R() < .03) return f.fc === s || !f.gnd ? this.seq([2, 0, 0, B.ULT], [2, 0, 0]) : this.out(s, 0);
+    if (t && c.key === 'kronos' && !(f.gz >= 100 && t.bs)) { const m = this.kronos(S, f, t, t, dx, dy, ad, s, P); if (m !== null) return m; }
     if (t && t.inv < 6 && R() < P.aggr * (t.st === 'stun' ? 3 : 1.5) + (t.pr ? .06 : 0)) { const v = { ...t, x: f.x + dx, y: f.y + dy, d: t.bs || t.hp < 18 ? 90 : 40 }, m = this.pick(f, v, v, dx, dy, s, c); if (m !== null && m !== undefined) return m; }
-    if (t && f.gnd && ad > 2.4 && ad < 8 && Math.abs(dy) < 1.4 && R() < P.aggr * .16 && c.key !== 'ponta') return s !== f.fc ? this.out(s, 0) : this.seq([['daru', 'yuki', 'iroha', 'kanako'].includes(c.key) ? 40 : 2, 0, 0, B.SPC], [3, 0, 0]);
+    if (t && f.gnd && ad > 2.4 && ad < 8 && Math.abs(dy) < 1.4 && R() < P.aggr * .16 && c.key !== 'ponta') return s !== f.fc ? this.out(s, 0) : this.seq([['daru', 'yuki', 'iroha', 'kanako', 'kronos'].includes(c.key) ? 40 : 2, 0, 0, B.SPC], [3, 0, 0]);
     if (q.L < -50 && f.gnd && !(t && t.x < f.x - .5) && (t || !lead || lead.x > f.x + 1)) { const s0 = spot(f.pl); if (f.x + 1.1 > s0[1] && (f.pl < 0 || Math.abs(s0[1] - c0) > w0)) { const k = hopTo(s0[1]); if (k >= 0) { this.hop = { i: k, n: 100 }; return this.out(3, 0, B.JUMP); } if (k === -1 && !(t && t.x < s0[1] + 1)) return 27; } }
     // 移動
     let go = t ? (ad > .95 ? s : ad < .3 && !t.bs ? -s : 0) : lead ? (ad > 1.2 ? s : 0) : 1; if (this.mv0 > 0) { this.mv0--; if (t) go = -s; } else if (t && ad < 1.5 && R() < .006) this.mv0 = 26;
@@ -114,11 +127,12 @@ export class Bot {
   neutral(W, S, f, c, W0, G, seen, P, sm) {
     const dg = this.danger(W, S, f, W0, G, sm); if (dg !== null) return dg;
     const t = this.target(S, f); if (!t) return 27; const v = seen[t.s] || t, dx = v.x - f.x, dy = v.y - f.y, ad = Math.abs(dx), s = sg(dx) || f.fc, edge = W0 - Math.abs(f.x);
+    if (c.key === 'kronos') { const m = this.kronos(S, f, t, v, dx, dy, ad, s, P); if (m !== null) return m; }
     // 防御
     if (f.gnd && v.st === 'atk' && ad < 2.5 && Math.abs(dy) < 1.8 && v.mt < 16 && R() < P.guard * .35) return this.seq([10 + R() * 8, 0, 0, B.GUARD]);
     if (f.gnd) for (const p of S.P) if (p.tm !== f.tm && p.d > 0 && Math.abs(p.y - f.y - .8) < 1.1 && (f.x - p.x) * p.vx > 0 && Math.abs(f.x - p.x) < 1.6 && R() < P.guard * .5) return R() < .6 ? this.seq([12, 0, 0, B.GUARD]) : this.seq([5, s * 2, 0, B.JUMP], [2, s * 2, 0]);
     // 奥義
-    if (f.gz >= 100 && !f.big && !f.fm && t.inv < 5 && t.st !== 'respawn' && R() < .05 + sm * .06) { const k = c.key; if (k === 'hibana' ? (ad > 1.4 && ad < 7.5 && s === f.fc) : k === 'ponta' ? t.gnd : k === 'sui' ? Math.abs(dy) < 1.8 && ad < 9 : k === 'kanako' ? ad < 6.5 : k === 'souma' || k === 'iroha' ? ad < 8 : true) return this.seq([2, 0, 0, B.ULT], [2, 0, 0]); if (k === 'hibana' && s !== f.fc && f.gnd) return this.out(s, 0); }
+    if (f.gz >= 100 && !f.big && !f.fm && t.inv < 5 && t.st !== 'respawn' && R() < .05 + sm * .06) { const k = c.key; if (k === 'hibana' ? (ad > 1.4 && ad < 7.5 && s === f.fc) : k === 'ponta' ? t.gnd : k === 'sui' ? Math.abs(dy) < 1.8 && ad < 9 : k === 'kanako' ? ad < 6.5 : k === 'souma' || k === 'iroha' ? ad < 8 : k === 'kronos' ? ad < 5 : true) return this.seq([2, 0, 0, B.ULT], [2, 0, 0]); if (k === 'hibana' && s !== f.fc && f.gnd) return this.out(s, 0); }
     if (f.gz < 100 && f.gnd && enemies(S, f).every(e => Math.abs(e.x - f.x) > 6 || !['idle', 'run', 'walk', 'air', 'atk'].includes(e.st)) && R() < .006) return this.seq([2, 0, 0, B.ULT], [4, 0, 0]);
     // アイテム
     if (f.it) { if (f.itk !== 'ringo') { if (ad > 1.2 && ad < 7 && Math.abs(dy) < 1.6 && R() < .1) return this.seq([2, s * 2, 0, B.ATK], [2, 0, 0]); } else if (ad < 2 && Math.abs(dy) < 1.2 && R() < P.aggr) return R() < .35 ? this.seq([3, s, 0, B.SMASH, s > 0 ? 1 : 2], [2, 0, 0]) : this.seq([2, s, 0, B.ATK], [2, 0, 0]); }
@@ -126,7 +140,7 @@ export class Bot {
     // 攻撃：届く技から選ぶ
     if (t.inv < 8 && t.st !== 'respawn' && R() < P.aggr * (v.st === 'land' || v.st === 'dizzy' || v.st === 'frozen' || v.st === 'getup' ? 2.5 : 1)) { const m = this.pick(f, v, t, dx, dy, s, c); if (m) return m; }
     // 遠距離ワザ
-    if (ad > 2.6 && ad < 8 && Math.abs(dy) < 1.3 && R() < P.aggr * .22) { const k = c.key; if (f.gnd && s !== f.fc) return this.out(s, 0); if (['hibana', 'sui', 'kon', 'daru', 'yuki', 'iroha', 'souma', 'kanako', 'hiroshi'].includes(k)) return this.seq([k === 'daru' || (['yuki', 'iroha', 'souma', 'kanako'].includes(k) && R() < .4) ? 50 : 2, 0, 0, B.SPC], [3, 0, 0]); }
+    if (ad > 2.6 && ad < 8 && Math.abs(dy) < 1.3 && R() < P.aggr * .22) { const k = c.key; if (f.gnd && s !== f.fc) return this.out(s, 0); if (['hibana', 'sui', 'kon', 'daru', 'yuki', 'iroha', 'souma', 'kanako', 'hiroshi', 'kronos'].includes(k)) return this.seq([k === 'daru' || (['yuki', 'iroha', 'souma', 'kanako', 'kronos'].includes(k) && R() < .4) ? 50 : 2, 0, 0, B.SPC], [3, 0, 0]); }
     if (c.key === 'iroha' && !f.fm && f.gnd && edge > 1.5 && R() < .03 * sm) { const sv = S.P.find(p => p.k === 'save' && p.s === f.s); if (!sv ? ad > 3 : f.d - sv.v > 24 && Math.abs(sv.x - v.x) > 2.5) return this.seq([2, 0, -3, B.SPC, 4], [2, 0, 0]); }
     if (c.key === 'souma' && f.gnd) { // クレーンの届く距離／トスして打つ
       if (!f.fm && ad > 1.5 && ad < 3.1 && Math.abs(dy) < .8 && R() < P.aggr * .16) return this.seq([2, s * 3, 0, B.SPC, s > 0 ? 1 : 2], [2, 0, 0]); if (f.fm && ad < 4 && R() < P.aggr * .1) return this.seq([2, s * 3, 0, B.SPC, s > 0 ? 1 : 2], [2, 0, 0]);

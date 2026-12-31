@@ -44,13 +44,14 @@ function mesh(part) {
   }
   return { P, I };
 }
-function bake(ch) {
+const wy = (k, y) => y < .82 ? y * k : y + .82 * (k - 1); // 首から下だけを伸ばして、背を高くする
+function bake(ch) { if (ch.tall) for (const k in ch.bind) ch.bind[k] = [ch.bind[k][0], wy(ch.tall, ch.bind[k][1]), ch.bind[k][2]];
   const pos = [], nor = [], col = [], si = [], sw = [], idx = []; let n = 0;
   for (const p of ch.parts) {
     const { P, I } = mesh(p), e = .004, col0 = typeof p.color === 'string' ? hex(p.color) : null;
     for (let i = 0; i < P.length; i += 3) {
       const x = P[i], y = P[i + 1], z = P[i + 2], gx = p.f(x + e, y, z) - p.f(x - e, y, z), gy = p.f(x, y + e, z) - p.f(x, y - e, z), gz = p.f(x, y, z + e) - p.f(x, y, z - e), l = hypot(gx, gy, gz) || 1;
-      pos.push(x, y, z); nor.push(gx / l, gy / l, gz / l); const c = col0 || p.color(x, y, z); col.push(c[0], c[1], c[2], (p.dye ? 128 : 0) + Math.round((p.gloss || 0) * 127));
+      const wp = ch.tall && y < .82 ? ch.tall : 1; pos.push(x, ch.tall ? wy(ch.tall, y) : y, z); { const ny = gy / wp, q = hypot(gx, ny, gz) || 1; nor.push(gx / q, ny / q, gz / q); } const c = col0 || p.color(x, y, z); col.push(c[0], c[1], c[2], (p.dye ? 128 : 0) + Math.round((p.gloss || 0) * 127));
       let w = typeof p.skin === 'string' ? [[p.skin, 1]] : p.skin(x, y, z); w = w.filter(a => a[1] > .001).sort((a, b) => b[1] - a[1]).slice(0, 4); const s = w.reduce((a, b) => a + b[1], 0); let rest = 255; const ws = w.map((a, j) => { const v = j === w.length - 1 ? rest : Math.round(a[1] / s * 255); rest -= v; return v; });
       for (let j = 0; j < 4; j++) { si.push(w[j] ? BI[w[j][0]] : 0); sw.push(ws[j] || 0); }
     }
@@ -58,7 +59,7 @@ function bake(ch) {
   }
   // 顔（表情を貼る曲面）
   const F = ch.face, gx = 16, gy = 12, fp = [], fn = [], fu = [], fi = []; const hf = F.f;
-  for (let j = 0; j <= gy; j++) for (let i = 0; i <= gx; i++) { const x = F.c[0] + (i / gx * 2 - 1) * F.w, y = F.c[1] + (j / gy * 2 - 1) * F.h; let z = 1.4; for (let s = 0; s < 80; s++) { const d = hf(x, y, z); if (d < .0008) break; z -= d * .9; if (z < -1) break; } if (z < -.9) z = .1; const e = .01, a = hf(x + e, y, z) - hf(x - e, y, z), b = hf(x, y + e, z) - hf(x, y - e, z), c = hf(x, y, z + e) - hf(x, y, z - e), l = hypot(a, b, c) || 1; fp.push(x + a / l * .007, y + b / l * .007, z + c / l * .007); fn.push(a / l, b / l, c / l); fu.push(i / gx, j / gy); }
+  for (let j = 0; j <= gy; j++) for (let i = 0; i <= gx; i++) { const x = F.c[0] + (i / gx * 2 - 1) * F.w, y = F.c[1] + (j / gy * 2 - 1) * F.h; let z = 1.4; for (let s = 0; s < 80; s++) { const d = hf(x, y, z); if (d < .0008) break; z -= d * .9; if (z < -1) break; } if (z < -.9) z = .1; const e = .01, a = hf(x + e, y, z) - hf(x - e, y, z), b = hf(x, y + e, z) - hf(x, y - e, z), c = hf(x, y, z + e) - hf(x, y, z - e), l = hypot(a, b, c) || 1; fp.push(x + a / l * .007, (ch.tall ? wy(ch.tall, y) : y) + b / l * .007, z + c / l * .007); fn.push(a / l, b / l, c / l); fu.push(i / gx, j / gy); }
   for (let j = 0; j < gy; j++) for (let i = 0; i < gx; i++) { const a = j * (gx + 1) + i; fi.push(a, a + 1, a + gx + 2, a, a + gx + 2, a + gx + 1); }
   const q = a => Int16Array.from(a, v => Math.round(v * 8192)), b8 = a => Int8Array.from(a, v => Math.round(clamp(v, -1, 1) * 127));
   const seg = { pos: q(pos), nor: b8(nor), col: Uint8Array.from(col), si: Uint8Array.from(si), sw: Uint8Array.from(sw), idx: n < 65536 ? Uint16Array.from(idx) : Uint32Array.from(idx), fpos: q(fp), fnor: b8(fn), fuv: Float32Array.from(fu), fidx: Uint16Array.from(fi) };
@@ -244,5 +245,28 @@ CH.hiroshi = () => {
     { f: SU(.01, mir(rot(box([.055, .845, .15], [.055, .035, .02], .012), [.055, .845, .15], 'z', -24))), box: bx([-.18, .76, .06], [.18, .93, .24]), cell: .02, color: '#ffffff', skin: 'chest' }, { f: SU(.012, ell([0, .815, .185], [.036, .034, .026]), (x, y, z) => box([0, .69, .19], [mix(.022, .046, clamp((.8 - y) / .2, 0, 1)), .115, .014], .01)(x, y, z) * .8), box: bx([-.1, .54, .1], [.1, .88, .26]), cell: .019, dye: 1, color: (x, y) => sin((y + x) * 70) > .5 ? hex('#9ff0ff') : hex('#12a5e8'), skin: 'chest', gloss: .3 },
     { f: U(box([-.5, .36, .02], [.05, .15, .215], .03), INT(tor([0, 0, 0], .07, .018), (x, y, z) => -9)), box: bx([-.6, .16, -.26], [-.4, .56, .3]), cell: .026, color: (x, y, z) => abs(y - .4) < .014 ? hex('#4a2a16') : abs(z - .02) < .03 && abs(y - .4) < .04 ? hex('#ffd45e') : hex('#8a5630'), skin: 'wpn', gloss: .4 }, { f: curve([[-.5, .5, -.06], [-.5, .565, -.03], [-.5, .565, .07], [-.5, .5, .1]], () => .017), box: bx([-.56, .44, -.13], [-.44, .62, .17]), cell: .018, color: '#4a2a16', skin: 'wpn' },
     ...limbs(B, { arm: N, armDye: 1, armR0: .09, armR1: .078, cuff: '#ffffff', cuffR: .07, hand: skin, handR: .11, leg: N, legDye: 1, legR0: .102, legR1: .088, foot: '#2a2024', footR: [.105, .08, .18], sole: '#15100f' })] };
+};
+CH.kronos = () => { // 魔王クロノス：角・銀の長髪・えりの高いマント・背中に欠けた時計の輪
+  const B = { ...BIND, tail1: [0, .82, -.17], tail2: [0, .48, -.36], acc2: [0, 1.1, -.3] }, skin = '#dccbf4', H = human(skin, { jaw: .27, blush: '#b493dc', ear: '#c9b0ea' }), GO = hex('#ffc94a'), V1 = '#4b2399', V2 = '#2b1160', CR = hex('#d81e5b');
+  const hair = SU(.04, SUB(ell([0, 1.21, -.05], [.445, .38, .425]), ell([0, .985, .34], [.385, .395, .42]), .035), lock(-.07, 1.55, .08, -.27, 1.5, .33, -.4, 1.24, .33, .11), lock(.07, 1.55, .08, .27, 1.5, .33, .4, 1.24, .33, .11), lock(0, 1.56, .1, .05, 1.5, .38, -.02, 1.33, .44, .075), mir(lock(.37, 1.28, .12, .47, 1.02, .19, .4, .74, .26, .095)));
+  const back = SU(.07, lock(0, 1.3, -.32, 0, .98, -.5, 0, .46, -.56, .2, .03), mir(lock(.18, 1.3, -.28, .2, .98, -.45, .17, .54, -.54, .17, .025)), mir(lock(.3, 1.25, -.22, .33, 1, -.36, .3, .68, -.46, .13, .02)));
+  const hp = [[.24, 1.4, .06], [.45, 1.56, .06], [.63, 1.8, .02], [.6, 2.08, .1], [.47, 2.2, .18]], horn = mir(curve(hp, t => mix(.105, .012, t ** 1.1)));
+  const ring = c => mir(rot(tor(c, .092, .026), c, 'z', -52));
+  const ang = (x, y) => Math.atan2(y - 1.2, x) * 180 / PI, hr = .74, halo = SUB((x, y, z) => hypot(hypot(x, y - 1.2) - hr, z + .5) - .034, (x, y, z) => { const a = ang(x, y); return max(24 - a, a - 58) * .012; }, .004);
+  const tick = (x, y, z) => { const a = Math.atan2(y - 1.2, x), k = Math.round(a / (PI / 6)), d = a - k * PI / 6, r = hypot(x, y - 1.2), big = ((k % 3) + 3) % 3 === 0, L = big ? .085 : .045; if (k === 1) return .3; return max(abs(r * cos(d) - (hr - L)) - L, abs(r * sin(d)) - (big ? .03 : .02), abs(z + .5) - .022); };
+  const robe = cone([0, 0, 0], .2, .3, .87, .185, .05, .86), cr = y => mix(.52, .25, clamp((y - .1) / .8, 0, 1)), wav = (x, z) => .022 * cos(Math.atan2(x, -z) * 9), capeQ = (x, y, z) => hypot(x, z / .9) - cr(y) - wav(x, z) * clamp((.8 - y) * 2, 0, 1);
+  const cape = INT((x, y, z) => max(abs(capeQ(x, y, z)) - .03, .1 - y + .05 * abs(sin(Math.atan2(x, -z) * 4.5)), y - .92), (x, y, z) => z + .03 - abs(x) * .1), colR = y => mix(.27, .66, clamp((y - .8) / .4, 0, 1) ** .75), colT = (x, z) => 1.02 + .24 * ss(.2, .55, abs(x)) - .5 * clamp(z + .12, 0, 1), collar = INT((x, y, z) => max(abs(hypot(x, z / .92) - colR(y)) - .03, .8 - y, y - colT(x, z)), (x, y, z) => z - .2);
+  return { key: 'kronos', tall: 1.17, bind: B, face: H.face, parts: [...H.parts, { f: hair, box: HB(.62, .65, 1.75), cell: .038, dye: 0, gloss: .55, color: grad('#8a7fc6', '#e6e0fa', (x, y) => (y - .8) * 1.5), skin: 'head' },
+    { f: back, box: bx([-.65, .36, -.8], [.65, 1.6, .05]), cell: .05, gloss: .5, color: grad('#6f62b2', '#dcd4f6', (x, y) => (y - .5) * 1.2), skin: (x, y) => { const t = ss(1.2, .7, y); return [['head', 1 - t], ['acc2', t]]; } },
+    { f: mir(SU(.02, cap([.38, 1.1, 0], [.62, 1.2, -.06], .07, .012))), box: bx([-.75, .95, -.2], [.75, 1.32, .2]), cell: .026, color: '#cdb5ee', skin: 'head' },
+    { f: horn, box: bx([-.85, 1.25, -.15], [.85, 2.35, .35]), cell: .034, gloss: .6, dye: 1, color: (x, y) => { const t = clamp((y - 1.55) / .6, 0, 1), a = hex('#3a1c5e'), b = hex('#ff2f6e'), s = .84 + .16 * Math.sign(sin(y * 46 + abs(x) * 30)); return a.map((v, i) => mix(v, b[i], t * t) * s); }, skin: 'head' },
+    { f: U(ring([.41, 1.53, .062]), ring([.555, 1.68, .045])), box: bx([-.75, 1.36, -.12], [.75, 1.85, .24]), cell: .025, gloss: .9, color: '#ffc94a', skin: 'head' },
+    { f: ell([0, 1.4, .415], [.042, .06, .03]), box: bx([-.09, 1.3, .32], [.09, 1.5, .5]), cell: .014, gloss: 1, color: '#ff2f6e', skin: 'head' },
+    { f: halo, box: bx([-.86, .38, -.6], [.86, 2.02, -.4]), cell: .034, gloss: .9, color: '#ffd45e', skin: 'chest' }, { f: tick, box: bx([-.78, .44, -.56], [.78, 1.96, -.44]), cell: .02, gloss: .7, color: '#ffe9a8', skin: 'chest' },
+    { f: robe, box: HB(.42, .12, .95), cell: .026, dye: 1, color: (x, y, z) => { const p = mix(.1, .055, clamp((y - .2) / .5, 0, 1)); if (y < .25 || (z > 0 && abs(abs(x) - p) < .016)) return GO; if (abs(y - .5) < .035) return z > .1 && abs(x) < .05 ? hex('#ff2f6e') : GO; if (z > 0 && abs(x) < p) return CR; return hex(y > .5 ? V1 : V2); }, skin: (x, y) => { const t = ss(.42, .66, y), l = ss(.42, .22, y) * .4; return t > 0 ? [['hips', 1 - t], ['chest', t]] : [['hips', 1 - l], [x > 0 ? 'legL' : 'legR', l]]; } },
+    { f: cape, box: bx([-.68, .02, -.7], [.68, .98, .12]), cell: .032, dye: 1, color: (x, y, z) => capeQ(x, y, z) < 0 ? CR : y < .2 ? GO : hex(V2).map((v, i) => mix(v, hex(V1)[i], clamp((y - .2) * .9, 0, 1))), skin: (x, y) => { const a = ss(.86, .62, y), b = ss(.55, .2, y); return [['chest', 1 - a], ['tail1', a * (1 - b)], ['tail2', a * b]]; } },
+    { f: collar, box: bx([-.78, .74, -.74], [.78, 1.36, .28]), cell: .032, dye: 1, color: (x, y, z) => hypot(x, z / .92) < colR(y) ? CR : y - colT(x, z) > -.045 ? GO : hex(V1), skin: 'chest' },
+    { f: SU(.03, mir(ell([.29, .79, 0], [.17, .1, .17])), mir(cap([.33, .85, -.01], [.52, 1.03, -.03], .06, .008))), box: bx([-.62, .64, -.24], [.62, 1.12, .24]), cell: .03, dye: 1, gloss: .5, color: (x, y) => y < .765 || abs(x) > .4 ? GO : hex(V1), skin: x => [['chest', .5], [x > 0 ? 'armL' : 'armR', .5]] },
+    ...limbs(B, { arm: V1, armDye: 1, armR0: .088, armR1: .076, cuff: '#ffc94a', cuffR: .082, hand: '#7440c8', handDye: 1, handR: .125, leg: V2, legDye: 1, legR0: .1, legR1: .088, foot: V1, footDye: 1, footR: [.118, .092, .19], sole: '#ffc94a' })] };
 };
 const only = process.argv[2]; for (const k in CH) if (!only || k === only) { const c = CH[k](); c.parts = c.parts.filter(p => p.box[0][0] < 4); bake(c); }
