@@ -2,7 +2,7 @@
 import { CHARS, ITEMS, moveOf } from './chars.js';
 import { STAGES } from './stages.js';
 import { B, packInput, clamp } from './math.js';
-import { alive, enemies, floorOf } from './sim.js';
+import { alive, enemies, floorOf, canLast } from './sim.js';
 import { FOES } from './foes.js';
 
 export const LEVELS = [
@@ -48,6 +48,20 @@ export class Bot {
     if (!['idle', 'walk', 'run', 'crouch', 'air', 'shield', 'jsq'].includes(f.st)) return 27;
     if (f.st === 'shield') { const t = this.target(S, f); if (f.sf > 8 && !f.ss && (!t || t.st !== 'atk' || f.sf > 40)) { const r = R(); if (t && Math.abs(t.x - f.x) < 1.6 && r < .55 * sm + .1) return this.seq([1, 0, 0, B.GUARD], [2, 0, 0, B.GUARD | B.ATK], [1, 0, 0]); if (r < .75) return 27; return this.seq([2, sg(-f.x) * 3, 0, B.GUARD], [2, 0, 0]); } return this.out(0, 0, B.GUARD); }
     return this.neutral(W, S, f, c, W0, G, seen, P, sm);
+  }
+  // bou：技の選び方
+  bou(S, f, t, v, dx, dy, ad, s, P, edge) {
+    const see = [.05, .16, .4, .62][this.lv] ?? .3; const K = enemies(S, f).filter(o => CHARS[o.c] && CHARS[o.c].absorb && o.c < 100);
+    for (const p of S.P) if (p.tm !== f.tm && p.v !== 9 && (p.k === 'shoku' ? p.t < 20 && Math.abs(p.x - f.x) < 4.6 && Math.abs(p.y - f.y) < 4.6 : p.k === 'meteo' && Math.abs(p.x - f.x) < 3.6 && p.y - f.y < 5) && R() < see * .4) return this.seq([2, 0, 0, B.SPC], [30, 0, 0]);
+    for (const o of K) { const h = this.hist[0][o.s], q = h && h.st === 'atk' ? h.mv : ''; if (!q || Math.abs(h.x - f.x) > 12) continue;
+      if (q === 'spD' && h.mt > 8 && R() < see * .3) return this.seq([2, 0, -3, B.SPC, 4], [2, 0, 0]); if (q === 'spU' && h.mt > 4 && R() < see * .3 && !f.uu) return this.seq([2, 0, 3, B.SPC, 3], [2, 0, 0]); if (q === 'spS' && h.mt > 2 && h.mt < 15 && !f.us && R() < see * .4) return R() < .6 ? this.seq([2, s * 3, 0, B.SPC, s > 0 ? 1 : 2], [2, 0, 0]) : this.seq([2, 0, -3, B.SPC, 4], [2, 0, 0]); }
+    if (S.ts > 0) return null; if (v.st === 'shield' && ad < 6 && !f.us && R() < see * .1) return this.seq([2, s * 3, 0, B.SPC, s > 0 ? 1 : 2], [2, 0, 0]);
+    if (!f.us && ad > 2 && ad < 7 && Math.abs(dy) < 2.5 && !t.bs && !t.pr && t.inv < 2 && !['hit', 'down', 'respawn', 'ledge', 'getup'].includes(v.st) && R() < P.aggr * .035) return this.seq([2, s * 3, 0, B.SPC, s > 0 ? 1 : 2], [2, 0, 0]);
+    if (f.gnd && v.st === 'atk' && ad < 2 && v.mt < 9 && R() < see * .12) return this.seq([2, 0, -3, B.SPC, 4], [2, 0, 0]); return null;
+  }
+  // 勇者の一撃がくる：ガードで止める
+  brace(S, f) {
+    const h = S.F.find(o => o.tm !== f.tm && o.st === 'atk' && o.mv === 'ichi' && o.mt > 5 && o.mt < 40); if (!h) { this.yu = 0; return null; } if (!this.yu) this.yu = R() < ([.15, .4, .65, .85][this.lv] ?? .4) ? 1 : 2; if (this.yu === 2) return null; return f.gnd ? this.seq([Math.max(8, 62 - h.mt), 0, 0, B.GUARD]) : this.out(0, -3);
   }
   // クロノス：吸収・メテオ・瞑想・テレポートつかみ
   zen(S, f) { const t = this.target(S, f); return t && Math.abs(t.x - f.x) < 2.5 && Math.abs(t.y - f.y) < 2.5 && !['hit', 'down', 'dizzy', 'frozen'].includes(t.st) ? 27 : this.out(0, -3, B.SPC, 4); }
@@ -127,12 +141,14 @@ export class Bot {
   neutral(W, S, f, c, W0, G, seen, P, sm) {
     const dg = this.danger(W, S, f, W0, G, sm); if (dg !== null) return dg;
     const t = this.target(S, f); if (!t) return 27; const v = seen[t.s] || t, dx = v.x - f.x, dy = v.y - f.y, ad = Math.abs(dx), s = sg(dx) || f.fc, edge = W0 - Math.abs(f.x);
+    const br = this.brace(S, f); if (br !== null) return br; if (canLast(f) && !['shield', 'respawn'].includes(t.st) && ad < 13 && R() < [.004, .01, .025, .04][this.lv]) return this.seq([2, 0, 0, B.ULT], [2, 0, 0]);
     if (c.key === 'kronos') { const m = this.kronos(S, f, t, v, dx, dy, ad, s, P); if (m !== null) return m; }
+    if (c.key === 'bou' && f.fm > 0) { const m = this.bou(S, f, t, v, dx, dy, ad, s, P, edge); if (m !== null) return m; }
     // 防御
     if (f.gnd && v.st === 'atk' && ad < 2.5 && Math.abs(dy) < 1.8 && v.mt < 16 && R() < P.guard * .35) return this.seq([10 + R() * 8, 0, 0, B.GUARD]);
     if (f.gnd) for (const p of S.P) if (p.tm !== f.tm && p.d > 0 && Math.abs(p.y - f.y - .8) < 1.1 && (f.x - p.x) * p.vx > 0 && Math.abs(f.x - p.x) < 1.6 && R() < P.guard * .5) return R() < .6 ? this.seq([12, 0, 0, B.GUARD]) : this.seq([5, s * 2, 0, B.JUMP], [2, s * 2, 0]);
     // 奥義
-    if (f.gz >= 100 && !f.big && !f.fm && t.inv < 5 && t.st !== 'respawn' && R() < .05 + sm * .06) { const k = c.key; if (k === 'hibana' ? (ad > 1.4 && ad < 7.5 && s === f.fc) : k === 'ponta' ? t.gnd : k === 'sui' ? Math.abs(dy) < 1.8 && ad < 9 : k === 'kanako' ? ad < 6.5 : k === 'souma' || k === 'iroha' ? ad < 8 : k === 'kronos' ? ad < 5 : true) return this.seq([2, 0, 0, B.ULT], [2, 0, 0]); if (k === 'hibana' && s !== f.fc && f.gnd) return this.out(s, 0); }
+    if (f.gz >= 100 && !f.big && (!f.fm || c.rival) && !(S.ts > 0 && S.F[S.tsBy].tm === f.tm) && t.inv < 5 && t.st !== 'respawn' && R() < .05 + sm * .06) { const k = c.key; if (k === 'hibana' ? (ad > 1.4 && ad < 7.5 && s === f.fc) : k === 'ponta' ? t.gnd : k === 'sui' ? Math.abs(dy) < 1.8 && ad < 9 : k === 'kanako' ? ad < 6.5 : k === 'souma' || k === 'iroha' ? ad < 8 : k === 'kronos' ? ad < 5 : k === 'bou' ? (f.fm > 0 ? ad < 6 : ad < 3.6 && ad > 1.6 && s === f.fc) : true) return this.seq([2, 0, 0, B.ULT], [2, 0, 0]); if (k === 'hibana' && s !== f.fc && f.gnd) return this.out(s, 0); }
     if (f.gz < 100 && f.gnd && enemies(S, f).every(e => Math.abs(e.x - f.x) > 6 || !['idle', 'run', 'walk', 'air', 'atk'].includes(e.st)) && R() < .006) return this.seq([2, 0, 0, B.ULT], [4, 0, 0]);
     // アイテム
     if (f.it) { if (f.itk !== 'ringo') { if (ad > 1.2 && ad < 7 && Math.abs(dy) < 1.6 && R() < .1) return this.seq([2, s * 2, 0, B.ATK], [2, 0, 0]); } else if (ad < 2 && Math.abs(dy) < 1.2 && R() < P.aggr) return R() < .35 ? this.seq([3, s, 0, B.SMASH, s > 0 ? 1 : 2], [2, 0, 0]) : this.seq([2, s, 0, B.ATK], [2, 0, 0]); }
@@ -140,7 +156,7 @@ export class Bot {
     // 攻撃：届く技から選ぶ
     if (t.inv < 8 && t.st !== 'respawn' && R() < P.aggr * (v.st === 'land' || v.st === 'dizzy' || v.st === 'frozen' || v.st === 'getup' ? 2.5 : 1)) { const m = this.pick(f, v, t, dx, dy, s, c); if (m) return m; }
     // 遠距離ワザ
-    if (ad > 2.6 && ad < 8 && Math.abs(dy) < 1.3 && R() < P.aggr * .22) { const k = c.key; if (f.gnd && s !== f.fc) return this.out(s, 0); if (['hibana', 'sui', 'kon', 'daru', 'yuki', 'iroha', 'souma', 'kanako', 'hiroshi', 'kronos'].includes(k)) return this.seq([k === 'daru' || (['yuki', 'iroha', 'souma', 'kanako', 'kronos'].includes(k) && R() < .4) ? 50 : 2, 0, 0, B.SPC], [3, 0, 0]); }
+    if (ad > 2.6 && ad < 8 && Math.abs(dy) < 1.3 && R() < P.aggr * .22) { const k = c.key; if (f.gnd && s !== f.fc) return this.out(s, 0); if (['hibana', 'sui', 'kon', 'daru', 'yuki', 'iroha', 'souma', 'kanako', 'hiroshi', 'kronos', 'bou'].includes(k)) return this.seq([k === 'daru' || (['yuki', 'iroha', 'souma', 'kanako', 'kronos'].includes(k) && R() < .4) ? 50 : 2, 0, 0, B.SPC], [3, 0, 0]); }
     if (c.key === 'iroha' && !f.fm && f.gnd && edge > 1.5 && R() < .03 * sm) { const sv = S.P.find(p => p.k === 'save' && p.s === f.s); if (!sv ? ad > 3 : f.d - sv.v > 24 && Math.abs(sv.x - v.x) > 2.5) return this.seq([2, 0, -3, B.SPC, 4], [2, 0, 0]); }
     if (c.key === 'souma' && f.gnd) { // クレーンの届く距離／トスして打つ
       if (!f.fm && ad > 1.5 && ad < 3.1 && Math.abs(dy) < .8 && R() < P.aggr * .16) return this.seq([2, s * 3, 0, B.SPC, s > 0 ? 1 : 2], [2, 0, 0]); if (f.fm && ad < 4 && R() < P.aggr * .1) return this.seq([2, s * 3, 0, B.SPC, s > 0 ? 1 : 2], [2, 0, 0]);

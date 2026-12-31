@@ -131,7 +131,7 @@ function foeX(W, mx) { const S = W.S, q = S.q, sd = rnd(S) < .5 ? -1 : 1; let x 
 export function spawn(W, key, x, y, wait = 40) {
   const S = W.S, q = S.q, f = S.F.find(o => o.en && o.st === 'out'); if (!f) return null; const kg = typeof key === 'object', c = kg ? CHARS[key.kage] : FOES[FOE[key] - 100], df = DIFF[W.cfg.diff], n = q.n;
   const hp = Math.round((kg ? 42 : c.hp) * df.hp * (c.pr || c.nk ? 1 : c.bs ? .34 + .46 * n : .86 + .14 * n) * (1 + W.cfg.ch * (c.bs ? 0 : .06)) * (1 - ease(W.cfg) * Math.min(4, q.cont)));
-  Object.assign(f, { c: kg ? key.kage : FOE[key], x, y, vx: 0, vy: 0, kx: 0, ky: 0, fc: x > S.sg.cx ? -1 : 1, d: 0, st: 'idle', sf: 0, mv: '', mt: 0, ch: 0, hg: -1, hm: 0, hl: 0, hs: 0, tb: 0, inv: wait, jl: 1, gnd: y > .01 ? 0 : 1, pl: -1, dt: 0, uu: 0, us: 0, ad: 0, ff: 0, sh: 50, ss: 0, gz: 0, lh: -1, lht: 0, gb: -1, it: 0, itk: '', frI: 0, bbI: 0, big: 0, sl: 0, a1: 0, a2: 0, a3: 0, bw: 0, ab: 0, md: 0, fm: 0, fd: 0, fb: -1, taken: 0, dealt: 0, pi: 27, sy: y,
+  Object.assign(f, { c: kg ? key.kage : FOE[key], x, y, vx: 0, vy: 0, kx: 0, ky: 0, fc: x > S.sg.cx ? -1 : 1, d: 0, st: 'idle', sf: 0, mv: '', mt: 0, ch: 0, hg: -1, hm: 0, hl: 0, hs: 0, tb: 0, inv: wait, jl: 1, gnd: y > .01 ? 0 : 1, pl: -1, dt: 0, uu: 0, us: 0, ad: 0, ff: 0, sh: 50, ss: 0, gz: 0, lh: -1, lht: 0, gb: -1, it: 0, itk: '', frI: 0, bbI: 0, big: 0, sl: 0, a1: 0, a2: 0, a3: 0, bw: 0, ab: 0, md: 0, u1: 2, fm: 0, fd: 0, fb: -1, taken: 0, dealt: 0, pi: 27, sy: y,
     hp, mhp: hp, bs: c.bs || 0, pr: c.pr || 0, po: c.poise || 0, mpo: c.poise || 0, dy: 0, dyt: 0, at: wait + 20 + Math.floor(rnd(S) * 50), tg: -1, tgT: 0, last: '', p2: 0, gd: 0, sw: wait, sty: 0, hz: 0, x0: 0, x2: 0, y2: 0 });
   if (y <= .01 && !c.pr) { const s = floorOf(W, x); if (Math.abs(x - s[0]) > s[1]) f.gnd = 0; } if (wait) W.emit('appear', { s: f.s, x, y: y + .7 }); return f;
 }
@@ -172,7 +172,7 @@ export function storyHit(W, o, h, a) {
 }
 // 敵が攻撃をうけたとき。ここで終わる場合だけ結果を返す（undefined なら、ふつうの「ふっとび」へ）
 export function foeHit(W, o, h, a, hl, R) {
-  const S = W.S, q = S.q, c = defOf(o), hit = (kb, ar) => W.emit('hit', { s: o.s, by: h.s, x: h.x, y: h.y, d: h.d, kb, el: h.el, a: h.a, fc: h.fc, ar }), gain = () => { if (a && !a.en) { a.dealt += h.d; if (a.big <= 0 && a.fm <= 0) a.gz = Math.min(100, a.gz + h.d * (.3 + .12 * up(a, 'gz'))); o.lh = a.s; o.lht = 480; } };
+  const S = W.S, q = S.q, c = defOf(o), hit = (kb, ar) => W.emit('hit', { s: o.s, by: h.s, x: h.x, y: h.y, d: h.d, kb, el: h.el, a: h.a, fc: h.fc, ar }), gain = () => { if (a && !a.en) { a.dealt += h.d; if (a.big <= 0 && (a.fm <= 0 || CHARS[a.c].rival)) a.gz = Math.min(100, a.gz + h.d * (.3 + .12 * up(a, 'gz'))); o.lh = a.s; o.lht = 480; } };
   if (o.pr) { o.hp -= h.d; o.lh = h.s; R.hl = 4; hit(30, 1); if (o.hp <= 0) popFoe(W, o); return R; }
   if (o.gd > 0 && a && !h.thr && !h.big && h.melee && sgn(a.x - o.x) === o.fc && !o.dy) { W.emit('clang', { x: h.x, y: h.y }); R.block = true; R.hl = 7; o.gd = Math.max(1, o.gd - h.d * 3); return R; }
   o.hp -= h.d; o.taken += h.d;
