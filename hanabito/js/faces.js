@@ -15,6 +15,7 @@ const ST = {
   souma2: { ex: .48, ey: .49, ew: .128, eh: .2, iris: ['#ffe23a', '#e8180a'], lash: '#4a0606', brow: '#a01008', bw: 17, cheek: '#ff3a1a', mouth: .87, blush: 1, rage: 1 },
   kanako: { ex: .48, ey: .49, ew: .122, eh: .25, iris: ['#d99a52', '#6a3416'], lash: '#4a2416', brow: '#8a4a28', bw: 6, cheek: '#ff8f8a', mouth: .84, blush: 1, lashes: 1, smile: 1 },
   hiroshi: { ex: .5, ey: .49, ew: .108, eh: .2, iris: ['#7a90b8', '#1a2238'], lash: '#1c1820', brow: '#2a2326', bw: 10, cheek: '#ffb48a', mouth: .86, glasses: 1 },
+  bou: { bou: 1 }, bou2: { bou: 2 },
   kronos: { ex: .5, ey: .5, ew: .132, eh: .185, iris: ['#ffd23a', '#e0103c'], lash: '#2a0f3e', brow: '#6d5cae', bw: 11, cheek: '#9a5ad8', mouth: .87, maou: 1 },
 };
 export function faceTexture(key) {
@@ -22,7 +23,23 @@ export function faceTexture(key) {
   for (let i = 0; i < 8; i++) { g.save(); g.translate((i % 4) * S, (i >> 2) * S); g.beginPath(); g.rect(1, 1, S - 2, S - 2); g.clip(); draw(g, s, i, S); g.restore(); }
   const t = new T.CanvasTexture(cv); t.flipY = false; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.anisotropy = 4; return t;
 }
+// 点と線だけの顔（1=えんぴつ、2=筆）
+function stick(g, s, k, S) {
+  const cx = S / 2, cy = S * .47, sp = S * .15, on = s.bou === 2, my = S * .8; g.strokeStyle = g.fillStyle = '#15131f'; g.lineCap = 'round'; g.lineJoin = 'round'; const L = (w, ...p) => { g.lineWidth = w; g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.stroke(); }, Q = (w, a, b, c, d, e, f) => { g.lineWidth = w; g.beginPath(); g.moveTo(a, b); g.quadraticCurveTo(c, d, e, f); g.stroke(); };
+  for (const d of [-1, 1]) {
+    const x = cx + d * sp; if (k === 3) { L(12, x - d * 17, cy - 17, x + d * 15, cy, x - d * 17, cy + 17); continue; } if (k === 7) { L(11, x - 16, cy - 16, x + 16, cy + 16); L(11, x + 16, cy - 16, x - 16, cy + 16); continue; } if (k === 1) { L(11, x - 18, cy + 3, x + 18, cy + 3); continue; } if (k === 4 && !on) { Q(12, x - 19, cy + 10, x, cy - 22, x + 19, cy + 10); continue; }
+    if (k === 5) { g.lineWidth = 9; g.beginPath(); g.arc(x, cy, 23, 0, TAU); g.stroke(); g.beginPath(); g.arc(x, cy, 7, 0, TAU); g.fill(); continue; }
+    if (!on) { const at = k === 2 || k === 6; g.beginPath(); g.ellipse(x, cy, 12, at ? 21 : 19, 0, 0, TAU); g.fill(); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x + 4, cy - 8, 4.5, 0, TAU); g.fill(); g.fillStyle = '#15131f'; if (at) L(10, x - d * 20, cy - 26, x + d * 20, cy - 42); else Q(6, x - d * 13, cy - 38, x, cy - 43, x + d * 16, cy - 34); continue; }
+    // 筆の目
+    g.beginPath(); g.moveTo(x - d * 34, cy + 16); g.quadraticCurveTo(x - d * 6, cy - 6, x + d * 40, cy - 34); g.quadraticCurveTo(x + d * 34, cy + 22, x - d * 2, cy + 27); g.quadraticCurveTo(x - d * 22, cy + 27, x - d * 34, cy + 16); g.closePath(); g.save(); g.fill(); g.clip(); const q = g.createLinearGradient(0, cy - 26, 0, cy + 28); q.addColorStop(0, '#ff5a1a'); q.addColorStop(1, '#ffe45a'); g.fillStyle = q; g.beginPath(); g.ellipse(x + d * 5, cy + 6, k === 6 ? 15 : 12, 22, 0, 0, TAU); g.fill(); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x + d * 5 - 4, cy - 3, 5, 0, TAU); g.fill(); g.restore();
+    g.beginPath(); g.moveTo(x - d * 36, cy - 6); g.quadraticCurveTo(x, cy - 34, x + d * 52, cy - 62); g.quadraticCurveTo(x + d * 14, cy - 24, x - d * 34, cy + 5); g.closePath(); g.fill();
+  }
+  if (on) { g.strokeStyle = '#e8213a'; L(9, cx + sp + 12, cy + 42, cx + sp + 34, cy + 60); g.strokeStyle = '#15131f'; } // ほおの赤い線
+  if (k === 2 || k === 6 || k === 4) { const w = on ? 30 : 24, h = on ? 24 : 18; g.lineWidth = 8; g.beginPath(); g.moveTo(cx - w, my - h * .55); g.quadraticCurveTo(cx, my - h * .2, cx + w, my - h * .55); g.quadraticCurveTo(cx + w * .7, my + h, cx, my + h); g.quadraticCurveTo(cx - w * .7, my + h, cx - w, my - h * .55); g.closePath(); g.fillStyle = '#d8323e'; g.fill(); g.stroke(); }
+  else if (k === 3) L(9, cx - 26, my + 6, cx - 12, my - 6, cx, my + 6, cx + 12, my - 6, cx + 26, my + 6); else if (k === 5 || k === 7) { g.lineWidth = 9; g.beginPath(); g.ellipse(cx, my, 11, 14, 0, 0, TAU); g.stroke(); } else if (on) Q(10, cx - 26, my + 1, cx + 8, my + 10, cx + 30, my - 12); else L(9, cx - 17, my, cx + 17, my);
+}
 function draw(g, s, k, S) {
+  if (s.bou) { stick(g, s, k, S); return; }
   if (s.rage && k !== 1 && k !== 3 && k !== 7) k = 6; if (s.maou && k === 4) k = 2;
   const cx = S / 2, cy = S * s.ey, sp = S * s.ex / 2, ew = S * s.ew, eh = S * s.eh; g.lineCap = 'round'; g.lineJoin = 'round';
   if (s.patch) for (const d of [-1, 1]) { g.save(); g.translate(cx + d * sp * 1.12, cy + 14); g.rotate(d * .5); g.fillStyle = s.patch; g.beginPath(); g.ellipse(0, 0, ew * 2.1, eh * 1.12, 0, 0, TAU); g.fill(); g.restore(); }
