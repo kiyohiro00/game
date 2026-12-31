@@ -189,7 +189,8 @@ function gloveMaterial() {
           vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
           float h0 = hgt(vRest), hx = hgt(vRest + dFdx(vRest)) - h0, hy = hgt(vRest + dFdy(vRest)) - h0;
           vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
-          normal = normalize(abs(det)*normal - sign(det)*(hx*r1 + hy*r2));
+          vec3 nn = abs(det)*normal - sign(det)*(hx*r1 + hy*r2); float nl = dot(nn, nn);
+          if (nl > 1e-30) normal = nn*inversesqrt(nl);                                      // 真横を向いた画素では長さが0になる。割ると白い点になって広がる
         }`);
   };
   m.customProgramCacheKey = () => 'takibi-glove';
@@ -215,6 +216,9 @@ export const POSES = {
   box:    P([[0.86, 0.72, 0.36], [0.92, 0.84, 0.46], [1.02, 1.05, 0.60], [1.10, 1.15, 0.66]], 0.20, [0.24, 0.28], 0.66),
   tongsO: P([[0.62, 0.86, 0.46], [0.74, 0.98, 0.52], [0.86, 1.06, 0.56], [0.96, 1.08, 0.56]], 0.20, [0.10, 0.12], 0.34),
   tongsC: P([[0.92, 1.12, 0.62], [1.05, 1.24, 0.68], [1.14, 1.30, 0.70], [1.22, 1.30, 0.70]], 0.10, [0.16, 0.16], 0.40),
+  glass:  P([[0.72, 0.74, 0.46], [0.76, 0.78, 0.48], [0.80, 0.78, 0.48], [0.88, 0.74, 0.44]], 0.45, [0.24, 0.34], 0.74),
+  mug:    P([[1.02, 1.30, 0.72], [1.06, 1.34, 0.74], [1.10, 1.34, 0.74], [1.18, 1.28, 0.70]], 0.12, [0.20, 0.30], 0.55),
+  plate:  P([[0.20, 0.30, 0.18], [0.22, 0.30, 0.18], [0.26, 0.32, 0.18], [0.32, 0.34, 0.20]], 0.55, [0.30, 0.42], 0.52),
   pipe:   P([[1.12, 1.36, 0.76], [1.18, 1.40, 0.78], [1.22, 1.40, 0.78], [1.28, 1.36, 0.74]], 0.08, [0.52, 0.56], 0.92),
 };
 const cloneP = (p) => ({ f: p.f.map(a => a.slice()), sp: p.sp, t: p.t.slice(), o: p.o });

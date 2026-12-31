@@ -4,11 +4,14 @@ import { PIT_R } from './wood.js';
 import { staticPiece } from './logs.js';
 import { makeTongs, makePipe } from './hands.js';
 
-function mulberry(a) {
+// 炎は点ではなく、大きさのある光。すぐそばの物が際限なく明るくならないよう、減衰の式に光源の大きさを入れる
+THREE.ShaderChunk.lights_pars_begin = THREE.ShaderChunk.lights_pars_begin.replace('1.0 / max( pow( lightDistance, decayExponent ), 0.01 )', '1.0 / ( pow( lightDistance, decayExponent ) + 0.035 )');
+
+export function mulberry(a) {
   return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0)/4294967296; };
 }
 const h3 = (x, y, z) => { let n = Math.sin(x*127.1 + y*311.7 + z*74.7)*43758.5453; return n - Math.floor(n); };
-function noise3(x, y, z) {
+export function noise3(x, y, z) {
   const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
   let xf = x - xi, yf = y - yi, zf = z - zi;
   xf = xf*xf*(3 - 2*xf); yf = yf*yf*(3 - 2*yf); zf = zf*zf*(3 - 2*zf);
@@ -16,9 +19,9 @@ function noise3(x, y, z) {
   return l(l(l(h3(xi, yi, zi), h3(xi + 1, yi, zi), xf), l(h3(xi, yi + 1, zi), h3(xi + 1, yi + 1, zi), xf), yf),
            l(l(h3(xi, yi, zi + 1), h3(xi + 1, yi, zi + 1), xf), l(h3(xi, yi + 1, zi + 1), h3(xi + 1, yi + 1, zi + 1), xf), yf), zf);
 }
-function fbm3(x, y, z, o = 4) { let a = 0.5, s = 0; for (let i = 0; i < o; i++) { s += a*noise3(x, y, z); x *= 2.03; y *= 2.03; z *= 2.03; a *= 0.5; } return s; }
+export function fbm3(x, y, z, o = 4) { let a = 0.5, s = 0; for (let i = 0; i < o; i++) { s += a*noise3(x, y, z); x *= 2.03; y *= 2.03; z *= 2.03; a *= 0.5; } return s; }
 // 周期 per で繰り返す2次元ノイズ（継ぎ目のないタイル用）
-function tnoise(x, y, per, seed) {
+export function tnoise(x, y, per, seed) {
   const xi = Math.floor(x), yi = Math.floor(y);
   let xf = x - xi, yf = y - yi;
   xf = xf*xf*(3 - 2*xf); yf = yf*yf*(3 - 2*yf);
@@ -26,10 +29,10 @@ function tnoise(x, y, per, seed) {
   const a = h3(w(xi), w(yi), seed), b = h3(w(xi + 1), w(yi), seed), c = h3(w(xi), w(yi + 1), seed), d = h3(w(xi + 1), w(yi + 1), seed);
   return a + (b - a)*xf + (c - a)*yf + (a - b - c + d)*xf*yf;
 }
-function tfbm(x, y, per, seed, o = 5) { let a = 0.5, s = 0, f = 1; for (let i = 0; i < o; i++) { s += a*tnoise(x*f, y*f, per*f, seed + i*13); f *= 2; a *= 0.5; } return s; }
+export function tfbm(x, y, per, seed, o = 5) { let a = 0.5, s = 0, f = 1; for (let i = 0; i < o; i++) { s += a*tnoise(x*f, y*f, per*f, seed + i*13); f *= 2; a *= 0.5; } return s; }
 
-function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
-function tex(c, opts = {}) {
+export function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+export function tex(c, opts = {}) {
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.colorSpace = opts.data ? THREE.NoColorSpace : THREE.SRGBColorSpace;
@@ -191,7 +194,7 @@ function silhouetteTexture() {
 const SKY_FRAG = /* glsl */`
 precision highp float;
 varying vec3 vDir;
-uniform float uTime, uSidereal, uMoonPhase;
+uniform float uTime, uSidereal, uMoonPhase, uDusk, uRain;
 uniform vec3 uMoonDir, uMeteor;   // uMeteor: 進み具合(0..1), 方位, 高さ
 float h31(vec3 p){ p = fract(p*vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y)*p.z); }
 float n3(vec3 p){
@@ -228,7 +231,8 @@ void main(){
   col += vec3(0.020, 0.022, 0.032)*band*(0.25 + 3.2*cloud);
   float ext = smoothstep(0.02, 0.35, up);   // 地平近くは大気で暗い
   vec3 st = stars(r, 70.0, 0.20, 2.6) + stars(r, 150.0, 0.30, 1.4) + stars(r, 310.0, 0.35 + 0.35*band, 0.6 + 0.8*band);
-  col += st*ext;
+  float day = smoothstep(0.0, 0.7, uDusk), clear = (1.0 - uRain);
+  col += st*ext*(1.0 - day)*(1.0 - day)*clear;
   // 月（実際の月齢で満ち欠けする）
   vec3 m = normalize(uMoonDir);
   float md = acos(clamp(dot(d, m), -1.0, 1.0));
@@ -260,6 +264,21 @@ void main(){
     float dist = length(pa2 - ba*hh);
     col += vec3(0.9, 0.95, 1.0)*smoothstep(0.0022, 0.0, dist)*hh*hh*sin(uMeteor.x*3.14159)*1.5;
   }
+  // 夕暮れ：木立の向こうに残る橙と、天頂から降りてくる藍
+  if (uDusk > 0.001){
+    vec3 sd = normalize(vec3(0.42, 0.0, -0.90));
+    float az = max(0.0, dot(normalize(vec3(d.x, 0.0, d.z)), sd)), lo = pow(1.0 - up, 3.0);
+    vec3 dk = mix(vec3(0.050, 0.085, 0.190), vec3(0.200, 0.170, 0.210), pow(1.0 - up, 2.2));
+    dk += vec3(0.95, 0.36, 0.10)*lo*(0.18 + 0.82*pow(az, 3.0));
+    float cl = smoothstep(0.42, 0.75, fbm(vec3(d.x*3.0, d.y*13.0, d.z*3.0) + 2.0));
+    dk += vec3(0.42, 0.15, 0.10)*cl*pow(1.0 - up, 1.5)*(0.25 + az)*0.8;
+    col = mix(col, dk*mix(vec3(0.55, 0.62, 1.0), vec3(1.0), uDusk), smoothstep(0.0, 1.0, uDusk)*0.96);
+  }
+  if (uRain > 0.001){
+    float cl = fbm(vec3(d.xz/(up + 0.25)*0.9, uTime*0.012));
+    vec3 ov = mix(vec3(0.0042, 0.0050, 0.0068), vec3(0.10, 0.115, 0.135), uDusk)*(0.6 + 0.9*cl);
+    col = mix(col, ov, uRain);
+  }
   gl_FragColor = vec4(col, 1.0);
 }
 `;
@@ -281,7 +300,7 @@ export function buildScene(scene) {
   const phase = moonPhaseNow();
   const skyU = {
     uTime: { value: 0 }, uSidereal: { value: 0 }, uMoonPhase: { value: phase }, uMoonDir: { value: moonDir },
-    uMeteor: { value: new THREE.Vector3(0, 0, 0) },
+    uMeteor: { value: new THREE.Vector3(0, 0, 0) }, uDusk: { value: 0 }, uRain: { value: 0 },
   };
   const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 48, 24), new THREE.ShaderMaterial({
     vertexShader: 'varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix*viewMatrix*vec4(position + cameraPosition, 1.0); gl_Position = p.xyww; }',
@@ -295,7 +314,15 @@ export function buildScene(scene) {
     new THREE.CylinderGeometry(60, 60, 26, 64, 1, true),
     new THREE.MeshBasicMaterial({ map: silhouetteTexture(), color: 0x010203, transparent: true, alphaTest: 0.5, side: THREE.BackSide, fog: false })
   );
-  sil.position.y = 10.5; sil.material.map.repeat.set(3, 1);
+  // 木立の足もとは夜気にかすませ、地面の果てと同じ色でつなぐ
+  out.mist = { value: new THREE.Color(0.002, 0.003, 0.005) };
+  sil.material.onBeforeCompile = (sh) => {
+    sh.uniforms.uMist = out.mist;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vH;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvH = (modelMatrix*vec4(position, 1.0)).y;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vH; uniform vec3 uMist;')
+      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.rgb = mix(uMist, gl_FragColor.rgb, smoothstep(-1.0, 9.0, vH));');
+  };
+  out.sil = sil; sil.position.y = 10.5; sil.material.map.repeat.set(3, 1);
   scene.add(sil);
 
   // 光
@@ -317,12 +344,26 @@ export function buildScene(scene) {
   scene.add(emberLight);
   const matchLight = new THREE.PointLight(new THREE.Color(1.0, 0.6, 0.25), 0, 0, 2);
   scene.add(matchLight);
-  Object.assign(out, { fireLight, emberLight, matchLight, hemi, moon, skyU, moonIllum: illum });
+  Object.assign(out, { fireLight, emberLight, matchLight, hemi, moon, moonDir, skyU, moonIllum: illum });
 
   // 地面
   const gt = groundTextures();
   gt.map.repeat.set(14, 14); gt.bump.repeat.set(14, 14);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(42, 42, 1, 1), new THREE.MeshStandardMaterial({ map: gt.map, bumpMap: gt.bump, bumpScale: 2.2, roughness: 0.96, metalness: 0 }));
+  const groundMat = new THREE.MeshStandardMaterial({ map: gt.map, bumpMap: gt.bump, bumpScale: 2.2, roughness: 0.96, metalness: 0 });
+  out.wet = { value: 0 };
+  groundMat.onBeforeCompile = (sh) => {
+    sh.uniforms.uWet = out.wet; sh.uniforms.uMist = out.mist;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vGr;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGr = (modelMatrix*vec4(position, 1.0)).xz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vGr; uniform float uWet; uniform vec3 uMist;')
+      .replace('#include <fog_fragment>', '#include <fog_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, uMist, smoothstep(7.0, 19.0, length(vGr)));')
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        float dry = smoothstep(-1.45, -0.95, vGr.y)*smoothstep(2.35, 1.95, abs(vGr.x));
+        float wetK = uWet*(1.0 - dry);
+        float pud = smoothstep(0.50, 0.62, 0.5 + 0.25*sin(vGr.x*2.1 + sin(vGr.y*1.7)*1.6) + 0.25*sin(vGr.y*2.7 + vGr.x*1.1));
+        diffuseColor.rgb *= 1.0 - wetK*(0.48 + 0.25*pud);
+        roughnessFactor = mix(roughnessFactor, mix(0.42, 0.16, pud), wetK);`);
+  };
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(42, 42, 1, 1), groundMat);
   ground.rotation.x = -Math.PI/2; ground.receiveShadow = true;
   scene.add(ground);
   out.ground = ground;
@@ -398,12 +439,12 @@ export function buildScene(scene) {
     trunkGeo.computeVertexNormals();
   }
   const trees = [];
-  const fixed = [[-3.6, -3.9, 0.27], [3.0, -4.9, 0.33], [-0.7, -7.4, 0.3], [5.6, -1.8, 0.25], [-5.9, -0.5, 0.3], [1.1, -10.0, 0.36], [-4.4, 3.2, 0.26], [5.0, 3.5, 0.28]];
+  const fixed = [[-5.6, -5.4, 0.27], [2.7, -4.6, 0.33], [-0.4, -6.6, 0.3], [5.6, -1.8, 0.25], [-5.9, -0.5, 0.3], [1.1, -10.0, 0.36], [-4.4, 3.2, 0.26], [5.0, 3.5, 0.28]];
   for (const f of fixed) trees.push({ x: f[0], z: f[1], r: f[2] });
   for (let i = 0; i < 70; i++) {
     const a = rng()*6.28, d = 7 + rng()*17;
     const x = Math.cos(a)*d, z = Math.sin(a)*d;
-    if (trees.some(t => Math.hypot(t.x - x, t.z - z) < 2.0)) continue;
+    if (trees.some(t => Math.hypot(t.x - x, t.z - z) < 2.0) || Math.hypot(x + 2.75, z + 3.6) < 2.7) continue;
     trees.push({ x, z, r: 0.2 + rng()*0.2 });
   }
   const trunks = new THREE.InstancedMesh(trunkGeo, barkMat, trees.length);
@@ -468,7 +509,7 @@ export function buildScene(scene) {
       const a = rng()*6.28, d = 1.45 + Math.pow(rng(), 0.7)*10;
       let x = Math.cos(a)*d, z = Math.sin(a)*d;
       if (z > 0.2 && Math.abs(x) < 1.5 && z < 3.2) { x += Math.sign(x || 1)*1.5; }   // 座っている手前は空ける
-      const s = 0.16 + rng()*0.3;
+      let s = 0.16 + rng()*0.3; if (Math.hypot(x + 2.75, z + 3.6) < 1.95 || (Math.hypot(x + 1.55, z + 1.9) < 0.9)) s = 0.0001;   // 幕の中と、その入口までは草がない
       Q.setFromEuler(new THREE.Euler(0, rng()*6.28, 0));
       M.compose(Pp.set(x, -0.01, z), Q, S.set(s*1.2, s, s*1.2)); inst.setMatrixAt(i, M);
     }
@@ -506,7 +547,7 @@ export function buildScene(scene) {
       m.rotation.set(rng()*6.28, (rng() - 0.5)*0.12, (rng() - 0.5)*0.05, 'YZX');
       g.add(m);
     }
-    g.position.set(0.94, 0, 0.66); g.rotation.y = 0.62;
+    g.position.set(1.10, 0, 0.34); g.rotation.y = 0.40;
     scene.add(g); addPick(g, 'log');
     out.logPile = g;
   }
@@ -585,9 +626,10 @@ export function buildScene(scene) {
     scene.add(tongs); addPick(tongs, 'hand'); out.tongs = tongs; out.tongsHome = { pos: tongs.position.clone(), quat: tongs.quaternion.clone() };
     // 火吹き竹は、吸い口を薪の山にあずけ、先を地面につけて寝かせる
     const pipe = makePipe();
-    { const mouth = new THREE.Vector3(0.84, 0.112, 0.94), z = put(pipe, new THREE.Vector3(0.52, 0.013, 0.50), mouth, 0); pipe.position.copy(mouth); void z; }
+    { const mouth = new THREE.Vector3(0.985, 0.112, 0.600), z = put(pipe, new THREE.Vector3(0.450, 0.013, 0.730), mouth, 0); pipe.position.copy(mouth); void z; }
     scene.add(pipe); addPick(pipe, 'pipe'); out.pipe = pipe; out.pipeHome = { pos: pipe.position.clone(), quat: pipe.quaternion.clone() };
   }
+  out.barkVariant = barkVariant; out.rockTex = rockTex; out.addPick = addPick;
   // 向かいの丸太（腰掛け）
   {
     const g = new THREE.CylinderGeometry(0.17, 0.19, 1.7, 18, 4);

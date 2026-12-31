@@ -11,13 +11,13 @@ const V3 = THREE.Vector3, Q4 = THREE.Quaternion;
 const clamp = THREE.MathUtils.clamp;
 const smooth = (a, b, x) => { const t = clamp((x - a)/(b - a), 0, 1); return t*t*(3 - 2*t); };
 const ease = (k) => k*k*(3 - 2*k);
-const jerk = (k) => k*k*k*(10 - 15*k + 6*k*k);      // 人の手の動きに近い、躍度最小の加減速
+export const jerk = (k) => k*k*k*(10 - 15*k + 6*k*k);      // 人の手の動きに近い、躍度最小の加減速
 const UP = new V3(0, 1, 0), AX = new V3(1, 0, 0);
 const isPiece = (k) => k === 'tinder' || k === 'kindling' || k === 'log';
 const T = () => ({ pos: new V3(), quat: new Q4() });
 
 // 目標（毎フレーム計算しなおす関数）へ、弧を描いて移る
-class Mover {
+export class Mover {
   constructor() { this.pos = new V3(); this.quat = new Q4(); this.f = T(); this.o = T(); this.fn = null; this.t = 1; this.dur = 1; this.arc = 0; }
   set(t) { this.pos.copy(t.pos); this.quat.copy(t.quat); this.fn = null; return this; }
   go(fn, dur, arc = 0) { this.f.pos.copy(this.pos); this.f.quat.copy(this.quat); this.fn = fn; this.t = 0; this.dur = Math.max(1e-3, dur); this.arc = arc; return this; }
@@ -45,6 +45,7 @@ export function dirRoll(quat) {          // PieceView と同じ約束（setFromU
   return { dir, roll: 2*Math.atan2(r.x, r.w) };
 }
 
+export const LIB = { quatOf };
 export class Gestures {
   constructor(o) {
     Object.assign(this, o);               // scene, env, hearth, sound, sparks, chunks, hover, blow, onTool, onHint
@@ -55,9 +56,9 @@ export class Gestures {
     this.want = 'hand'; this.mode = 'hand'; this.time = 0; this.quiet = 99; this.idle = 0;
     this.click = -9; this.req = { grab: null, poke: null }; this.warmReq = false;
     this.twist = 0; this.tiltAdj = 0; this.stR = 17; this.stL = 17;
-    this.visible = false;
+    this.visible = false; this.jobs = []; this.job = null; this.extra = new Set();      // 料理と酒の所作（feast.js）が順番待ちする列
     // 体
-    this.body = { eye: new V3(0, 0.88, 1.9), vel: new V3(), look: new V3(0, 0.36, 0), lookVel: new V3(), work: 0, workT: 0, crouch: 0, crouchHold: 0, focus: new V3(0, 0.1, 0), lean: 0, leanT: 0, move: 0, reach: new V3(), reachT: new V3(), glance: 0, glanceT: 0, glanceP: new V3() };
+    this.body = { eye: new V3(0, 0.88, 1.9), vel: new V3(), look: new V3(0, 0.36, 0), lookVel: new V3(), work: 0, workT: 0, crouch: 0, crouchHold: 0, focus: new V3(0, 0.1, 0), lean: 0, leanT: 0, move: 0, reach: new V3(), reachT: new V3(), glance: 0, glanceT: 0, glanceP: new V3(), st: 0, stT: 0, stE: new V3(0, 0.88, 1.9), stL: new V3(0, 0.36, 0), stK: 0, stEt: new V3(0, 0.88, 1.9), stLt: new V3(0, 0.36, 0), stKt: 0, sip: 0, sipT: 0 };
     this.vF = new V3(0, -0.3, -1).normalize(); this.vR = new V3(1, 0, 0); this.vU = new V3(0, 1, 0);
     this.sR = new V3(); this.sL = new V3();
     this._buildLegs(mats);
@@ -100,7 +101,7 @@ export class Gestures {
     }
   }
   _updateLegs(dt) {
-    const e = this.body.eye, w = Math.max(ease(clamp(this.body.work, 0, 1)), ease(clamp(this.body.crouch, 0, 1)));
+    const e = this.body.eye, w = Math.max(ease(clamp(this.body.work, 0, 1))*(1 - this.body.st), ease(clamp(this.body.crouch, 0, 1)), this.body.stK*ease(this.body.st));
     for (const l of this.legs) {
       // 腰掛けている ⇄ 片膝をついて身を乗り出す
       const s = l.s;
@@ -148,21 +149,24 @@ export class Gestures {
     b.crouch += ((b.crouchHold > 0 ? 1 : 0) - b.crouch)*Math.min(1, dt*3.4);
     b.glance += (b.glanceT - b.glance)*Math.min(1, dt*6.5);
     b.reach.lerp(b.reachT, Math.min(1, dt*5));
+    b.st += (b.stT - b.st)*Math.min(1, dt*3.2); { const q = b.st < 0.05 ? 1 : Math.min(1, dt*3.6); b.stE.lerp(b.stEt, q); b.stL.lerp(b.stLt, q); b.stK += (b.stKt - b.stK)*q; } b.sip += (b.sipT - b.sip)*Math.min(1, dt*3);
     if (h.valid && b.glanceT < 0.1) b.focus.lerp(h.point, Math.min(1, dt*2.5));
     const f = b.focus, w = ease(clamp(b.work, 0, 1)), c = ease(clamp(b.crouch, 0, 1));
     const y0 = base.y - 0.20*b.lean, z0 = base.z - 0.75*b.lean;
-    _a.set(base.x + (-0.05 + f.x*0.12 - base.x)*w, y0 + (0.67 - y0)*w, z0 + (1.02 + 0.35*clamp(f.z, -0.4, 0.4) - z0)*w).add(b.reach);
+    _a.set(base.x + (-0.05 + f.x*0.12 - base.x)*w, y0 + (0.67 - y0)*w, z0 + (1.02 + 0.35*clamp(f.z, -0.4, 0.4) - z0)*w).add(b.reach).lerp(b.stE, ease(clamp(b.st, 0, 1)));
     if (this.pipe.held) _b.set(bl.pos.x*0.6 - 0.03, Math.max(0.42, bl.pos.y + 0.43), bl.pos.z + PIPE_LEN + 0.06);    // 竹の長さぶん離れて吹ける
     else _b.set(bl.pos.x*0.45, Math.max(0.27, bl.pos.y + 0.19), bl.pos.z + 0.72);
     _a.lerp(_b, c);
     const om = 5.6; _c.copy(_a).sub(b.eye).multiplyScalar(om*om).addScaledVector(b.vel, -2*om); b.vel.addScaledVector(_c, dt); b.eye.addScaledVector(b.vel, dt);
     b.move += (b.vel.length() - b.move)*Math.min(1, dt*8);
-    _a.copy(baseLook).lerp(_b.set(f.x*0.55, 0.10 + f.y*0.5, f.z*0.5), w).lerp(b.glanceP, b.glance*0.62).lerp(bl.pos, c);
+    _a.copy(baseLook).lerp(_b.set(f.x*0.55, 0.10 + f.y*0.5, f.z*0.5), w).lerp(b.stL, ease(clamp(b.st, 0, 1))).lerp(b.glanceP, b.glance*0.62).lerp(bl.pos, c);
     const ol = 7; _c.copy(_a).sub(b.look).multiplyScalar(ol*ol).addScaledVector(b.lookVel, -2*ol); b.lookVel.addScaledVector(_c, dt); b.look.addScaledVector(b.lookVel, dt);
     this._basis();
   }
   lookAt(p, w = 1) { this.body.glanceP.copy(p); this.body.glanceT = w; }
   lookBack() { this.body.glanceT = 0; }
+  // 立ち位置を移す（網の前・卓の前）。null で腰掛けへ戻る
+  station(s, w = 1) { const b = this.body; if (!s) { b.stT = 0; return; } b.stEt.set(...s.eye); b.stLt.set(...s.look); b.stKt = s.k || 0; b.stT = w; }
 
   // ───────── 手の形と向き ─────────
   knee(m, s, dur = 0.7) {
@@ -247,7 +251,7 @@ export class Gestures {
   get rate() { return this.want !== this.mode ? 1.9 : 1; }    // 気が変わったときは手早く切り上げる
   hold(obj, arm, m) { this.attached.push({ obj, arm, m }); }
   letgo(obj) { this.attached = this.attached.filter(a => a.obj !== obj); }
-  get needTongs() { return !!(this.req.grab || this.req.poke) || (this.quiet < 1.0 && this.overPit && this.hearth.pieces.length + this.hearth.bed.coal*10 > 0.5 && this.blow.phase === 'idle'); }
+  get needTongs() { if (this.jobs.length) return this.jobs[0].tool === 'tongs'; return !!(this.req.grab || this.req.poke) || (this.quiet < 1.0 && this.overPit && this.hearth.pieces.length + this.hearth.bed.coal*10 > 0.5 && this.blow.phase === 'idle'); }
   get overPit() { const p = this.hover.point; return this.hover.valid && Math.hypot(p.x, p.z) < 0.52; }
 
   *main() {
@@ -269,18 +273,20 @@ export class Gestures {
   *handMode() {
     this.rest(); let nextWarm = 9 + Math.random()*8;
     while (this.want === 'hand') {
+      if (this.jobs.length && this.jobs[0].tool !== 'tongs') { yield* this.runJob(); if (this.want === 'hand' && !this.jobs.length && !this.needTongs) this.rest(); nextWarm = this.idle + 14 + Math.random()*10; continue; }
       if (this.needTongs) { yield* this.takeTongs(); yield* this.tongsLoop(); yield* this.layTongs(); if (this.want === 'hand') this.rest(); nextWarm = 9 + Math.random()*10; continue; }
       if ((this.idle > nextWarm || this.warmReq) && this.hearth.intensity > 0.12 && this.blow.phase === 'idle') { yield* this.warm(); this.warmReq = false; if (this.want === 'hand' && !this.needTongs) this.rest(); nextWarm = this.idle + 25 + Math.random()*40; continue; }
       yield;
     }
   }
+  *runJob() { const j = this.job = this.jobs.shift(); yield* j.gen(); this.job = null; this.lookBack(); this.stR = this.stL = 17; this.body.reachT.set(0, 0, 0); if (!this.jobs.length) this.station(null); }
   rest() { this.body.workT = 0; this.knee(this.mR, 1, 0.75); this.knee(this.mL, -1, 0.75); this.R.setPose('knee', 7); this.L.setPose('knee', 7); }
 
   *takeTongs() {
-    const t = this.tong, fast = !!(this.req.grab || this.req.poke), k = fast ? 0.75 : 1;
+    const t = this.tong, fast = !!(this.req.grab || this.req.poke || this.jobs.length), k = fast ? 0.75 : 1;
     this.body.workT = 0.55;
     this.mR.go((o) => this.tongHand(o), 0.40*k, 0.05); this.R.setPose('tongsO', 12); t.m.set(this.env.tongsHome);
-    this.knee(this.mL, -1, 0.7);
+    if (!this.attached.some(a => a.arm === this.L)) this.knee(this.mL, -1, 0.7);      // 左手に板や皿を持っているときは、そのまま
     yield* this.wait(0.40*k);
     t.held = true; this.hold(this.env.tongs, this.R, t.m); this.sound.tongs('pick');
     t.tip.set(0, 0, TONG.tip).applyQuaternion(t.m.quat).add(t.m.pos);
@@ -300,6 +306,7 @@ export class Gestures {
   *tongsLoop() {
     const t = this.tong; let used = 0;
     while (true) {
+      if (this.jobs.length) { if (this.jobs[0].tool !== 'tongs' || this.want !== 'hand') return; this.body.workT = 0.5; yield* this.runJob(); used = 0.9; continue; }
       this.body.workT = this.req.grab || this.req.poke || used > 0 ? 0.9 : 0.5;
       if (this.req.grab) { yield* this.tongsGrab(); used = 1.4; t.tap = true; continue; }
       if (this.req.poke) { yield* this.tongsPoke(); used = 1.4; t.tap = true; continue; }
@@ -386,7 +393,7 @@ export class Gestures {
 
   // ── 火にあたる：手をかざし、ときどきこすり合わせる ──
   *warm() {
-    const h = this.hearth, stop = () => this.want !== 'hand' || this.needTongs || (this.idle < 0.3 && !this.warmReq) || this.blow.phase !== 'idle' || h.intensity < 0.05;
+    const h = this.hearth, stop = () => this.want !== 'hand' || this.jobs.length > 0 || this.needTongs || (this.idle < 0.3 && !this.warmReq) || this.blow.phase !== 'idle' || h.intensity < 0.05;
     this.body.workT = 0.30; this.warmReq = false;
     let away = 0;
     const palm = (s) => (o) => {
@@ -697,7 +704,7 @@ const hL = (o) => { const z = zAx(); return this.gripRod(o, _h.copy(P.m.pos).add
     this.dt = dt; this.time += dt; this.quiet += dt; this.idle += dt; this.scrapeReq = 0;
     this.co.next(dt);
     const r = dt*this.rate, t = this.tong, M = this.match;
-    for (const m of [t.m, this.pipe.m, this.box.m, M.m, this.bundle && this.bundle.m, this.piece && this.piece.m]) if (m) m.update(r);
+    for (const m of [t.m, this.pipe.m, this.box.m, M.m, this.bundle && this.bundle.m, this.piece && this.piece.m, ...this.extra]) if (m) m.update(r);
     t.open += (t.openT - t.open)*(1 - Math.exp(-dt*30)); this.env.tongs.userData.setOpen(t.open);
     if (t.held && this.mode === 'hand') { const k = clamp(t.open/0.055, 0, 1); this.R.setPoseMix('tongsC', 'tongsO', k); }
     this.mR.update(r); this.mL.update(r);

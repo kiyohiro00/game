@@ -305,6 +305,12 @@ export class FireFluid {
     this.emitCount = n;
   }
 
+  // 炎と煙をいちど消す
+  clear() {
+    const r = this.renderer, was = r.getRenderTarget(), a = r.getClearAlpha(), c = r.getClearColor(new THREE.Color()); r.setClearColor(0x000000, 0);
+    for (const t of [this.vel, this.dye, this.pressure]) for (const q of [t.read, t.write]) { r.setRenderTarget(q); r.clear(true, false, false); }
+    r.setRenderTarget(was); r.setClearColor(c, a);
+  }
   _pass(material, target) {
     this.quad.material = material;
     this.renderer.setRenderTarget(target);
