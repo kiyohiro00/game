@@ -38,9 +38,11 @@ export class Stage {
   pack(s) { return { sun: C(s.sun), sky: C(s.sky), gnd: C(s.gnd), fog: C(s.fog), dir: new T.Vector3(...s.dir).normalize(), si: s.si, hi: s.hi, f0: s.f0, f1: s.f1, lamp: s.lamp, win: s.win, tint: new T.Vector3(...s.tint), sat: s.sat, bloom: s.bloom, exp: s.exp }; }
   setSky(k, now) { this.sky = k; this.to = this.pack(SKY[k]); if (now) { this.cur = this.pack(SKY[k]); this.to = null; } }
   resize() {
-    const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, this.low ? 1 : 1.75) * (this.low ? .8 : 1); this.r.setPixelRatio(d); this.r.setSize(w, h, false); const W = Math.max(2, w * d | 0), H = Math.max(2, h * d | 0); this.cam.aspect = w / h; this.tall = h > w; this.cam.updateProjectionMatrix();
-    for (const k of ['A', 'B', 'B2', 'M', 'M2']) this['t' + k]?.dispose(); const o = { type: T.HalfFloatType, magFilter: T.LinearFilter, minFilter: T.LinearFilter }; this.tA = new T.WebGLRenderTarget(W, H, { ...o, samples: this.low ? 0 : 4 }); this.tA.depthTexture = new T.DepthTexture(W, H); this.tB = new T.WebGLRenderTarget(W >> 1, H >> 1, { ...o, depthBuffer: false }); this.tB2 = this.tB.clone(); this.tM = new T.WebGLRenderTarget(W >> 2, H >> 2, { ...o, depthBuffer: false }); this.tM2 = this.tM.clone(); this.W = W; this.H = H;
+    const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, this.low ? 1 : 1.75) * (this.low ? .8 : 1) * (this.q || 1); this.r.setPixelRatio(d); this.r.setSize(w, h, false); const W = Math.max(2, w * d | 0), H = Math.max(2, h * d | 0); this.cam.aspect = w / h; this.tall = h > w; this.cam.updateProjectionMatrix();
+    for (const k of ['A', 'B', 'B2', 'M', 'M2']) this['t' + k]?.dispose(); const o = { type: T.HalfFloatType, magFilter: T.LinearFilter, minFilter: T.LinearFilter }; this.tA = new T.WebGLRenderTarget(W, H, { ...o, samples: this.low || this.q < .8 ? 0 : 4 }); this.tA.depthTexture = new T.DepthTexture(W, H); this.tB = new T.WebGLRenderTarget(W >> 1, H >> 1, { ...o, depthBuffer: false }); this.tB2 = this.tB.clone(); this.tM = new T.WebGLRenderTarget(W >> 2, H >> 2, { ...o, depthBuffer: false }); this.tM2 = this.tM.clone(); this.W = W; this.H = H;
   }
+  // 重い機械では、描く細かさを自動で下げる
+  tune(ms) { this.fa = (this.fa || 16) * .95 + Math.min(100, ms) * .05; this.fn = (this.fn || 0) + 1; if (this.fn > 100 && this.fa > 27 && (this.q || 1) > .5) { this.q = (this.q || 1) * .82; this.fn = 0; this.fa = 16; this.resize(); } }
   pass(m, t) { this.quad.material = m; this.r.setRenderTarget(t); this.r.render(this.quad, this.ortho); }
   // 横長でも縦長でも、見える横幅がだいたい同じになる距離
   dist() { const a = this.cam.aspect, v = this.vw; return v.dist * (a < 1 ? Math.min(1.5, .62 + .42 / a) : a < 1.5 ? 1.12 : 1) * this.zoom; }

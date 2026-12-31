@@ -225,6 +225,15 @@ footer{position:relative;background:var(--ink);color:#fff;font-weight:700;text-a
 // 文字は濃い色で重ねるので、color と accent は明るめの色にしてください。
 const GAMES = [
   {
+    path: 'modorigane/',
+    title: '戻り鐘 — 死んでも、朝がくる',
+    genre: '死に戻りRPG',
+    desc: '死ぬと、同じ朝の噴水広場で目がさめる。残るのは記憶だけ。だれを信じ、どこへ行き、何を伝えるかを選びなおし、だれも見たことのない「二日目の朝」をめざす。一度受けた技は次から読め、見切ってはね返せる。立体の街をドット絵が歩き、会話は動く立ち絵とイベント絵で進む、結末まで遊べるオリジナルの物語。',
+    tags: ['1人用', '選んでやり直す', 'スマホ / PC', '自動で記録'],
+    thumb: 'modorigane/thumb.jpg',
+    color: '#B9A6FF', accent: '#FFC35A', icon: 'bell'
+  },
+  {
     path: 'alen-camper/',
     title: 'アレンH ミライ ― 実写のような3Dキャンピングカー',
     genre: '3Dビューアー',
@@ -319,6 +328,8 @@ const GAMES = [
 const turn = (n, from, d, fill) => Array.from({ length: n }, (_, i) => `<path d="${d}" fill="${fill}" transform="rotate(${from + i * 360 / n} 50 50)"/>`).join('');
 const INK = '#1b1330';
 const ICONS = {
+  bell: `<path class="s" style="--w:7" stroke="#7a4dff" d="M52 8A42 42 0 1 1 14 32"/><path fill="#7a4dff" d="M54-6V22L36 8Z"/><circle cx="50" cy="78" r="7" fill="#a3622f"/><path fill="#ffc31f" d="M42 27a8 8 0 0 1 16 0C70 30 70 44 72 56C73 65 77 68 80 75H20C23 68 27 65 28 56C30 44 30 30 42 27Z"/>
+    <path fill="#e8952a" d="M58 27C70 30 70 44 72 56C73 65 77 68 80 75H60C63 58 63 40 58 27Z"/><path class="s" style="--w:4" stroke="#fff3c4" d="M40 38C37 44 37 50 36 57"/><path class="s" style="--w:3" stroke="#a3622f" d="M28 65H72"/>`,
   fox: `<path class="s" style="--w:5" stroke="#ffc31f" d="M31 13a19 6.5 0 1 0 38 0a19 6.5 0 1 0-38 0"/>
     <path class="j" fill="#f0622a" stroke="#f0622a" d="M19 30L22 62L46 42ZM81 30L78 62L54 42Z"/><path fill="#6b2a2f" d="M25 38L27 54L38 45ZM75 38L73 54L62 45Z"/>
     <path fill="#ff7f36" d="M50 35C74 35 87 50 85 65C82 83 64 93 50 95C36 93 18 83 15 65C13 50 26 35 50 35Z"/>

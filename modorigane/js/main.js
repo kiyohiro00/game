@@ -12,7 +12,7 @@ const newDay = () => ({ t: 0, party: ['haru'], hp: {}, items: { tokei: 1 }, gold
 const newGame = o => ({ v: 1, lv: 1, exp: 0, loops: 0, seen: {}, weak: {}, mem: {}, lost: [], log: [], route: 0, clear: 0, opt: { m: .55, s: .8, auto: false, low: false, fast: false, ...o }, day: newDay() });
 
 class App {
-  constructor() { this.keys = {}; this.stick = [0, 0]; this.tws = []; this.acts = []; this.wild = []; this.fol = []; this.trail = []; this.inEv = 1; this.mode = 'title'; this.near = null; }
+  constructor() { this.fixq = location.search.includes('hq'); this.keys = {}; this.stick = [0, 0]; this.tws = []; this.acts = []; this.wild = []; this.fol = []; this.trail = []; this.inEv = 1; this.mode = 'title'; this.near = null; }
   async start() {
     let sv = null; try { sv = JSON.parse(localStorage.getItem(KEY)); } catch { } this.sv = sv?.v === 1 ? sv : null; this.G = this.sv ? structuredClone(this.sv) : newGame(this.lowGuess()); this.G.opt = { ...newGame().opt, ...this.G.opt }; vol.m = this.G.opt.m; vol.s = this.G.opt.s;
     this.st = new Stage($('#cv'), this.G.opt.low); this.world = new World(this.st); this.world.fx = new FX(this.st); this.ui = new UI(this); this.bv = new BattleView(this); this.story = new Story(this); this.input(); await Promise.all([loadArt(), document.fonts.load('16px Klee', '朝'), document.fonts.load('16px Kaisei', '朝'), preload(['cg/cg_title.webp'])]).catch(() => { }); warm(['haru', 'nene']); this.title(); this.last = performance.now(); this.loop(); $('#boot').classList.add('out'); setTimeout(() => $('#boot').remove(), 700);
@@ -72,7 +72,7 @@ class App {
   press(k) { if (this.ui.onKey) { this.ui.onKey(k); return; } if (this.ui.nextR || this.ui.typing) { if (k === 'ok') this.ui.advance(); return; } if (this.mode !== 'play' || this.inEv || this.ui.busy) return; if (k === 'ok') this.act(); if (k === 'menu' || k === 'back') this.ui.menu(); }
   act() { const a = this.near; if (!a || this.inEv || this.ui.busy) return; this.near = null; se('ok'); this.ev(() => a.run()); }
   // ───── 毎フレーム
-  loop() { requestAnimationFrame(() => this.loop()); const n = performance.now(), dt = Math.min(.05, (n - this.last) / 1000); this.last = n; if (this.mode === 'title') return; this.step(dt); this.st.render(); }
+  loop() { requestAnimationFrame(() => this.loop()); const n = performance.now(), ms = n - this.last, dt = Math.min(.05, ms / 1000); this.last = n; if (this.mode === 'title') return; if (!this.fixq && ms < 400) this.st.tune(ms); this.step(dt); this.st.render(); }
   step(dt) {
     for (const w of [...this.tws]) { w.t += dt; const k = Math.min(1, w.t / w.d); w.f(k); if (k >= 1) { this.tws.splice(this.tws.indexOf(w), 1); w.r(); } } if (this.mode === 'play' && this.hero) { if (!this.inEv && !this.ui.busy) this.walk(dt); else if (this.hero.an?.startsWith('w') && this.hero.an !== 'win' && this.hero.an !== 'wave' && !this.hero.path) this.hero.play(this.hero.dir); this.train(dt); }
     const st = this.st, h = this.hero; if (this.mode === 'play' && h && !this.lookFree) st.focus.set(h.x, h.y, h.z); if (this.mode === 'play') this.clampCam(); st.update(dt); this.world.update(dt); this.world.fx.update(dt); this.ui.tick(dt); this.bv.tick(); this.place();

@@ -34,7 +34,7 @@ export class World {
     else if (a === 'glow') { m = new T.MeshBasicMaterial({ color: new T.Color(b).multiplyScalar(2.2) }); }
     else m = this.cut(new T.MeshLambertMaterial({ map: tile(k), vertexColors: true })); return this.mat[k] = m;
   }
-  clear() { for (const o of [...this.g.children]) { this.g.remove(o); o.traverse?.(n => { if (n.geometry && !n.userData.keep) n.geometry.dispose(); }); } this.ents = []; this.anim = []; this.st.lamps = []; this.water = null; }
+  clear() { for (const e of this.ents) e.dispose(); for (const o of [...this.g.children]) { this.g.remove(o); o.traverse?.(n => { if (n.geometry && !n.userData.keep) n.geometry.dispose(); }); } this.ents = []; this.anim = []; this.st.lamps = []; this.water = null; }
   // ── 地形
   build(M) {
     this.clear(); this.M = M; const G = this.geo = new Geo(), r = rng(M.seed || 7), { w, h, cell } = M; const at = (x, z) => x < 0 || z < 0 || x >= w || z >= h ? null : cell[z * w + x];

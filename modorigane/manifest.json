@@ -1,0 +1,1 @@
+{ "name": "戻り鐘 ― 死んでも、朝がくる", "short_name": "戻り鐘", "start_url": "./", "display": "fullscreen", "background_color": "#141730", "theme_color": "#141730", "icons": [{ "src": "assets/icon.png", "sizes": "512x512", "type": "image/png" }] }
