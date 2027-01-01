@@ -1,10 +1,11 @@
-// イカ焼きの屋台 3D ビューアー
+// いか焼きの屋台 3D: 入口の画面 / 屋台を見る(ビューアー) / ゲーム(game.js)
 // 動かない物: Blender(Cycles)で焼き込んだ光 + 映り込み。人と手に持つ物: 電球2つ(影つき) + 屋台の中で撮った環境の光。
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { MeshoptDecoder as MD } from 'meshoptimizer/decoder';
-import { VIEWS, SCRIPT } from './data.js';
+import { VIEWS, SCRIPT, TITLE, TITLE_W } from './data.js';
 import { makeSound } from './sound.js';
+import { makeGame, gameCam } from './game.js';
 
 const $ = id => document.getElementById(id), V = document.documentElement.dataset.v || '', url = f => `assets/${f}?v=${V}`;
 const coarse = matchMedia('(pointer: coarse)').matches, calm = matchMedia('(prefers-reduced-motion: reduce)').matches, q = new URLSearchParams(location.search);
@@ -19,7 +20,7 @@ const cam = new THREE.PerspectiveCamera(50, 1, .03, 120);
 const S0 = new THREE.Scene(), S1 = new THREE.Scene(), S2 = new THREE.Scene(), roots = [S0, S1, S2].map(s => { const g = new THREE.Group(); g.rotation.x = -Math.PI / 2; s.add(g); return g; });
 
 // ---- 読み込み -------------------------------------------------------
-let done = 0, total = 1; const tick = n => { done += n; const p = clamp(done / total, 0, 1); $('bar').style.transform = `scaleX(${p})`; $('pct').textContent = Math.round(p * 100) + '%'; };
+let done = 0, total = 1; const tick = n => { done += n; const p = clamp(done / total, 0, 1); $('lbar').style.transform = `scaleX(${p})`; $('pct').textContent = Math.round(p * 100) + '%'; };
 async function grab(f, n) { const r = await fetch(url(f)); if (!r.ok) throw new Error(f + ' ' + r.status); if (!r.body) { const b = await r.arrayBuffer(); tick(n); return b; } const rd = r.body.getReader(), parts = []; let got = 0; for (;;) { const { done: d, value } = await rd.read(); if (d) break; parts.push(value); got += value.length; tick(value.length); } const o = new Uint8Array(got); let k = 0; for (const p of parts) { o.set(p, k); k += p.length; } return o.buffer; }
 const MAN = await (await fetch(url('scene.json'))).json(); total = MAN.bytes + MAN.texBytes;
 const aniso = Math.min(8, R.capabilities.getMaxAnisotropy()), TX = {};
@@ -35,6 +36,7 @@ function geometry(d) {
   if (a.bake) g.setAttribute('aBake', new THREE.BufferAttribute(dec(a.bake, n), 4, true));
   if (a.joints) { g.setAttribute('skinIndex', new THREE.BufferAttribute(dec(a.joints, n), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(dec(a.weights, n), 4, true)); }
   if (a.morph) { const s = dec(a.morph, n), f = new Float32Array(n * 3); for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) f[i * 3 + j] = s[i * 4 + j] / 32767 * a.morph.k; g.setAttribute('aLid', new THREE.BufferAttribute(f, 3)); }
+  if (a.p2) { const s = dec(a.p2, n), f = new Float32Array(n * 3); for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) f[i * 3 + j] = s[i * 4 + j] / 32767 * a.p2.k; g.setAttribute('p2', new THREE.BufferAttribute(f, 3)); for (const k of ['n2', 'c0', 'c1', 'c2', 'c3', 'th']) g.setAttribute(k, new THREE.BufferAttribute(dec(a[k], n), 4, true)); }
   const ib = new Uint8Array(d.i * 4); MD.decodeIndexBuffer(ib, d.i, 4, bytes.subarray(d.ix[0], d.ix[0] + d.ix[1])); let ix = new Uint32Array(ib.buffer); if (n < 65536) ix = new Uint16Array(ix); g.setIndex(new THREE.BufferAttribute(ix, 1)); return g;
 }
 
@@ -109,28 +111,38 @@ for (const x of [-.5, .5]) spot([x, .13, 1.70], [x, .14, 0], .92, 1.05, false).p
 }
 
 // ---- 組み立て -------------------------------------------------------
-const actors = {}, props = {}, AN = MAN.anim;
-for (const [n, a] of Object.entries(MAN.actors)) {
-  const bones = AN.bones.map(b => { const o = new THREE.Bone(); o.name = b; return o; }), inv = a.head.map(h => new THREE.Matrix4().makeTranslation(-h[0], -h[1], -h[2]));
+const actors = {}, props = {}, lods = {}, squid = {}, named = {}, AN = MAN.anim;
+function mkActor(n) {
+  const a = MAN.actors[n], bones = AN.bones.map(b => { const o = new THREE.Bone(); o.name = b; return o; }), inv = a.head.map(h => new THREE.Matrix4().makeTranslation(-h[0], -h[1], -h[2]));
   bones.forEach((b, i) => { const p = AN.parent[i]; if (p >= 0) { bones[p].add(b); b.position.set(...a.head[i].map((v, k) => v - a.head[p][k])); } });
-  const g = new THREE.Group(); g.add(bones[AN.parent.indexOf(-1)]); roots[1].add(g); actors[n] = { g, bones, sk: new THREE.Skeleton(bones, inv), lids: [], tr: AN.actors[n], next: Math.random() * 3, blink: -1 };
+  const g = new THREE.Group(); g.add(bones[AN.parent.indexOf(-1)]); roots[1].add(g); return { g, bones, sk: new THREE.Skeleton(bones, inv), lids: [], tr: AN.actors[n], next: Math.random() * 3, blink: -1, tall: a.head[AN.bones.indexOf('head')][2] + .19 };
 }
+for (const n in MAN.actors) if (AN.actors[n]) actors[n] = mkActor(n);
 for (const m of MAN.meshes) {
+  if (m.kind === 'squid') { const k = m.name === 'game_squid' ? 'geo' : 'stick'; squid[k] = geometry(m.d); if (k === 'stick') squid.stickMat = material(m.mat, 'prop:stick'); continue; }
   const g = geometry(m.d), mat = material(m.mat, m.kind === 'static' ? (m.lm || m.name.split('_').slice(0, 2).join('_')) : m.kind, m.lm);
+  if (m.lod) { if (!mat.userData.st) { mat.userData.st = 1; mat.envMap = ENV.street; } (lods[m.actor] ||= []).push({ geo: g, mat, name: m.mat }); continue; }
   if (m.kind === 'skin') {
     const a = actors[m.actor], o = new THREE.SkinnedMesh(g, mat); o.bind(a.sk, new THREE.Matrix4()); o.frustumCulled = false; o.castShadow = !/lens|lash|brow|eye|hair|strap|badge/.test(m.mat); o.receiveShadow = !/lash|brow|hair|eye|lens/.test(m.mat); a.g.add(o); if (mat.userData.skin) a.lids.push(mat); if (!m.actor.match(/woman|cook|old/) && !mat.userData.st) { mat.userData.st = 1; mat.envMap = ENV.street; }
   } else if (m.kind.startsWith('prop:')) { const k = m.kind.slice(5), G = props[k] ||= roots[1].add(new THREE.Group()).children.at(-1); const o = new THREE.Mesh(g, mat); o.castShadow = o.receiveShadow = !mat.transparent; G.add(o); }
-  else { const o = new THREE.Mesh(g, mat); roots[mat.userData.over ? 2 : 0].add(o); o.matrixAutoUpdate = false; }
+  else { const o = new THREE.Mesh(g, mat); roots[mat.userData.over ? 2 : 0].add(o); o.matrixAutoUpdate = false; named[m.name] = o; }
 }
+squid.mat = u => { // 片面ずつの焼け具合 uD と, 形の変わり方 uK で色と形を混ぜる
+  const b = material('squid', 'prop:squid'), m = b.clone(); m.vertexColors = false; m.customProgramCacheKey = () => 'gsquid'; m.onBeforeCompile = s => {
+    b.onBeforeCompile(s); Object.assign(s.uniforms, u); s.vertexShader = `attribute vec3 p2, n2, c0, c1, c2, c3; attribute vec4 th; uniform vec2 uD; uniform float uK; varying vec3 vC; varying float vD;
+      float ss(float x, float a, float b){ x=clamp((x-a)/(b-a),0.,1.); return x*x*(3.-2.*x); }\n` + swap(swap(s.vertexShader, '#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n objectNormal = normalize(mix(objectNormal, n2, uK));'), '#include <begin_vertex>', `#include <begin_vertex>
+      transformed += p2*uK; { float z = ss(transformed.z, .004, .020), d = mix(uD.x, uD.y, z); d += (th.x - .5)*.42*min(d, 1.); vec3 a=c0*c0, b=c1*c1, c=c2*c2, e=c3*c3; a=mix(a,b,ss(d,.10,.45)); a=mix(a,c,ss(d,.50,.90)); a=mix(a,c*vec3(.30,.22,.18),ss(d,1.04,1.32)); vC=mix(a,e,ss(d,1.34,1.66)); vD=d; }`);
+    s.fragmentShader = 'varying vec3 vC; varying float vD;\n' + swap(swap(s.fragmentShader, '#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb = vC;'), '#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(mix(.30, .42, smoothstep(.1, .5, vD)), .85, smoothstep(1.2, 1.6, vD));'); }; return m;
+};
 const glow = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); [[0, 1], [.08, .55], [.22, .17], [.5, .035], [1, 0]].forEach(([p, a]) => g.addColorStop(p, `rgba(255,226,180,${a})`)); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
 for (const b of BULB) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, blending: THREE.AdditiveBlending, depthWrite: false, opacity: .6, toneMapped: false })); s.position.copy(B(b[0], b[1] - .03, b[2])); s.scale.setScalar(.46); S2.add(s); }
 
 // ---- 湯気 -----------------------------------------------------------
 const steam = (() => {
   const N = 54, g = new THREE.InstancedBufferGeometry(), a = new Float32Array(N * 4); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); for (let i = 0; i < N * 4; i++) a[i] = Math.random(); g.setAttribute('r', new THREE.InstancedBufferAttribute(a, 4)); g.instanceCount = N;
-  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: 0 } }, vertexShader: `attribute vec4 r; uniform float t; varying vec2 u; varying float a; varying vec4 w;
-    void main(){ float life=3.2+r.w*2.2, k=fract(t/life+r.z), h=k*(.62+.35*r.x); vec3 p=vec3(.30+r.x*.72, .94+h, -(.44+r.y*.32)); p.x+=sin(t*.5+r.y*9.+h*5.)*.055*k*2.+.05*k; p.z+=cos(t*.4+r.x*8.+h*4.)*.05*k*1.5+.10*k*k;
-      float s=.045+.17*k; float q=r.z*6.28+t*.15*(r.x-.5); vec2 c=mat2(cos(q),sin(q),-sin(q),cos(q))*position.xy; vec4 v=viewMatrix*vec4(p,1.); v.xy+=c*s*vec2(.85,1.2); gl_Position=projectionMatrix*v; u=position.xy; a=smoothstep(0.,.12,k)*pow(1.-k,1.5)*smoothstep(.25,.6,-v.z); w=vec4(p,r.w*40.); }`,
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, k: { value: 1 } }, vertexShader: `attribute vec4 r; uniform float t, k; varying vec2 u; varying float a; varying vec4 w;
+    void main(){ float life=3.2+r.w*2.2, n=fract(t/life+r.z), h=n*(.62+.35*r.x); vec3 p=vec3(.30+r.x*.72, .94+h, -(.44+r.y*.32)); p.x+=sin(t*.5+r.y*9.+h*5.)*.055*n*2.+.05*n; p.z+=cos(t*.4+r.x*8.+h*4.)*.05*n*1.5+.10*n*n;
+      float s=.045+.17*n; float q=r.z*6.28+t*.15*(r.x-.5); vec2 c=mat2(cos(q),sin(q),-sin(q),cos(q))*position.xy; vec4 v=viewMatrix*vec4(p,1.); v.xy+=c*s*vec2(.85,1.2); gl_Position=projectionMatrix*v; u=position.xy; a=k*smoothstep(0.,.12,n)*pow(1.-n,1.5)*smoothstep(.25,.6,-v.z); w=vec4(p,r.w*40.); }`,
   fragmentShader: `uniform float t; varying vec2 u; varying float a; varying vec4 w; float h(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*45758.5); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y); }
     void main(){ float d=1.-smoothstep(.1,1.,length(u)); float k=n(u*2.1+w.w+vec2(0.,-t*.35))*.6+n(u*4.7+w.w*1.7+vec2(0.,-t*.6))*.4; float o=a*d*d*smoothstep(.28,.85,k)*.23; if(o<.002) discard; gl_FragColor=vec4(vec3(1.,.88,.74)*.78,o); }` });
   const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 5; S2.add(o); return m;
@@ -139,12 +151,13 @@ const steam = (() => {
 // ---- 動き -----------------------------------------------------------
 const AD = dec({ o: AN.data.o, s: 8, t: 'Int16Array' }, AN.data.n), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), rq = (o, i, q) => q.set(AD[o + i * 4] / 32767, AD[o + i * 4 + 1] / 32767, AD[o + i * 4 + 2] / 32767, AD[o + i * 4 + 3] / 32767);
 const P = (o, i, j) => AD[o + i * 3 + j] / 32767 * 16;
+function blink(a, dt) { if ((a.next -= dt) < 0) { a.next = 2.2 + Math.random() * 3.6; a.blink = 0; } let l = 0; if (a.blink >= 0) { a.blink += dt; l = a.blink < .07 ? a.blink / .07 : 1 - (a.blink - .07) / .13; if (a.blink > .2) { a.blink = -1; l = 0; } } for (const m of a.lids) (m.userData.lid ||= { value: 0 }).value = clamp(l, 0, 1); }
 function pose(t, dt) {
   const f = t * AN.fps, i = Math.floor(f) % AN.frames, j = (i + 1) % AN.frames, k = f - Math.floor(f);
   for (const n in actors) {
     const a = actors[n], tr = a.tr; a.g.visible = t >= tr.span[0] && t <= tr.span[1]; if (!a.g.visible) continue; const near = j !== 0 || n in { woman: 1, cook: 1, old: 1 };
     a.bones.forEach((b, x) => { const [o, mv] = tr.rot[b.name]; if (mv) { rq(o, i, qa); if (near) { rq(o, j, qb); if (qa.dot(qb) < 0) qb.set(-qb.x, -qb.y, -qb.z, -qb.w); qa.slerp(qb, k); } b.quaternion.copy(qa).normalize(); } else if (!b.userData.s) { b.quaternion.copy(rq(o, 0, qa)).normalize(); b.userData.s = 1; } if (b.name === 'pelvis') b.position.set(...[0, 1, 2].map(c => { const p = P(tr.pos, i, c); return near ? p + (P(tr.pos, j, c) - p) * k : p; })); });
-    if ((a.next -= dt) < 0) { a.next = 2.2 + Math.random() * 3.6; a.blink = 0; } let l = 0; if (a.blink >= 0) { a.blink += dt; l = a.blink < .07 ? a.blink / .07 : 1 - (a.blink - .07) / .13; if (a.blink > .2) { a.blink = -1; l = 0; } } for (const m of a.lids) (m.userData.lid ||= { value: 0 }).value = clamp(l, 0, 1);
+    blink(a, dt);
   }
   for (const n in props) {
     const g = props[n], tr = AN.props[n]; if (!tr) { g.visible = false; continue; } const v = Array.isArray(tr.vis) ? tr.vis[i] : tr.vis, v2 = Array.isArray(tr.vis) ? tr.vis[j] : tr.vis; g.visible = !!v; if (!v) continue;
@@ -157,7 +170,7 @@ const oc = new OrbitControls(cam, canvas); Object.assign(oc, { enableDamping: tr
 let cur = null, tw = null, tour = false, tourT = 0;
 const fovOf = v => { const a = cam.aspect, f0 = v.wide ? v.fov + (v.wide - v.fov) * clamp((a - 1) / .5, 0, 1) : v.fov, h = Math.tan(f0 / 2 * Math.PI / 180) * v.ar; return clamp(2 * Math.atan(Math.max(Math.tan(f0 / 2 * Math.PI / 180) * (a < v.ar ? v.ar / a : 1), h / Math.max(a, v.ar) * (v.fill ? 1 : 0))) * 180 / Math.PI, 12, 88); };
 function go(id, ms = 1400) {
-  const v = VIEWS.find(v => v.id === id); if (!v) return; cur = v; document.querySelectorAll('#views button').forEach(b => { const on = b.dataset.v === id; b.setAttribute('aria-pressed', on); if (on) b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: ms && !calm ? 'smooth' : 'auto' }); });
+  const v = id === 'title' ? (cam.aspect > 1.15 ? TITLE_W : TITLE) : VIEWS.find(v => v.id === id); if (!v) return; cur = v; document.querySelectorAll('#views button').forEach(b => { const on = b.dataset.v === id; b.setAttribute('aria-pressed', on); if (on) b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: ms && !calm ? 'smooth' : 'auto' }); });
   const e = B(...v.eye), a = B(...v.at), f = fovOf(v); if (!ms || calm) { cam.position.copy(e); oc.target.copy(a); cam.fov = f; cam.updateProjectionMatrix(); oc.update(); tw = null; return; }
   tw = { t: 0, ms, e0: cam.position.clone(), a0: oc.target.clone(), f0: cam.fov, e, a, f };
 }
@@ -168,32 +181,50 @@ function limit() { const p = cam.position, c = oc.target; c.set(clamp(c.x, -3.2,
 
 // ---- 画面 -----------------------------------------------------------
 const snd = makeSound(); let playing = true, T = +(q.get('t') ?? 0), last = 0, scale = 1, slow = 0, fast = 0;
-const base = () => Math.min(devicePixelRatio || 1, coarse ? 1.75 : 2);
-function size() { const w = innerWidth, h = innerHeight; R.setPixelRatio(base() * scale); R.setSize(w, h, false); cam.aspect = w / h; if (cur) cam.fov = fovOf(cur); cam.updateProjectionMatrix(); }
+const base = () => +q.get('px') || Math.min(devicePixelRatio || 1, coarse ? 1.75 : 2);              // ?px=.3 は動作確認用(描く細かさを下げる)
+let mode = 'title', game = null;
+function size() { const w = innerWidth, h = innerHeight; R.setPixelRatio(base() * scale); R.setSize(w, h, false); cam.aspect = w / h; if (mode === 'game') stand(tw ? Math.max(1, tw.ms - tw.t) : 0); else { if (mode === 'title' && cur) go('title', 0); if (cur) cam.fov = fovOf(cur); } cam.updateProjectionMatrix(); }
 addEventListener('resize', size); size();
 for (const v of VIEWS) { const b = document.createElement('button'); b.textContent = v.name; b.dataset.v = v.id; b.setAttribute('aria-pressed', 'false'); b.onclick = () => { if (tour) setTour(false); go(v.id); }; $('views').append(b); }
 $('tour').onclick = () => setTour(!tour);
 const setPlay = v => { playing = v; $('play').setAttribute('aria-pressed', !v); $('play').setAttribute('aria-label', v ? '動きを止める' : '動かす'); $('play').classList.toggle('off', !v); }; $('play').onclick = () => setPlay(!playing);
-$('sound').onclick = () => { const v = snd.toggle(); $('sound').setAttribute('aria-pressed', v); $('sound').classList.toggle('off', !v); };
+const setSnd = v => { snd.set(v); $('sound').setAttribute('aria-pressed', v); $('sound').classList.toggle('off', !v); }; $('sound').onclick = () => { setSnd(!snd.on); try { localStorage.setItem('ikayaki.sound', snd.on ? 1 : 0); } catch { } };
 $('hide').onclick = () => { document.body.classList.add('bare'); }; canvas.addEventListener('pointerup', () => document.body.classList.contains('bare') && downT + 250 > performance.now() && document.body.classList.remove('bare')); let downT = 0; canvas.addEventListener('pointerdown', () => { downT = performance.now(); });
 const dlg = $('shots'); $('album').onclick = () => { dlg.showModal(); dlg.querySelectorAll('img[data-src]').forEach(i => { i.src = i.dataset.src; i.removeAttribute('data-src'); }); }; dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('.x')) dlg.close(); });
-addEventListener('keydown', e => { if (e.target.closest?.('button,dialog') && e.key === ' ') return; const n = +e.key; if (n >= 1 && n <= VIEWS.length) go(VIEWS[n - 1].id); else if (e.key === ' ') { e.preventDefault(); setPlay(!playing); } else if (e.key === 'h') document.body.classList.toggle('bare'); });
+addEventListener('keydown', e => { if (mode === 'game') return game.key(e); if (mode === 'title') return; if (e.target.closest?.('button,dialog') && e.key === ' ') return; const n = +e.key; if (n >= 1 && n <= VIEWS.length) go(VIEWS[n - 1].id); else if (e.key === ' ') { e.preventDefault(); setPlay(!playing); } else if (e.key === 'h') document.body.classList.toggle('bare'); });
 let capI = -1; const cap = $('cap'); function caption() { let i = -1; SCRIPT.forEach((s, k) => { if (T >= s[0] && T < s[1]) i = k; }); if (i === capI) return; capI = i; if (i >= 0) cap.textContent = SCRIPT[i][2]; cap.classList.toggle('on', i >= 0); }
+
 
 let tickN = 0; if (coarse) R.shadowMap.autoUpdate = false;       // スマホでは影の更新を1コマおきに
 function draw() { if (coarse) R.shadowMap.needsUpdate = tickN++ % 2 === 0; R.clear(); R.render(S0, cam); R.render(S1, cam); R.render(S2, cam); }
 let rt = 0;
-function frame(now) {
-  requestAnimationFrame(frame); if (document.hidden) { last = now; return; } const dt = Math.min(.1, (now - last) / 1000 || 0); last = now; rt += dt; if (playing) T = (T + dt) % AN.T;
-  if (tw) { tw.t += dt * 1000; const k = smooth(clamp(tw.t / tw.ms, 0, 1)); cam.position.lerpVectors(tw.e0, tw.e, k); oc.target.lerpVectors(tw.a0, tw.a, k); cam.fov = tw.f0 + (tw.f - tw.f0) * k; cam.updateProjectionMatrix(); if (tw.t >= tw.ms) tw = null; }
-  if (tour) { tourT += dt; const O = VIEWS.filter(v => v.tour), i = Math.floor(tourT / 9) % O.length; if (cur !== O[i]) go(O[i].id, 3200); if (!tw) { const a = dt * .035 * (i % 2 ? -1 : 1), d = cam.position.clone().sub(oc.target).applyAxisAngle(cam.up, a); cam.position.copy(oc.target).add(d); } }
-  oc.update(); limit(); pose(T, playing ? dt : 0); steam.uniforms.t.value = rt; snd.update(cam.position.distanceTo(B(.67, .6, .95)), T); caption(); draw();
-  if (dt > .034) slow++; else if (dt < .019) fast++; if (slow + fast > 90) { if (slow > 60 && scale > .55) { scale = Math.max(.55, scale - .15); size(); } slow = fast = 0; }
+// ---- 入口・ビューアー・ゲームの切り替え -----------------------------
+const LIFT = Object.keys(named).filter(n => /ban_front|back_front|fringe|braid/.test(n)).map(n => named[n]);          // ゲーム中は, お客さんの顔が見えるようにのれんを少し上げる
+function stand(ms) { const c = gameCam(cam.aspect), e = B(...c.eye), a = B(...c.at); if (!ms || calm) { cam.position.copy(e); oc.target.copy(a); cam.fov = c.fov; cam.lookAt(a); cam.updateProjectionMatrix(); tw = null; } else tw = { t: 0, ms, e0: cam.position.clone(), a0: oc.target.clone(), f0: cam.fov, e, a, f: c.fov }; }
+function setMode(m, ms = 1600) {
+  const was = mode; mode = m; document.body.classList.remove('title', 'view', 'game', 'bare'); document.body.classList.add(m); oc.enabled = m === 'view'; if (tour) setTour(false); for (const o of LIFT) { o.position.z = m === 'game' ? .14 : 0; o.updateMatrix(); } steam.uniforms.k.value = 1; $('title').hidden = m !== 'title'; if (m !== 'view') cap.classList.remove('on'), capI = -1;
+  if (m === 'game') { stand(ms); game.enter(); } else { if (was === 'game') game.leave(); setPlay(true); cur = null; go(m === 'title' ? 'title' : q.get('view') || 'photo', ms); if (m === 'title') { let b = 0; try { b = +localStorage.getItem('ikayaki.best') || 0; } catch { } $('best').textContent = b ? `最高記録　¥${b.toLocaleString('ja-JP')}` : ''; } }
 }
-go(q.get('view') || 'photo', 0); pose(T, 0);
+let dark = 0; const fade = m => { if (dark) return; dark = 1; $('fade').classList.add('on'); setTimeout(() => { setMode(m, 0); requestAnimationFrame(() => requestAnimationFrame(() => { $('fade').classList.remove('on'); dark = 0; })); }, calm ? 0 : 280); };      // 暗くしてから切り替える
+$('start').onclick = () => { let v = true; try { v = localStorage.getItem('ikayaki.sound') !== '0'; } catch { } setSnd(v); fade('game'); }; $('look').onclick = () => setMode('view'); $('home').onclick = () => setMode('title'); $('quit').onclick = $('leave').onclick = () => fade('title'); document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'game') game.pause(true); snd.hush(document.hidden); });
+game = makeGame({ root: roots[1], over: S2, cam, AN, AD, actors, props, lods, squid, mkActor, B, calm, coarse, snd });
+const ease = dt => { if (!tw) return; tw.t += dt * 1000; const k = smooth(clamp(tw.t / tw.ms, 0, 1)); cam.position.lerpVectors(tw.e0, tw.e, k); oc.target.lerpVectors(tw.a0, tw.a, k); cam.fov = tw.f0 + (tw.f - tw.f0) * k; cam.updateProjectionMatrix(); if (tw.t >= tw.ms) tw = null; };
+function gameStep(dt) { if (!game.paused) T = (T + dt) % AN.T; ease(dt); cam.lookAt(oc.target); const k = game.shake(dt); if (k > 0 && !tw) cam.rotateZ(Math.sin(k * 60) * .012 * k); cam.updateMatrixWorld(); blink(actors.woman, dt); blink(actors.cook, dt); game.frame(dt); const h = game.heat(); steam.uniforms.k.value += (.10 + h * .13 - steam.uniforms.k.value) * Math.min(1, dt * 2); snd.game(h, game.S?.queue.length || 0, game.paused); }
+function frame(now) {
+  requestAnimationFrame(frame); if (document.hidden) { last = now; return; } const dt = Math.min(.1, (now - last) / 1000 || 0); last = now; rt += dt; steam.uniforms.t.value = rt;
+  if (mode === 'game') gameStep(dt);
+  else {
+    if (playing) T = (T + dt) % AN.T; ease(dt);
+    if (tour) { tourT += dt; const O = VIEWS.filter(v => v.tour), i = Math.floor(tourT / 9) % O.length; if (cur !== O[i]) go(O[i].id, 3200); if (!tw) { const a = dt * .035 * (i % 2 ? -1 : 1), d = cam.position.clone().sub(oc.target).applyAxisAngle(cam.up, a); cam.position.copy(oc.target).add(d); } }
+    if (mode === 'title' && !tw && !calm) { const e = B(...cur.eye); cam.position.set(e.x + Math.sin(rt * .22) * .22, e.y + Math.sin(rt * .17) * .04, e.z); }
+    oc.update(); limit(); pose(T, playing ? dt : 0); snd.update(cam.position.distanceTo(B(.67, .6, .95)), T); if (mode === 'view') caption();
+  }
+  draw(); if (dt > .034) slow++; else if (dt < .019) fast++; if (slow + fast > 90) { if (slow > 60 && scale > .55 && !q.has('px')) { scale = Math.max(.55, scale - .15); size(); } slow = fast = 0; }
+}
+const direct = q.has('shot') || q.has('view') || q.has('t'); setMode(direct ? 'view' : 'title', 0); pose(T, 0); { const s = new THREE.Mesh(squid.geo, squid.mat({ uD: { value: new THREE.Vector2() }, uK: { value: 0 } })); s.scale.setScalar(1e-4); roots[1].add(s); }
 for (const n in actors) actors[n].g.visible = true; for (const n in props) props[n].visible = true;
 await Promise.all([S0, S1, S2].map(s => R.compileAsync(s, cam))); draw();
 if (q.has('shot')) { // 確認用: 1コマずつ描く
-  window.ika = { go, draw, cam, oc, VIEWS, R, actors, props, scenes: [S0, S1, S2], set: (t, v, o = {}) => { T = t; if (v) go(v, 0); if (o.eye) { cam.position.copy(B(...o.eye)); oc.target.copy(B(...o.at)); cam.fov = o.fov; cam.updateProjectionMatrix(); cam.lookAt(oc.target); } pose(t, 0); steam.uniforms.t.value = t + 20; caption(); draw(); return R.info.render.triangles; } }; document.body.classList.add('bare');
+  window.ika = { game, setMode, gameStep, stand, go, draw, cam, oc, VIEWS, R, actors, props, scenes: [S0, S1, S2], set: (t, v, o = {}) => { T = t; if (v) go(v, 0); if (o.eye) { cam.position.copy(B(...o.eye)); oc.target.copy(B(...o.at)); cam.fov = o.fov; cam.updateProjectionMatrix(); cam.lookAt(oc.target); } pose(t, 0); steam.uniforms.t.value = t + 20; caption(); draw(); return R.info.render.triangles; } }; document.body.classList.add('bare');
 } else requestAnimationFrame(t => { last = t; frame(t); });
 document.body.classList.add('ready'); setTimeout(() => $('load').remove(), 900);

@@ -101,12 +101,7 @@ def build():
     for o in list(coll('food').objects):
         n = o.name; k = next((i for i in range(6) if n in (f'plate{i}', f'plateb{i}', f'sauce{i}', f'food{i}', f'food{i}_st')), None)
         if k is not None: q = np.array([0, PLATES[k][1]-(.066 if PLATES[k][3] == 'red' else .084), Z0]); V = verts(o)-q; V[:, 2] = V[:, 2]*1.35 if n.startswith('plate') else V[:, 2]+.0036; setv(o, V@A.T+q)
-    # 鉄板の上: 焼いている途中のゲソ串
-    b, st = Bag(), []
-    for j in [j for j in range(13) if j not in (2, 5, 8, 11)]: geso(b, st, np.array([.345+.0265*j, .455+.004*(j % 2), .9275]), np.array([.02, 1.]), seed=130+j, n=9, L=.15, sticklen=.13, raw=.34+.08*(j % 3))
-    food_objs('grill', b, st); b, st = Bag(), []
-    for j in range(3): sugata(b, st, np.array([.86+.066*j, .46, .926]), np.array([.03, 1.]), L=.13, w=.028, seed=210+j, sticklen=.12, glaze=.12)
-    food_objs('grill2', b, st); sheet('oil', np.stack([*np.meshgrid(np.linspace(.30, 1.04, 30), np.linspace(.41, .78, 16)), np.full((16, 30), .9256)], -1), mat('oil', '#120604', rough=.10, coat=1, alpha=.55), c='food')
+    sheet('oil', np.stack([*np.meshgrid(np.linspace(.30, 1.04, 30), np.linspace(.41, .78, 16)), np.full((16, 30), .9256)], -1), mat('oil', '#120604', rough=.10, coat=1, alpha=.55), c='food')
 def props():
     """手に持つ物: 名前→(物の一覧)。原点が握る所, +Zが持ち手の先"""
     out = {}
@@ -122,4 +117,9 @@ def props():
     # 持ち帰りの透明パック, 千円札, 小銭
     pk = mat('clearplastic', '#ffffff', rough=.06, alpha=.16); u, v = np.meshgrid(np.linspace(-1, 1, 21), np.linspace(-1, 1, 13)); h = -.028*np.clip((1-np.maximum(np.abs(u), np.abs(v)))*6, 0, 1); out['pack'] = (sheet('prop_pack', np.stack([u*.05, v*.105, h+.014], -1), pk, c='food'),)
     out['bill'] = (sheet('prop_bill', np.stack([*np.meshgrid(np.linspace(-.075, .075, 9), np.linspace(-.038, .038, 5)), .004*np.sin(np.meshgrid(np.linspace(0, 3, 9), np.zeros(5))[0])], -1), mat('bill', '#a9b4c4', rough=.7), c='food'),)
+    # 鉄板の上: 焼いている途中のゲソ串と姿焼き(ゲームでは片づける)
+    b, st = Bag(), []
+    for j in [j for j in range(13) if j not in (2, 5, 8, 11)]: geso(b, st, np.array([.345+.0265*j, .455+.004*(j % 2), .9275]), np.array([.02, 1.]), seed=130+j, n=9, L=.15, sticklen=.13, raw=.34+.08*(j % 3))
+    for j in range(3): sugata(b, st, np.array([.86+.066*j, .46, .926]), np.array([.03, 1.]), L=.13, w=.028, seed=210+j, sticklen=.12, glaze=.12)
+    out['grill'] = food_objs('prop_grill', b, st)
     return out

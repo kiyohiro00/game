@@ -1,14 +1,29 @@
-// 焼ける音: 雑音をしぼって「ジュー」, 細かい「パチッ」を散らす。音のファイルは使わない
+// 音: すべてその場で作る(音のファイルは使わない)。焼ける音, 置く・返す音, お代, クレーム, 太鼓とかね, お囃子
 export function makeSound() {
-  let ac, out, sz, on = false, nxt = 0;
+  let ac, out, sz, mu, noise, on = false, nxt = 0, beat = 0, bt = 0, gaming = 0;
   const init = () => {
-    ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = 0; out.connect(ac.destination);
-    const b = ac.createBuffer(1, ac.sampleRate * 4, ac.sampleRate), d = b.getChannelData(0); let e = .5; for (let i = 0; i < d.length; i++) { if (i % 220 === 0) e = e * .86 + Math.random() * .14 + (Math.random() < .02 ? .25 : 0); d[i] = (Math.random() * 2 - 1) * e; }
-    const s = ac.createBufferSource(); s.buffer = b; s.loop = true; const h = ac.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = 2600; const l = ac.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = 9000; sz = ac.createGain(); sz.gain.value = .2; s.connect(h).connect(l).connect(sz).connect(out); s.start();
+    ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = 0; const c = ac.createDynamicsCompressor(); out.connect(c).connect(ac.destination);
+    const b = noise = ac.createBuffer(1, ac.sampleRate * 4, ac.sampleRate), d = b.getChannelData(0); let e = .5; for (let i = 0; i < d.length; i++) { if (i % 220 === 0) e = e * .86 + Math.random() * .14 + (Math.random() < .02 ? .25 : 0); d[i] = (Math.random() * 2 - 1) * e; }
+    const s = ac.createBufferSource(); s.buffer = b; s.loop = true; const h = ac.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = 2600; const l = ac.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = 9000; sz = ac.createGain(); sz.gain.value = 0; s.connect(h).connect(l).connect(sz).connect(out); s.start(); mu = ac.createGain(); mu.gain.value = .5; mu.connect(out);
   };
   const pop = v => { const t = ac.currentTime + Math.random() * .1, o = ac.createBufferSource(), n = 220 + Math.random() * 500 | 0, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / n * 6); const g = ac.createGain(); g.gain.value = v; const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1800 + Math.random() * 3500; o.buffer = b; o.connect(f).connect(g).connect(out); o.start(t); };
-  return {
-    toggle() { if (!ac) init(); on = !on; ac.resume(); out.gain.setTargetAtTime(on ? 1 : 0, ac.currentTime, .15); return on; },
-    update(d, T) { if (!on) return; const k = 1 / (1 + d * d * .55), br = [12.4, 48].some(t => T > t && T < t + 3.2) ? 1.9 : 1; sz.gain.setTargetAtTime(.20 * k * br, ac.currentTime, .3); if (performance.now() > nxt) { nxt = performance.now() + 40 + Math.random() * 260; pop(.5 * k * Math.random()); } }
+  const env = (g, t, v, a, d) => { g.gain.setValueAtTime(1e-4, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(1e-4, t + a + d); };
+  const tone = (f, t, d, v, type = 'sine', to = 0, dst = out) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d); env(g, t, v, .006, d); o.connect(g).connect(dst); o.start(t); o.stop(t + d + .05); return o; };
+  const hiss = (t, d, v, f, type = 'highpass', dst = out) => { const o = ac.createBufferSource(), g = ac.createGain(), q = ac.createBiquadFilter(); o.buffer = noise; q.type = type; q.frequency.value = f; env(g, t, v, .012, d); o.connect(q).connect(g).connect(dst); o.start(t, Math.random() * 3); o.stop(t + d + .1); };
+  const taiko = (t, v, dst = out) => { tone(150, t, .34, v, 'sine', 52, dst); hiss(t, .07, v * .5, 700, 'lowpass', dst); }, kane = (t, v, dst = out) => { for (const [f, a] of [[2150, 1], [3370, .6], [4890, .35]]) tone(f, t, .16, v * a, 'sine', 0, dst); };
+  const P = [587, 659, 784, 880, 988, 1175, 1319, 1568], FX = {
+    place: t => { hiss(t, .75, .42, 2400); hiss(t, .18, .25, 900, 'bandpass'); }, flip: t => { hiss(t, .5, .32, 2900); tone(190, t, .07, .12, 'triangle', 120); }, coin: t => { tone(2637, t, .09, .07); tone(3520, t + .07, .28, .07); },
+    good: (t, n = 1) => { const k = Math.min(n - 1, 5); tone(P[k], t, .16, .13, 'triangle'); tone(P[k + 2], t + .09, .30, .13, 'triangle'); }, ok: t => tone(523, t, .16, .10, 'triangle'), bad: t => { tone(233, t, .20, .12, 'sawtooth', 208); tone(196, t + .20, .38, .13, 'sawtooth', 156); }, life: t => { hiss(t, .35, .22, 500, 'lowpass'); tone(330, t, .5, .10, 'triangle', 110); },
+    heal: t => [0, 2, 4, 5].forEach((i, k) => tone(P[i], t + k * .09, .3, .10, 'triangle')), bell: t => { taiko(t, .5); taiko(t + .28, .5); kane(t + .56, .06); taiko(t + .56, .6); }, end: t => { [0, .22, .44].forEach(x => taiko(t + x, .55)); [2, 4, 5, 7].forEach((i, k) => tone(P[i], t + .7 + k * .13, .5, .11, 'triangle')); }, fail: t => { taiko(t, .5); [5, 3, 2, 0].forEach((i, k) => tone(P[i] / 2, t + .3 + k * .22, .5, .11, 'triangle')); }
   };
+  // お囃子: 締太鼓と笛。8拍のくり返しを4つ
+  const FUE = ['5-545-32', '3-23532-', '5-675-54', '2-3-2---'], DR = 'x.xxx.x.', KN = 'x-x-xx-x';
+  const fue = (f, t, d) => { const o = ac.createOscillator(), g = ac.createGain(), l = ac.createOscillator(), lg = ac.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f * .97, t); o.frequency.exponentialRampToValueAtTime(f, t + .05); l.frequency.value = 5.8; lg.gain.value = f * .012; l.connect(lg).connect(o.frequency); g.gain.setValueAtTime(1e-4, t); g.gain.exponentialRampToValueAtTime(.055, t + .04); g.gain.setValueAtTime(.055, t + d * .7); g.gain.exponentialRampToValueAtTime(1e-4, t + d); o.connect(g).connect(mu); o.start(t); l.start(t); o.stop(t + d + .02); l.stop(t + d + .02); hiss(t, d * .8, .010, f * 2, 'bandpass', mu); };
+  const music = rush => { const now = ac.currentTime; if (bt < now) bt = now + .06; while (bt < now + .25) { const e = .235 - .05 * rush, i = beat % 8, b = (beat / 8 | 0) % 8, t = bt + (i % 2 ? .02 : 0); if (DR[i] === 'x') taiko(t, i ? .09 : .17, mu); if (KN[i] === 'x') kane(t, .007, mu); if (b < 4 || b > 5) { const L = FUE[b % 4], c = L[i]; if (c !== '-') { let n = 1; while (L[i + n] === '-') n++; fue(P[+c] * (b > 5 ? .5 : 1), t, e * n * .95); } } bt += e; beat++; } };
+  const api = {
+    get on() { return on; }, set(v) { if (!ac) { if (!v) return; init(); } on = v; ac.resume(); out.gain.setTargetAtTime(v ? 1 : 0, ac.currentTime, .12); }, hush(v) { if (ac && on) out.gain.setTargetAtTime(v ? 0 : 1, ac.currentTime, .08); },
+    fx(k, a) { if (on) FX[k]?.(ac.currentTime + .005, a); },
+    update(d, T) { if (!on) return; const k = 1 / (1 + d * d * .55), br = [12.4, 48].some(t => T > t && T < t + 3.2) ? 1.9 : 1; sz.gain.setTargetAtTime(.20 * k * br, ac.currentTime, .3); if (performance.now() > nxt) { nxt = performance.now() + 40 + Math.random() * 260; pop(.5 * k * Math.random()); } },
+    game(n, line, paused) { if (!on) return; sz.gain.setTargetAtTime(paused ? 0 : .012 + .026 * n, ac.currentTime, .2); if (paused) return; if (n && performance.now() > nxt) { nxt = performance.now() + (60 + Math.random() * 420) / Math.sqrt(n); pop(.28 * Math.random()); } music(Math.max(0, Math.min(1, (line - 3) / 5))); }
+  }; return api;
 }

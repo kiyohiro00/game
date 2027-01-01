@@ -141,7 +141,7 @@ def props(hs, RX, t):
         if t0-.1 < t < t0+3.2:
             def fl(n, sd): p, F = hs[n].grip(sd, RX[n]); return p+F[:, 0]*.075-F[:, 1]*.004, np.stack([F[:, 0], F[:, 2], -F[:, 1]], 1)
             v = (*lerpf(fl(g, 'l'), fl('woman', 'l'), ss((t-t0-1.35)/.4)), 1)
-    o['bill'] = v; tn = {}
+    o['grill'] = (np.zeros(3), np.eye(3), 1); o['bill'] = v; tn = {}
     for t0, j in [(1., 2), (3.6, 5), (6.2, 8), (8.8, 11), (22.6, 2), (25.2, 5), (27.8, 8), (33.2, 11), (57.4, 5), (59.8, 8)]: tn[j] = tn.get(j, 0)+np.pi*ss((t-t0-.5)/1.0)
     for j in TURN: a = tn.get(j, 0); up = .016*np.sin(np.pi*(a/np.pi % 1)); y = nrm(A(-.02, -1, -.0)); p, F = frame((TX(j)+.004, .455+.15+.085, .9415+up), y); o[f'turn{j}'] = (p, rot(y, a)@F, 1)
     return o
@@ -150,7 +150,7 @@ def solve(hs, t):
     for n, h in hs.items(): a, b = SPAN[n]; RX[n] = h.pose(FN[n](h, float(np.clip(t, a, b))))
     return RX, props(hs, RX, t)
 def on(n, t): return SPAN[n][0] <= t <= SPAN[n][1]
-def export(hs, out):
+def export(hs, out, extra=None):
     """15コマ/秒の骨の回転を int16 で書き出す"""
     N = int(T*FPS); names = list(hs); Q = {n: np.zeros((N, H.NB, 4)) for n in names}; X = {n: np.zeros((N, 3)) for n in names}; pr = {}
     for i in range(N):
@@ -167,4 +167,5 @@ def export(hs, out):
         for k, b in enumerate(H.BONES): q = Q[n][:, k]; mv = np.abs(q-q[0]).max() > .002; tr[b] = [put(q) if mv else put(q[:1]), int(mv)]
         meta['actors'][n] = dict(rot=tr, pos=put(X[n]/16), span=SPAN[n])
     for k, d in pr.items(): d = np.array(d); meta['props'][k] = dict(pos=put(d[:, :3]/16), rot=put(d[:, 3:7]), vis=[int(v) for v in d[:, 7]] if d[:, 7].min() < 1 else 1)
+    if extra: meta['game'] = extra(put)
     np.concatenate(buf).tofile(out+'/anim.bin'); json.dump(meta, open(out+'/anim.json', 'w'), separators=(',', ':')); print('anim', off*2/1e6, 'MB', len(names)); return Q, X, pr

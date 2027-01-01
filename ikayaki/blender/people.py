@@ -70,7 +70,7 @@ class Person:
         if posed: V = s.h.unskin(V, W, s.RX)
         s.out.append(dict(name=name, V=np.asarray(V, np.float32), F=F, W=W, mat=m, uv=np.zeros((len(V), 2), np.float32) if uv is None else np.asarray(uv, np.float32), morph=morph, col=col, nor=nor))
     # ---- 体 --------------------------------------------------------
-    def body(s, skin, tint=(1, 1, 1), forearm=0., legs=False, brow='eyebrow004', eyes='brown_eye', slit=.0, hairline=None, gloved=False):
+    def body(s, skin, tint=(1, 1, 1), forearm=0., legs=False, brow='eyebrow004', eyes='brown_eye', slit=.0, hairline=None, gloved=False, browtilt=0.):
         h = s.h; V = h.V; W = h.W; arm = W[:, sum(ARM, [])].sum(1); hand = W[:, [H.BI[b] for b in H.BONES if b.split('_')[0] in ('hand', 'index', 'middle', 'ring', 'pinky', 'thumb')]].sum(1); fa = np.zeros(len(V))
         for sd in 'lr': a, b = h.h('lowerarm_'+sd), h.h('hand_'+sd); sg = 1 if sd == 'l' else -1; t = (V-a)@(b-a)/((b-a)@(b-a)); fa = np.maximum(fa, np.where((sg*V[:, 0] > .15) & (arm+hand > .6), t, -9))
         zc = h.jc['joint-neck'][2]-.055*h.height/1.6; keep = ((V[:, 2] > zc) & (np.abs(V[:, 0]) < np.where(V[:, 2] < h.jc['joint-neck'][2]+.02, .085, .2))) | (hand > .3) | (fa > 1-forearm-.12); keep &= ~((V[:, 0] < -.15) & bool(gloved)); ids, uv, F = h.part(('body',), keep)
@@ -79,7 +79,7 @@ class Person:
         for sd in ('left', 'right'): i, d = H.target(f'expression/units/asian/eye-{sd}-closure'); M[i] += d
         M = H.AX(M)*h.scale; V = V+M*slit; s.lid = M*(1-slit); s.add('skin', V[ids], F, W[ids], dict(skin=skin, tint=tint, hairline=hairline), uv, morph=s.lid[ids]); s.ids = ids; s.HV = V
         for path, m in ((f'eyes/HighPolyEyes', dict(tex=eyes)), ('eyelashes/eyelashes02', dict(tex='lash')), ('eyebrows/'+brow, dict(tex=brow))):
-            v0 = h.V; h.V = V; v, uv, F, w = h.proxy(path); h.V = V+s.lid; v2 = h.proxy(path)[0]; h.V = v0; s.add(path.split('/')[0], v, F, w, m, uv, morph=None if 'eyes/' in path else v2-v)
+            v0 = h.V; h.V = V; v, uv, F, w = h.proxy(path); h.V = V+s.lid; v2 = h.proxy(path)[0]; h.V = v0; tl = browtilt*(.034-np.abs(v[:, 0])) if 'brows/' in path else 0; s.add(path.split('/')[0], v+np.outer(tl, [0, 0, 1]) if browtilt and 'brows/' in path else v, F, w, m, uv, morph=None if 'eyes/' in path else v2-v)
     # ---- 服 --------------------------------------------------------
     def suit(s):
         h = s.h; ids, _, F = h.part(('helper-tights',)); v = h.V[ids]; V, F, W = weld(v, F, h.W[ids]); V = smooth(V, F, 2)
@@ -244,7 +244,32 @@ class Person:
         V2 = np.stack([Q-sd*w/2, Q+sd*w/2], 2).reshape(-1, 3); k = (np.arange(n)*8)[:, None]; F2 = np.concatenate([np.stack([k[:, 0]+2*i, k[:, 0]+2*i+1, k[:, 0]+2*i+3, k[:, 0]+2*i+2], 1) for i in range(3)]); W = np.zeros((len(V2), H.NB)); W[:, H.BI['head']] = 1; C = np.repeat(np.array(lin(col))[None]*q.uniform(.6, 1.5, n)[:, None], 8, 0); nn = nrm(np.repeat(up.reshape(-1, 3), 2, 0)+np.repeat(sd.reshape(-1, 3), 2, 0)*np.tile([[-.5], [.5]], (len(V2)//2, 1)))
         s.add('hair', V2, [tuple(f) for f in F2], W, dict(hair=1), np.zeros((len(V2), 2)), col=np.clip(C, 0, 1), nor=nn)
         u, v = np.meshgrid(np.linspace(0, 2*np.pi, 25), np.linspace(.02, np.pi-.02, 13)); G = np.stack([np.cos(u)*np.sin(v), np.cos(v), np.sin(u)*np.sin(v)], -1).reshape(-1, 3); Vc = o+G*S*.97; f = [tuple(x) for x in gridf(25, 13)]; f = f if np.einsum('ij,ij->', normals(Vc, f), G) > 0 else [x[::-1] for x in f]; W = np.zeros((len(Vc), H.NB)); W[:, H.BI['head']] = 1; s.add('buncore', Vc, f, W, dict(mat='hairtie'), np.zeros((len(Vc), 2)))
-    def hairmesh(s, n, tint): v, uv, F, w = s.h.proxy('hair/'+n); s.add('hairmesh', v, F, w, dict(tex=n, tint=tint, hairmesh=1), uv)
+    def longhair(s, n=6200, col='#3b251a', part=-.014, zend=1.055, seed=3, seg=15, width=.0011):
+        """胸の下まである長い髪。頭に沿わせてとかし, 前の束は胸元へ, 残りは背中へ落とす(服とぶつかる所は外へ押し出す)"""
+        r = np.random.RandomState(seed); h = s.h; R, X = s.RX; ih = H.BI['head']; toW = lambda P: (P-h.H[ih])@R[ih].T+X[ih]; ids, _, F = h.part(('body',), h.W[:, ih] > .5); V = s.HV[ids]; T = tri(F); c0, e0, top0 = s.headframe(); f = s.scalp(V, HL_W); ear = np.isin(ids, s.ears()); ok = (f[T].max(1) > 0) & ~ear[T].any(1); T = T[ok]
+        ar = np.linalg.norm(np.cross(V[T[:, 1]]-V[T[:, 0]], V[T[:, 2]]-V[T[:, 0]]), axis=1); k = r.choice(len(T), n*2, p=ar/ar.sum()); a, b = r.rand(2, n*2); q = a+b > 1; a[q], b[q] = 1-a[q], 1-b[q]; P = V[T[k, 0]]*(1-a-b)[:, None]+V[T[k, 1]]*a[:, None]+V[T[k, 2]]*b[:, None]; P = P[s.scalp(P, HL_W)+r.randn(len(P))*.0025 > .001][:n]; n = len(P)
+        PV, PF, PW, o = [], [], [], 0                                # ぶつかる相手: 基本姿勢の肌と服
+        for x in s.out:
+            if x['name'] in ('skin', 'sweater', 'neckrib', 'apron', 'aprhem', 'strap'): v = h.skin(x['V'].astype(float), x['W'], s.RX); PV.append(v); PW.append(x['W']); PF += [tuple(int(i)+o for i in t) for t in tri(x['F'])]; o += len(v)
+        PV, PW = np.concatenate(PV), np.concatenate(PW); tree = bvh(PV, PF); c = toW(c0); up = R[ih]@np.array([0, 0, 1.]); ze = toW(e0)[2]; zs = X[H.BI['upperarm_l']][2]; cx = X[H.BI['neck_01']][0]; side = np.where(P[:, 0]+r.randn(n)*.0015 > part, 1., -1.); yr = P[:, 1]-c0[1]; az = np.degrees(np.arctan2(np.abs(P[:, 0]), -yr)); hz = np.clip((P[:, 2]-e0[2])/(top0-e0[2]), -1, 1); front = az+r.randn(n)*7+np.clip(hz, 0, 1)*18 < 74; rk = np.clip((az-60)/120, 0, 1)
+        u = r.rand(n); tx = np.where(front, side*(.064+.036*u), side*(.094*(1-rk)**.9+.018*r.randn(n))); lay = np.where(front, .004+.016*r.rand(n)**1.3, .004+.024*r.rand(n)**1.2); cur = toW(P); bk = np.clip((az-62)/50, 0, 1); D = np.stack([side*(1.15-.95*bk), .75+.25*bk, -.35-.15*bk], 1)@R[ih].T
+        ch = np.floor(np.stack([tx*190, lay*150, front*3.], 1)).astype(int); hs = np.array([[hash((*t, j)) % 9973/9973. for j in range(3)] for t in ch]); _, N, _ = nearest(tree, cur); N = nrm(N*np.sign(np.einsum('ij,ij->i', N, cur-c))[:, None]); d = nrm(D-N*np.einsum('ij,ij->i', D, N)[:, None]+N*.25); pts = [cur-N*.001]; ds = .020; hl = .0025+.011*r.rand(n)**1.2
+        for i in range(36):
+            z = cur[:, 2]; zt = np.where(front, ze-.045, ze+.01); w = np.clip((zt-z)/(zt-zs-.02), 0, 1); w = w*w*(3-2*w); lat = np.clip((.080-side*(cur[:, 0]-c[0]))/.045, 0, 1)*front*(z > ze-.075)*np.clip((c[1]+.030-cur[:, 1])/.05, 0, 1); low = np.clip((zs+.03-z)/.06, 0, 1); ty = np.where(front, c[1]-.105, c[1]+.10); tx_ = cx+tx*(1+.10*np.sin(z*9+hs[:, 0]*6)); want = np.stack([(tx_-cur[:, 0])*9*w, (ty-cur[:, 1])*9*w*(1-low*np.where(front, .75, .2)), -np.ones(n)], 1); wl = np.stack([side*1.7, .85+0*z, -.30+0*z], 1); want = nrm(want)*(1-lat[:, None])+nrm(wl)*lat[:, None]; d = nrm(d*.52+nrm(want)*.48); cur = cur+d*ds
+            q, nn, _ = nearest(tree, cur); dist = np.einsum('ij,ij->i', cur-q, nn); L = np.where(z > ze-.07, hl, lay*(.35+.65*low)+.002); near = np.linalg.norm(cur-q, axis=1) < .05; push = np.where(near, np.maximum(L-dist, 0), 0); cur = cur+nn*push[:, None]; m = push > 0; d[m] = nrm(d[m]-nn[m]*np.minimum(np.einsum('ij,ij->i', d[m], nn[m]), 0)[:, None]*.9); pts.append(cur.copy())
+        Q = np.stack(pts, 1); ya = X[H.BI['upperarm_l']][1]; lowz = Q[..., 2] < zs+.045; bad = ((Q[..., 1] < ya+.012) & lowz & ~front[:, None]).any(1) | ((abs(Q[..., 0]-cx) > .150) & lowz).any(1) | ((abs(Q[..., 0]-cx) < .045) & (Q[..., 2] < ze-.10) & front[:, None]).any(1); g = ~bad; Q, front, hs, ch, side = Q[g], front[g], hs[g], ch[g], side[g]; n = int(g.sum())      # 首の前へ回った毛と, 腕の方へ広がった毛は除く
+        ze_ = zend+.035*hs[:, 1]+r.randn(n)*.012+np.where(front, .0, -.02); O = np.zeros((n, seg+1, 3))
+        for i in range(n):                                       # 毛先の高さで切って, 長さで割りなおす
+            p = Q[i]; j = np.nonzero(p[:, 2] < ze_[i])[0]; p = p[:j[0]+1] if len(j) else p; l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]; g = l[-1]*(np.linspace(0, 1, seg+1)**1.0); O[i] = np.stack([np.interp(g, l, p[:, a]) for a in range(3)], 1)
+        key = {}; [key.setdefault(tuple(t), []).append(i) for i, t in enumerate(ch)]; t = np.linspace(0, 1, seg+1)[:, None]   # 毛先へ向かって束にまとめる
+        for v in key.values(): m = O[v].mean(0); g = hs[v[0]]; O[v] = O[v]+(m-O[v])*(.50*t**2.2)+np.array([1, .5, 0])*(.006*np.sin(t*7+g[2]*6.3)*t**1.4)
+        tg = np.gradient(O, axis=1); flat = O.reshape(-1, 3); q, nn, fc = nearest(tree, flat); Z = flat[:, 2]; kz = np.clip((ze-.06-Z)/(ze-.06-zs), 0, 1)[:, None]; on = nrm(flat-c)*(1-kz)+nn*kz; on = nrm(on).reshape(n, seg+1, 3); sd = nrm(np.cross(tg, on)); sd = nrm(sd+on*(r.randn(n)*.45)[:, None, None]); wd = width*np.interp(np.linspace(0, 1, seg+1), [0, .1, .8, 1], [.8, 1.1, 1., .3])[None, :, None]*r.uniform(.7, 1.3, n)[:, None, None]
+        V2 = np.stack([O-sd*wd/2, O+sd*wd/2], 2).reshape(-1, 3); m = 2*(seg+1); base = np.arange(n)*m; F2 = np.concatenate([np.stack([base+2*i, base+2*i+1, base+2*i+3, base+2*i+2], 1) for i in range(seg)]); arm = sum(ARM, []); PF_ = np.array(PF); WB = PW[PF_[fc]].mean(1); ex = WB[:, arm].sum(1); WB[:, arm] = 0; WB[:, H.BI['spine_03']] += ex; WB /= WB.sum(1, keepdims=True)
+        kw = np.clip((ze-.075-Z)/(ze-.075-zs+.015), 0, 1); kw = (kw*kw*(3-2*kw))[:, None]; W = WB*kw; W[:, ih] += (1-kw[:, 0]); W = np.repeat(W/W.sum(1, keepdims=True), 2, 0); C = np.array(lin(col))[None]*(r.uniform(.65, 1.45, n)*(.8+.4*hs[:, 0]))[:, None]; C = np.repeat(C, m, 0)*np.tile(np.repeat(np.linspace(.8, 1.25, seg+1), 2), n)[:, None]; N2 = nrm(np.repeat(on.reshape(-1, 3), 2, 0)+np.repeat(sd.reshape(-1, 3), 2, 0)*np.tile([[-.5], [.5]], (len(V2)//2, 1)))
+        for x in s.out:                                          # 背中のひもは髪の下に隠れるので, 髪のすき間からのぞく所だけ省く
+            if x['name'] == 'strap': v = h.skin(x['V'].astype(float), x['W'], s.RX); hid = (v[:, 1] > ya+.015) & (v[:, 2] > 1.07) & (v[:, 2] < zs+.02); x['F'] = [f for f in x['F'] if not hid[list(f)].all()]
+        M = np.einsum('nb,bij->nij', W, h.mats(*s.RX)); N0 = nrm(np.einsum('nji,nj->ni', M[:, :, :3], N2)); s.add('hair', V2, [tuple(int(i) for i in q) for q in F2], W, dict(hair=2), np.zeros((len(V2), 2)), posed=True, col=np.clip(C, 0, 1), nor=N0); print('longhair', n, 'front', int(front.sum()), 'zmin', O[..., 2].min())
+    def hairmesh(s, n, tint, name=None): v, uv, F, w = s.h.proxy('hair/'+n); s.add('hairmesh', v, F, w, dict(tex=n, tint=tint, hairmesh=1, name=name or n), uv)
     # ---- マスク・眼鏡 ----------------------------------------------
     def mask(s, low=0.):
         h = s.h; c, e, top = s.headframe(); ids, _, F = h.part(('body',), h.W[:, H.BI['head']] > .3); V = s.HV[ids]; t = bvh(V, F); nose = V[np.argmin(V[:, 1])]; chin = h.jc['joint-jaw'] if 'joint-jaw' in h.jc else None; zt = e[2]-.012-low; f_ = V[(np.abs(V[:, 0]) < .012)]; zb = e[2]-.112*h.height/1.62; nu, nv = 41, 30; u = np.linspace(-1, 1, nu); v = np.linspace(0, 1, nv); G = np.zeros((nv, nu, 3)); R = np.zeros((nv, nu)); A = np.zeros((nv, nu)); Z = np.zeros((nv, nu))
@@ -293,13 +318,12 @@ def pose_old(h):
 
 def woman():
     s = Person('woman', 1.585, pose_woman, gender=0., age=.66, weight=.56, muscle=.42, height=.40, extra=[('head/head-round', .7), ('head/head-fat-incr', .35), ('cheek/l-cheek-volume-incr', .25), ('cheek/r-cheek-volume-incr', .25), ('neck/neck-scale-horiz-incr', .2), ('torso/torso-scale-horiz-decr', .55), ('torso/measure-shoulder-dist-decr', .75), ('arms/l-upperarm-fat-decr', .4), ('arms/r-upperarm-fat-decr', .4)])
-    s.body('middleage_asian_female', (1.0, .94, .90), forearm=.56, brow='eyebrow001', slit=.04, hairline=(HL_W, '#17120f', .93)); s.hairmesh_ = None
-    s.strands(HL_W, 9000, lambda az, z: .013+.013*np.clip(z, 0, 1), '#120e0c', whorl=(0, .055, .09), flow='back', lift=.10, wave=.05, gap=.0022, seg=3, jit=.22, seed=3, droop=.1); s.bun()
+    s.body('middleage_asian_female', (1.0, .94, .90), forearm=.56, brow='eyebrow001', browtilt=.06, slit=.04, hairline=(HL_W, '#17120f', .93)); s.hairmesh_ = None
     knit = dict(mat='knit_navy'); P, F, W, Vr = s.garment('sweater', knit, sleeve=1.52, hem=.555, neck=.004, ease=(.016, .017, .013), frames=60, settle=26, mass=.3, ten=14, bend=1.2)
     l = max((q for q in loops(F)), key=lambda q: P[q][:, 2].mean()); s.ribbon('neckrib', dict(mat='rib_navy'), P[l], (-.012, .020), (P, F, W), off=.002, thick=.004, side=side_down(P, F, l))
     for q in loops(F):                                       # 袖口はたくし上げて溜まった折り返し
         if q is not l and P[q][:, 2].std() < .2 and abs(P[q][:, 0].mean()) > .12: s.ribbon('cuff', knit, P[q], (-.004, .036), (P, F, W), off=.004, thick=.007, side=side_in(P, F, q), rows=7)
-    apron(s, P, F, W); s.pants(dict(mat='pants_black'), ease=(.012, .02, .035), frames=40, settle=16, mass=.3, ten=14, bend=1.); s.shoes('shoes04'); s.mask(low=.003); return s
+    apron(s, P, F, W); s.pants(dict(mat='pants_black'), ease=(.012, .02, .035), frames=40, settle=16, mass=.3, ten=14, bend=1.); s.shoes('shoes04'); s.mask(low=.003); s.longhair(); return s
 def cent(P, F, l):
     """縁のループから布の内側へ向かう平均の向き"""
     L = set(int(i) for i in l); c = np.array([P[[j for j in q if j not in L]].mean(0) for q in F if len(set(q) & L) == 2 and any(j not in L for j in q)]); return c.mean(0)
@@ -374,7 +398,7 @@ def old():
 def standing(h): P = H.neutral(h, spread=.095); return P
 def guest(name, tall, top, bottom, shoes, skin, hair, seed, sleeve=1.93, hem=.50, ease=(.020, .020, .016), wide=0., band=None, mask=False, stripe=False, **k):
     s = Person(name, tall, standing, **k); s.body(skin, (1., .97, .95), forearm=.18, brow='eyebrow00'+('2' if k['gender'] else '7'), slit=.1, hairline=(HL_M if k['gender'] else HL_W, '#15110f', .92))
-    if 'mesh' in hair: s.hairmesh(hair['mesh'], hair.get('tint', (.35, .33, .33))); s.strands(HL_W, 2500, lambda az, z: .05, hair.get('col', '#14100e'), lift=.12, wave=.05, gap=.006, seg=5, seed=seed, droop=.5, part=.01, jit=.2)
+    if 'mesh' in hair: s.hairmesh(hair['mesh'], hair.get('tint', (.35, .33, .33)), hair.get('name')); s.strands(HL_W, 2500, lambda az, z: .05, hair.get('col', '#14100e'), lift=.12, wave=.05, gap=.006, seg=5, seed=seed, droop=.5, part=.01, jit=.2)
     else: s.strands(HL_M, 8000, hair['len'], hair['col'], whorl=hair.get('whorl', (.01, .05, .10)), lift=hair.get('lift', .4), wave=.2, gap=.006, seg=5, seed=seed, jit=.5, droop=hair.get('droop', .3), width=.0010)
     m = dict(mat=top); P, F, W, Vr = s.garment('top', m, sleeve=sleeve, hem=hem, neck=.006, ease=ease, frames=40, settle=26, mass=.3, ten=14, bend=1.4); l = max(loops(F), key=lambda q: P[q][:, 2].mean()); s.ribbon('neckrib', dict(mat=band or top), smooth_loop(P[l], 2), (-.016, .020), (P, F, W), off=.002, thick=.005, side=_side(P, F, l), rows=5)
     for q in loops(F):
@@ -391,6 +415,8 @@ CAST = dict(woman=woman, cook=cook, old=old,
     guest1=lambda: guest('guest1', 1.74, 'knit_black', 'pants_charcoal', ('shoes05',), 'young_asian_male', dict(len=lambda a, z: .055, col='#120e0c'), 11, wide=.35, gender=1., age=.5, weight=.45, muscle=.5, height=.55),
     guest2=lambda: guest('guest2', 1.71, 'sweat_gray', 'pants_navy', ('shoes06',), 'young_asian_male', dict(len=lambda a, z: .045+.02*z, col='#1b1411', droop=.2, lift=.5), 12, wide=.25, gender=1., age=.52, weight=.52, muscle=.5, height=.5),
     guest3=lambda: guest('guest3', 1.60, 'jersey_black', 'pants_black', ('shoes05',), 'young_asian_female', dict(mesh='long01', tint=(.26, .24, .25)), 13, stripe=True, mask=True, gender=0., age=.5, weight=.45, muscle=.45, height=.5),
-    guest4=lambda: guest('guest4', 1.62, 'coat_beige', 'pants_charcoal', ('shoes04',), 'middleage_asian_female', dict(mesh='bob01', tint=(.5, .42, .38)), 14, hem=.40, ease=(.030, .026, .026), gender=0., age=.60, weight=.55, muscle=.45, height=.5))
+    guest4=lambda: guest('guest4', 1.62, 'coat_beige', 'pants_charcoal', ('shoes04',), 'middleage_asian_female', dict(mesh='bob01', tint=(.5, .42, .38)), 14, hem=.40, ease=(.030, .026, .026), gender=0., age=.60, weight=.55, muscle=.45, height=.5),
+    guest5=lambda: guest('guest5', 1.65, 'parka_olive', 'pants_gray', ('shoes04',), 'old_asian_male', dict(len=lambda a, z: .030+.012*z, col='#8d877e', droop=.25, lift=.35), 15, hem=.46, ease=(.026, .026, .026), gender=1., age=.88, weight=.55, muscle=.42, height=.45),
+    guest6=lambda: guest('guest6', 1.57, 'knit_red', 'pants_navy', ('shoes05',), 'young_asian_female', dict(mesh='bob01', name='bob02', tint=(.27, .22, .21)), 16, ease=(.022, .022, .018), gender=0., age=.5, weight=.48, muscle=.42, height=.48))
 if __name__ == '__main__':
     reset(); d = sys.argv[-2]; s = CAST[sys.argv[-1]](); s.save(d)
