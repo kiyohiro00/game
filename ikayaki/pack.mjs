@@ -10,9 +10,10 @@ const add = b => { const p = (4 - off % 4) % 4; if (p) { chunks.push(new Uint8Ar
 const bin = (n, k) => { const b = readFileSync(`${raw}/${n}.${k}.bin`); return k === 'index' ? new Uint32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)) : new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
 const ERR = { ground: .0035, stall_lm: .0011, env_lm: .003, env_vc: .004, stall_vc: .0007, food_vc: .00045, food_lm: 0 }, only = (process.env.IKA_ERR || 1) * 1;
 for (const m of man.meshes) {
-  const A = {}; for (const k in m.attrs) A[k] = bin(m.name, k); let ix = A.index, n = m.n; T0 += ix.length / 3; const g = Object.keys(ERR).find(k => m.name.startsWith(k)); let e = g ? ERR[g] : m.kind === 'skin' && !/hair|hm_|skin_|eye|lash|brow|lens/.test(m.name) ? .0003 : 0; if (m.kind.startsWith?.('prop')) e = .0003;
+  const A = {}; for (const k in m.attrs) A[k] = bin(m.name, k); let ix = A.index, n = m.n; T0 += ix.length / 3; const g = Object.keys(ERR).find(k => m.name.startsWith(k)); let e = g ? ERR[g] : m.kind === 'skin' && !/hair|hm_|skin_|eye|lash|brow|lens/.test(m.name) ? .0003 : 0; if (m.kind.startsWith?.('prop')) e = m.name.includes('grill') ? .0006 : .0003;
+  if (m.lod) e = /hair$|lash|brow/.test(m.name) ? 0 : /skin_/.test(m.name) ? .0016 : /eye|mask|lens/.test(m.name) ? .0012 : /hm_/.test(m.name) ? .002 : .0032;     // 行列に並ぶお客さんは遠くに小さく写る
   if (/foliage|stone|leaf|twig|lacq/.test(m.mat)) e = 0;
-  if (e && ix.length > 900) {                                 // 見た目(法線・色・明るさ)を守りながら減らす
+  if (e && ix.length > (m.lod ? 300 : 900)) {                                 // 見た目(法線・色・明るさ)を守りながら減らす
     const sc = S.getScale(A.position, 3), K = [['normal', 3, 1.5 * e], ['uv', 2, .12], ['uv1', 2, .9], ['color', 3, 2.5 * e], ['bake', 3, 5 * e]].map(p => [p[0], p[1], p[2] / sc]), parts = K.filter(p => A[p[0]]), st = parts.reduce((a, p) => a + p[1], 0), at = new Float32Array(n * st), w = []; let o = 0;
     for (const [k, c, ww] of parts) { for (let i = 0; i < n; i++) for (let j = 0; j < c; j++) at[i * st + o + j] = A[k][i * c + j]; for (let j = 0; j < c; j++) w.push(ww); o += c; }
     ix = S.simplifyWithAttributes(ix, A.position, 3, at, st, w, null, 0, e * only / sc * 1, [])[0];
@@ -24,6 +25,7 @@ for (const m of man.meshes) {
   for (const [k, c] of [['position', 3], ['uv', 2], ['uv1', 2]]) if (A[k]) { const [lo, sz] = rng(k, c); enc(k, take(k, c, c === 3 ? 4 : 2, (v, j) => Math.round((v - lo[j]) / sz[j] * 65535), Uint16Array), 0, { lo, sz }); }
   enc('normal', take('normal', 3, 4, v => Math.round(Math.max(-1, Math.min(1, v)) * 127), Int8Array)); for (const k of ['color', 'bake']) if (A[k]) enc(k, take(k, 3, 4, v => Math.round(Math.max(0, Math.min(1, k === 'color' ? Math.sqrt(v) : v)) * 255), Uint8Array));
   if (A.joints) { enc('joints', take('joints', 4, 4, v => v, Uint8Array)); const w = take('weights', 4, 4, v => Math.round(v * 255), Uint8Array); for (let i = 0; i < nu; i++) { let s = 0; for (let j = 0; j < 4; j++) s += w[i * 4 + j]; w[i * 4] += 255 - s; } enc('weights', w); }
+  if (A.p2) { const k = A.p2.reduce((a, v) => Math.max(a, Math.abs(v)), 0); enc('p2', take('p2', 3, 4, v => Math.round(v / k * 32767), Int16Array), 0, { k }); enc('n2', take('n2', 3, 4, v => Math.round(Math.max(-1, Math.min(1, v)) * 127), Int8Array)); for (const c of ['c0', 'c1', 'c2', 'c3', 'th']) enc(c, take(c, 3, 4, v => Math.round(Math.max(0, Math.min(1, c === 'th' ? v : Math.sqrt(v))) * 255), Uint8Array)); }
   if (A.morph) enc('morph', take('morph', 3, 4, v => Math.round(Math.max(-1, Math.min(1, v / .03)) * 32767), Int16Array), 0, { k: .03 });
   d.ix = add(E.encodeIndexBuffer(new Uint8Array(ix.buffer, ix.byteOffset, ix.byteLength), ix.length, 4)); m.d = d; if (process.env.IKA_LOG) (globalThis.LG ||= []).push([ix.length / 3, A.index.length / 3, m.name]); delete m.attrs; delete m.n; delete m.tris; T1 += ix.length / 3; V1 += nu;
 }

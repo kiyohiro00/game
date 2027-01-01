@@ -1,4 +1,6 @@
 // 視点: eye/at は Blender の座標(m, Zが上)。fov は縦の画角, ar はその画角を決めたときの縦横比, wide は横長の画面での画角
+export const TITLE = { id: 'title', eye: [.06, -2.50, 1.50], at: [.03, .35, 1.02], fov: 54, ar: .9 };
+export const TITLE_W = { id: 'title', eye: [-.66, -2.55, 1.50], at: [-.62, .35, 1.26], fov: 50, ar: 1.2 };              // 横長の画面: 左に文字, 右に屋台
 export const VIEWS = [
   { id: 'photo', name: '写真の位置', eye: [.561, -6.824, 1.482], at: [.50, -.20, 1.10], fov: 58, wide: 33, ar: .75, tour: 1 },
   { id: 'near', name: '屋台の前', eye: [.15, -2.75, 1.55], at: [.02, .35, 1.22], fov: 50, ar: 1.0, tour: 1 },

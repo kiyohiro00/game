@@ -11,11 +11,11 @@ writeFileSync(here + '/index.html', `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>いか焼きの屋台 ― リアル3D</title>
-<meta property="og:title" content="いか焼きの屋台 ― リアル3D">
+<title>いか焼きの屋台 ― 焼いて手わたす屋台ゲーム</title>
+<meta property="og:title" content="いか焼きの屋台 ― 焼いて手わたす屋台ゲーム">
 <meta property="og:image" content="https://kiyohiro00.github.io/game/ikayaki/thumb.jpg">
 <meta name="theme-color" content="#0b0a0d">
-<meta name="description" content="夜の縁日のいか焼き屋台を、写真をもとに実寸で起こした3D。3人が焼いて、お代を受け取り、道ゆく人に手わたします。">
+<meta name="description" content="夜の縁日のいか焼き屋台で遊ぶ3Dゲーム。生焼けでも焼きすぎてもクレーム。6本まで同時に焼き、行列があふれる前に、ちょうどいい焼き色で手わたします。">
 <link rel="icon" href="${icon}">
 ${page.slice(0, cut).trim()}
 </head>
