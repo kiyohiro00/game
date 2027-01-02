@@ -26,6 +26,12 @@ export const STAGES = [
     W: 7.4, plats: [[-3.6, 2.4, 2.4], [3.6, 2.4, 2.4], [0, 5.1, 4.2]],
     spawn: [-4.8, 4.8, -1.7, 1.7],
   },
+  {
+    key: 'miyazaki', name: '宮崎の海べ', gim: '海からの大波と、完熟フルーツ',
+    desc: 'ヤシの木と、しま模様の岩の海べ。大波は足場かジャンプでよける。波がひくと、おいしいものが残る。',
+    W: 7.3, plats: [[-4.5, 2.35, 2.7], [3.5, 2.7, 3.9], [-.5, 4.9, 2.6]],
+    spawn: [-4.7, 4.7, -1.7, 1.7],
+  },
 ];
 export const BLAST = { x: 15.5, top: 12.5, bot: -7.5 };
 export const DEPTH = 1.9; // 本床の厚み
@@ -101,6 +107,14 @@ export function stepStage(S, cfg, api) {
     else if (G.ph === 'on') {
       G.pt++; if (G.fort === 'housaku' && G.pt % 45 === 10 && G.pt < 400) api.item();
       if (G.pt > 720) { G.ph = ''; G.pt = 0; G.fort = ''; api.emit('gim', { k: 'fortuneEnd' }); }
+    }
+  } else if (key === 'miyazaki') { // 大波：左右どちらかから、床の上を流れていく
+    if (G.ph === '') { if (G.t % 1260 === 640) { G.ph = 'wave'; G.pt = 0; G.a = rnd(S) < .5 ? -1 : 1; G.b = -G.a * 13; api.emit('gim', { k: 'waveReady', a: G.a }); } }
+    else {
+      G.pt++; if (G.pt === 90) api.emit('gim', { k: 'wave', a: G.a });
+      if (G.pt >= 90) { G.b += G.a * .15; const x = G.b, a = G.a; api.hazard(f => Math.abs(f.x - x) < 1.1 && f.y < 1.5 && f.y > -2, { d: 7, a: 52, b: 56, k: .42, el: 'water', cd: 70, x: x - a * 6, y: .4 }); }
+      if (G.pt === 285 || G.pt === 300) api.item();
+      if (G.pt > 305) { G.ph = ''; G.pt = 0; G.b = 0; }
     }
   }
 }

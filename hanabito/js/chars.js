@@ -184,9 +184,9 @@ export const CHARS = [
   },
   {
     key: 'souma', name: 'そうま', kana: 'バレー部の中学生', type: '激怒', color: '#2e62f0', color2: '#ffd83a', lv: 2,
-    desc: '強烈なサーブと、自分でトスして打つスパイク。クレーンゲームは300円まで。お金がなくなると…激怒して大あばれ！',
-    sp: { N: ['フローターサーブ', '長押しでジャンプサーブ'], S: ['クレーンキャッチ', '100円でつかむ。3回で激怒'], U: ['高速ブロック', '両手をあげて高く跳ぶ'], D: ['レシーブ＆トス', '弾を返す。上げた球は打てる'], ult: ['バーサーカーモード', '10秒間、いかりで大あばれ'] },
-    stat: [4, 4, 3], w: .62, h: 1.58, weight: 103, form: { spd: 1.24, pow: 1.26, len: 600, arm: 74, hot: 1 },
+    desc: '強烈なサーブと、トスして打つスパイク。クレーンゲームでお財布が空っぽになると、神々をこえる「鬼神」に！',
+    sp: { N: ['フローターサーブ', '長押しでジャンプサーブ'], S: ['クレーンキャッチ', '100円でつかむ。3回で鬼神に'], U: ['高速ブロック', '両手をあげて高く跳ぶ'], D: ['レシーブ＆トス', '弾を返す。上げた球は打てる'], ult: ['バーサーカーモード', '10秒間、いかりで大あばれ'] }, ult3: '鬼神降臨', god: '神技',
+    stat: [4, 4, 3], w: .62, h: 1.58, weight: 103, form: { spd: 1.24, pow: 1.26, len: 600, arm: 74, hot: 1 }, form2: { spd: 1.4, pow: 1.4, len: 720, arm: 185, hot: 1, god: 1, wt: 150 },
     walk: .076, run: .162, ga: .018, fric: .014, aa: .0096, am: .112, g: .0126, fall: .176, ff: .275, jv: .286, dj: .262, jumps: 2, roll: .16,
     mv: mod(baseMoves({ el: 'ball', pow: 1.12, rng: 1.06 }), {
       uair: { len: 32, land: 8, hb: [H(6, 11, .5, 1.7, .66, 10, 80, 24, .95, { q: [-.4, 1.8], el: 'ball' })] },
@@ -209,12 +209,27 @@ export const CHARS = [
       spD: { len: 40, fn: 1, land: 14, armor: [2, 14], hb: [H(13, 17, 0, .3, 1.7, 12, 62, 46, .74, { el: 'rage', big: 1, rad: 1 })] },
       ult: { len: 50, fn: 1, inv: 60 },
     }),
+    mv3: mod(baseMoves({ el: 'oni', pow: 1.08, rng: 1.34 }), {
+      jab1: { len: 14, next: 'jab2', nt: 5, hb: [H(3, 6, 1.2, .8, .7, 4, 78, 9, .18, { el: 'oni' })] },
+      jab2: { len: 15, next: 'jab3', nt: 6, hb: [H(3, 6, 1.25, .85, .7, 4, 78, 9, .18, { el: 'oni' })] },
+      jab3: { len: 30, hb: [H(6, 10, 1.4, .9, .85, 9, 42, 54, .78, { el: 'oni', big: 1 })] },
+      fsmash: { len: 48, charge: 7, armor: [1, 20], hb: [H(13, 18, 1.8, .8, 1.02, 19, 40, 38, 1, { q: [1.9, .3], big: 1, el: 'oni' })] },
+      usmash: { len: 44, charge: 6, hb: [H(9, 16, 1.2, 1.2, .95, 17, 88, 36, .98, { q: [-.4, 2.9], big: 1, el: 'oni' })] },
+      dsmash: { len: 44, charge: 6, hb: [H(8, 13, 1.5, .4, .85, 16, 34, 36, .92, { big: 1, el: 'oni' }), H(14, 19, -1.5, .4, .85, 16, 146, 36, .92, { g: 1, big: 1, el: 'oni' })] },
+      fair: { len: 34, land: 8, hb: [H(7, 13, 1, 1.7, .88, 14, 36, 30, .94, { q: [1.4, .4], big: 1, el: 'oni' })] },
+      kishin: { len: 52, fn: 1, inv: 90 },
+      spN: { len: 36, fn: 1, charge: 8, cmax: 40 },
+      spS: { len: 44, fn: 1, land: 8 },
+      spU: { len: 46, fn: 1, hb: [0, 1, 2].map(i => H(6 + i * 5, 10 + i * 5, .1, 1.3, 1, 3, 88, 46, .06, { g: i, el: 'oni', drag: 1 })).concat(H(22, 27, 0, 1.6, 1.3, 10, 84, 56, .8, { g: 4, el: 'oni', big: 1 })) },
+      spD: { len: 50, fn: 1, land: 14, armor: [1, 30], hb: [H(14, 18, 0, .4, 1.9, 14, 66, 52, .78, { el: 'oni', big: 1, rad: 1 })] },
+      kami: { len: 84, fn: 1, inv: 84 },
+    }),
   },
   {
     key: 'kanako', name: 'かなこ', kana: '歌とポテチと宮崎弁', type: 'サポート', color: '#ffa51f', color2: '#ff9ac4', lv: 1,
-    desc: 'ハンバーガー屋さんで働く、明るくやさしい人気者。きれいな歌声が音符になって飛び、だれとでもすぐ仲良し。「みえ」でポテチを食べて回復。',
+    desc: '明るくやさしい、ハンバーガー屋さんの人気者。歌声が音符になって飛ぶ。でも「宮崎」では、気の荒いてき屋に！',
     sp: { N: ['きれいな歌声', '音符が飛ぶ。長押しで三重唱'], S: ['お待たせダッシュ', 'トレイを持って突進'], U: ['ポテチ気球', '袋がふくらみ、最後に破裂'], D: ['すぐなかよし', '友だちになった相手は攻撃が弱まる'], ult: ['てげてげ大合唱', 'みんなをおどらせて、自分は回復'] },
-    stat: [3, 2, 4], w: .64, h: 1.62, weight: 101,
+    stat: [3, 2, 4], w: .64, h: 1.62, weight: 101, home: 'miyazaki', form: { spd: 1.04, pow: 1, wt: 110, keep: 1 }, ult2: '大鉄板・全面焼き',
     walk: .07, run: .146, ga: .015, fric: .012, aa: .009, am: .106, g: .0112, fall: .156, ff: .25, jv: .25, dj: .246, jumps: 2, roll: .15,
     mv: mod(baseMoves({ el: 'chip', pow: .98, rng: 1.06 }), {
       fsmash: { len: 50, charge: 9, hb: [H(15, 19, 1.35, .8, .72, 15.5, 40, 31, .95, { q: [1.4, .4], big: 1, el: 'chip' })] },
@@ -224,13 +239,29 @@ export const CHARS = [
       spU: { len: 64, fn: 1, hb: [H(8, 14, 0, 1.6, .7, 4, 86, 46, .3, { el: 'chip' })] },
       spD: { len: 42, fn: 1, land: 8 },
       ult: { len: 124, fn: 1, inv: 124 },
+      wake: { len: 44, fn: 1, inv: 70 },
+    }),
+    mv2: mod(baseMoves({ el: 'iron', pow: 1, rng: 1.12 }), {
+      jab3: { len: 32, hb: [H(6, 10, 1.15, .9, .64, 6.5, 42, 52, .74, { el: 'iron' })] },
+      ftilt: { len: 28, hb: [H(6, 10, 1.3, .8, .64, 10, 38, 28, .9, { el: 'iron' })] },
+      dash: { len: 38, hb: [H(6, 14, .8, .7, .7, 11, 54, 48, .7, { el: 'iron' })], vel: [[0, .2, null], [16, .12, null]], fric: .006 },
+      fsmash: { len: 50, charge: 9, armor: [6, 18], hb: [H(14, 19, 1.5, .85, .92, 17, 40, 32, .92, { q: [1.5, .5], big: 1, el: 'iron' })] },
+      usmash: { len: 44, charge: 6, hb: [H(10, 16, .95, .8, .8, 14, 90, 34, .9, { q: [.1, 2.5], big: 1, el: 'iron' })] },
+      dsmash: { len: 46, charge: 7, hb: [H(11, 16, 0, .3, 1.6, 15, 40, 34, .88, { big: 1, el: 'iron', rad: 1 })] },
+      fair: { len: 38, land: 11, hb: [H(9, 14, .85, 1.5, .72, 13, 36, 27, .92, { q: [1.15, .4], el: 'iron' })] },
+      dair: { len: 44, land: 17, hb: [H(13, 19, .1, -.2, .74, 14, 275, 16, .82, { el: 'iron', big: 1 })] },
+      spN: { len: 34, fn: 1, charge: 9, cmax: 40 },
+      spS: { len: 50, fn: 1, land: 10, armor: [5, 30], hb: [H(9, 30, .8, .8, .82, 11, 46, 48, .7, { el: 'iron', big: 1 })] },
+      spU: { len: 46, fn: 1, hb: [H(7, 13, .5, .6, .85, 6, 88, 52, .3, { q: [.3, 1.6], el: 'iron' }), H(20, 26, 0, 1.3, 1.05, 7.5, 80, 48, .74, { g: 1, el: 'iron', big: 1 })] },
+      spD: { len: 34, fn: 1, land: 8 },
+      ult: { len: 122, fn: 1, inv: 122 },
     }),
   },
   {
     key: 'hiroshi', name: 'ひろし', kana: 'AIを使いこなす会社員', type: 'テクニック', color: '#4d6fae', color2: '#3df0ff', lv: 3,
-    desc: '携帯電話の会社で働く、AIの達人。追いかけるドローンと、攻撃を読みきる予測でスマートに戦う。仕事はAIと分たん！',
-    sp: { N: ['AIドローン', '相手を追いかけて飛ぶ'], S: ['名刺ダッシュ', 'すべりこんで名刺をわたす'], U: ['電波ジャンプ', 'アンテナの電波に乗って上昇'], D: ['AI予測', '攻撃を読んで背後にまわる'], ult: ['衛星ロックオン', '空からのビームが相手を追う'] },
-    stat: [3, 3, 3], w: .62, h: 1.66, weight: 102,
+    desc: '携帯電話の会社で働く、AIの達人。ドローンと予測でスマートに戦う。その正体は…撃ちまくるAIロボ！',
+    sp: { N: ['AIドローン', '相手を追いかけて飛ぶ'], S: ['名刺ダッシュ', 'すべりこんで名刺をわたす'], U: ['電波ジャンプ', 'アンテナの電波に乗って上昇'], D: ['AI予測', '攻撃を読んで背後にまわる'], ult: ['AIロボへんしん', '10秒間、ミサイルとレーザー'] },
+    stat: [3, 3, 3], w: .62, h: 1.66, weight: 102, form: { spd: 1, pow: 1, len: 600, arm: 56, wt: 126 },
     walk: .072, run: .15, ga: .016, fric: .013, aa: .0092, am: .108, g: .0118, fall: .166, ff: .262, jv: .258, dj: .254, jumps: 2, roll: .152,
     mv: mod(baseMoves({ el: 'digi', pow: 1.06, rng: 1.06 }), {
       fsmash: { len: 49, charge: 8, hb: [H(14, 18, 1.35, .75, .7, 16.5, 40, 31, .97, { big: 1, el: 'digi' })] },
@@ -239,7 +270,21 @@ export const CHARS = [
       spU: { len: 46, fn: 1, hb: [0, 1, 2].map(i => H(8 + i * 6, 11 + i * 6, 0, .9, .85 + i * .1, 2, 88, 44, .05, { g: i, el: 'digi', drag: 1 })).concat(H(27, 30, 0, 1, 1.15, 5, 70, 44, .7, { g: 4, el: 'digi' })) },
       spD: { len: 46, fn: 1, counter: [5, 27], cto: 'ai2', land: 12 },
       ai2: { len: 34, fn: 1, inv: 22, hb: [H(9, 13, .8, .85, .95, 9.5, 42, 42, .8, { el: 'digi', big: 1 })] },
-      ult: { len: 64, fn: 1, inv: 64 },
+      ult: { len: 54, fn: 1, inv: 66 },
+    }),
+    mv2: mod(baseMoves({ el: 'digi', pow: 1.02, rng: 1.1 }), {
+      jab1: { len: 13, fn: 1, next: 'jab2', nt: 5, hb: [H(3, 5, .9, .9, .5, 2.5, 60, 9, .16, { el: 'digi' })] },
+      jab2: { len: 13, fn: 1, next: 'jab3', nt: 5, hb: [H(3, 5, .9, .9, .5, 2.5, 60, 9, .16, { el: 'digi' })] },
+      jab3: { len: 15, fn: 1, next: 'jab1', nt: 7, hb: [H(3, 5, .95, .9, .55, 3, 50, 12, .2, { el: 'digi' })] },
+      fsmash: { len: 50, fn: 1, charge: 9, hb: [H(13, 16, 1.1, .9, .7, 15, 40, 33, .96, { big: 1, el: 'digi' })] },
+      usmash: { len: 46, charge: 7, hb: [H(10, 20, .1, 1.9, .72, 13, 88, 32, .88, { q: [.1, 4], big: 1, el: 'digi' })] },
+      dsmash: { len: 46, charge: 7, hb: [H(10, 15, 1.5, .35, .7, 13, 34, 30, .8, { q: [2.2, .35], big: 1, el: 'digi' }), H(10, 15, -1.5, .35, .7, 13, 146, 30, .8, { g: 0, q: [-2.2, .35], big: 1, el: 'digi' })] },
+      dair: { len: 42, land: 14, hb: [H(10, 24, 0, -.45, .7, 12, 275, 14, .76, { el: 'fire' })] },
+      spN: { len: 30, fn: 1 },
+      spS: { len: 30, fn: 1, land: 10 },
+      spU: { len: 30, fn: 1, hb: [0, 1, 2, 3].map(i => H(6 + i * 6, 11 + i * 6, 0, -.1, .8, 2, 268, 20, .05, { g: i, el: 'fire' })) },
+      spD: { len: 92, fn: 1, land: 10, armor: [1, 76] },
+      ult: { len: 54, fn: 1, inv: 54 },
     }),
   },
   {
@@ -269,7 +314,7 @@ export const CHARS = [
     }),
   },
   {
-    key: 'bou', name: '棒人間', kana: 'らくがき帳の住人', type: 'よわい', color: '#6f7f9c', color2: '#fff3d0', lv: 3, rival: 'kronos', form: { spd: 1.08, pow: .74, wt: 80, hid: 1 },
+    key: 'bou', name: '棒人間', kana: 'らくがき帳の住人', type: 'よわい', color: '#6f7f9c', color2: '#fff3d0', lv: 3, rival: 'kronos', form: { spd: 1.08, pow: .74, wt: 80, hid: 1, keep: 1 },
     desc: 'らくがき帳から出てきた、線だけの人。力も体重もなくて、とても弱い。でも、いつもいっしょうけんめい。',
     sp: { N: ['えんぴつ投げ', '山なりに飛ぶ。ちょっと痛い'], S: ['つまずきダッシュ', '当たらないと、ころぶ'], U: ['かいたはしご', 'はしごを描いて、のぼる'], D: ['ぺらり', '横を向いて、うすくなってよける'], ult: ['いっしょうけんめいの絵', 'なにが出るかな？'] }, ult2: '時計の電池ぬき',
     stat: [1, 3, 1], w: .5, h: 1.6, weight: 82,
@@ -300,12 +345,13 @@ export const CHARS = [
     }),
   },
 ];
-const WIN = { hibana: 'どうだ、見たか！ たまやー！', ponta: 'ぽんぽこ、いい音したなあ', sui: 'ふふ、すくえなかったね', kon: '化かされたね、コン！', daru: '七転び八起き。それがワシだ！', yuki: 'とけそうなくらい、熱かった', iroha: 'この展開、ラノベで読んだとおり！', souma: 'よっしゃ！ お祝いにもう1回クレーンゲーム！', kanako: 'てげ楽しかったっちゃが！ また遊ぼうね！', hiroshi: '計算どおりです。AIと私の、いい仕事でした', kronos: 'フハハハ！ 時はつねに、我とともにある', bou: 'え…！ 勝っちゃった…？' }, WIN2 = { bou: '時計の針は、描きかえた' };
+const WIN = { hibana: 'どうだ、見たか！ たまやー！', ponta: 'ぽんぽこ、いい音したなあ', sui: 'ふふ、すくえなかったね', kon: '化かされたね、コン！', daru: '七転び八起き。それがワシだ！', yuki: 'とけそうなくらい、熱かった', iroha: 'この展開、ラノベで読んだとおり！', souma: 'よっしゃ！ お祝いにもう1回クレーンゲーム！', kanako: 'てげ楽しかったっちゃが！ また遊ぼうね！', hiroshi: '計算どおりです。AIと私の、いい仕事でした', kronos: 'フハハハ！ 時はつねに、我とともにある', bou: 'え…！ 勝っちゃった…？' }, WIN2 = { bou: '時計の針は、描きかえた', kanako: 'まいどありぃ！ いか焼き、もう一本いくか？' };
 export const LAST = 110; // これ以上あつくなると、いろはの「勇者の一撃」が出せる
 for (const c of CHARS) { c.win = WIN[c.key]; c.win2 = WIN2[c.key]; }
 // いま使っている技データ（変身中は mv2 を優先する）
 export const defOf = f => f.c < 100 ? CHARS[f.c] : FOES[f.c - 100];
-export const moveOf = (f, k = f.mv) => { const c = defOf(f); return f.fm > 0 && c.mv2 && c.mv2[k] || c.mv[k]; };
+export const moveOf = (f, k = f.mv) => { const c = defOf(f); return f.fm > 0 && (f.fl === 2 && c.mv3 && c.mv3[k] || c.mv2 && c.mv2[k]) || c.mv[k]; };
+export const formKey = f => f.fm > 0 && defOf(f).form ? (f.fl === 2 ? '3' : '2') : ''; // 変身後のモデルと顔の名前につく番号
 export const CHAR_INDEX = Object.fromEntries(CHARS.map((c, i) => [c.key, i]));
 
 // アイテム

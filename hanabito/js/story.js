@@ -172,7 +172,7 @@ export function storyHit(W, o, h, a) {
 }
 // 敵が攻撃をうけたとき。ここで終わる場合だけ結果を返す（undefined なら、ふつうの「ふっとび」へ）
 export function foeHit(W, o, h, a, hl, R) {
-  const S = W.S, q = S.q, c = defOf(o), hit = (kb, ar) => W.emit('hit', { s: o.s, by: h.s, x: h.x, y: h.y, d: h.d, kb, el: h.el, a: h.a, fc: h.fc, ar }), gain = () => { if (a && !a.en) { a.dealt += h.d; if (a.big <= 0 && (a.fm <= 0 || CHARS[a.c].rival)) a.gz = Math.min(100, a.gz + h.d * (.3 + .12 * up(a, 'gz'))); o.lh = a.s; o.lht = 480; } };
+  const S = W.S, q = S.q, c = defOf(o), hit = (kb, ar) => W.emit('hit', { s: o.s, by: h.s, x: h.x, y: h.y, d: h.d, kb, el: h.el, a: h.a, fc: h.fc, ar }), gain = () => { if (a && !a.en) { a.dealt += h.d; if (a.big <= 0 && (a.fm <= 0 || (CHARS[a.c].form || 0).keep)) a.gz = Math.min(100, a.gz + h.d * (.3 + .12 * up(a, 'gz'))); o.lh = a.s; o.lht = 480; } };
   if (o.pr) { o.hp -= h.d; o.lh = h.s; R.hl = 4; hit(30, 1); if (o.hp <= 0) popFoe(W, o); return R; }
   if (o.gd > 0 && a && !h.thr && !h.big && h.melee && sgn(a.x - o.x) === o.fc && !o.dy) { W.emit('clang', { x: h.x, y: h.y }); R.block = true; R.hl = 7; o.gd = Math.max(1, o.gd - h.d * 3); return R; }
   o.hp -= h.d; o.taken += h.d;
