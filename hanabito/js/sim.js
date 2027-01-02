@@ -316,7 +316,7 @@ function stepMove(W, f, c, inp, ix, iy, spd) {
     else if (m.stall && f.mt < 30) { if (f.mt < 10) { f.vy = .02; f.vx *= .9; } else { f.vx = f.fc * .2; f.vy = -.2; } }
     else { physAir(f, c, ix, iy, spd); if (iy <= -2 && f.vy < .02 && !m.fn && key !== 'dair') f.ff = 1; if (f.ff && f.vy < 0) f.vy = -c.ff; }
   }
-  if (m.next && f.mt >= m.nt && f.bA) { startMove(W, f, m.next); return; }
+  if (m.next && f.mt >= m.nt && f.bA && (f.fm !== 1 || keeps(f))) { startMove(W, f, m.next); return; } // 変身の時間が切れたら、連打をつながずに元へもどす
   // 当てたあとの小ジャンプ攻撃など、終わり際はジャンプで中断できる
   if (f.mt >= m.len) { const n = g ? 'idle' : 'air'; setSt(f, n); if (key === 'swing' || key === 'swingS') { if (f.itu <= 0) dropItem(W, f, 1); } }
   move(W, f);
