@@ -6,7 +6,7 @@ import { createWorld, step } from './sim.js';
 import { Bot } from './ai.js';
 import { CHARS } from './chars.js';
 
-export const VER = 6, PRE = 'hanabito-v1-';
+export const VER = 7, PRE = 'hanabito-v1-';
 const MAXP = 9;
 export const clock = { now: () => performance.now() }, now = () => clock.now();
 function peerOpts() { const q = new URLSearchParams(location.search).get('peer'); if (!q) return { debug: 0 }; const [host, port] = q.split(':'); return { host, port: +port, path: '/', secure: false, debug: 0, config: { iceServers: [] } }; } // ?peer= は開発用（手元の仲介サーバーを使う）

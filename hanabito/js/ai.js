@@ -70,6 +70,15 @@ export class Bot {
   arts(W, S, f, c, t, v, dx, dy, ad, s, P, edge) {
     const k = c.key, hit = !['respawn'].includes(t.st) && t.inv < 8, a = P.aggr, go = (d, n = 2) => this.seq([n, d === 1 ? s * 3 : 0, d === 4 ? -3 : d === 3 ? 3 : 0, B.SPC, d === 1 ? (s > 0 ? 1 : 2) : d], [2, 0, 0]);
     if (!hit) return null;
+    if (c.kiwa) { // 極の姿：10秒しかないので、ひっさつをどんどん使う
+      const turn = d => s !== f.fc && f.gnd ? this.out(s, 0) : go(0, d), safe = f.gnd && edge > 2, y = Math.abs(dy), orb = k === 'kon' && S.P.some(p => p.k === 'orb' && p.s === f.s), sen = k === 'hibana' && S.P.filter(p => p.k === 'senko' && p.s === f.s && p.t > 176);
+      if (k === 'kon' && !orb && ad > 1.5 && R() < a * .14) return go(4); if (orb && ad < 9 && R() < a * .05) return go(4);
+      if (sen && sen.length && sen.some(p => Math.abs(p.x - t.x) < 1.6 && Math.abs(p.y - t.y) < 1.8) && R() < .3) return go(4); if (sen && !sen.length && f.gnd && ad > 1.5 && ad < 5 && R() < a * .05) return go(4);
+      if (f.gnd && ad < (k === 'yuki' ? 3.2 : 2) && y < 1.6 && (k === 'yuki' || k === 'ponta') && R() < a * .09) return go(4, k === 'yuki' ? 34 : 2); if (k === 'ponta' && ad < 2 && y < 1.8 && R() < a * .12) return go(0, t.d > 70 ? 18 : 2);
+      if (k === 'sui' && v.st === 'atk' && ad < 2 && f.gnd && R() < a * .2) return go(4); if (k === 'daru' && f.gnd && ad < 3 && ad > .8 && R() < a * .05) return go(4);
+      if (ad > 1.5 && ad < 5.5 && y < 1.1 && !f.us && (safe || (f.gnd && s !== sg(f.x))) && R() < a * .09) return go(1, k === 'daru' ? 34 : 2); if (k !== 'ponta' && ad > 2.2 && ad < 8 && y < 1.5 && R() < a * .11) return turn((k === 'yuki' || k === 'daru') && R() < .4 ? 50 : 2);
+      if (dy > 1.3 && dy < 4 && ad < 1.1 && f.gnd && !f.uu && edge > 1 && R() < a * .07) return go(3); return null;
+    }
     if (k === 'souma' && f.fl === 2) {
       if (ad > 1.6 && ad < 6.4 && Math.abs(dy) < 1.5 && !f.us && R() < a * .16) return go(1); if (f.gnd && ad < 7.5 && Math.abs(dy) < 2.6 && R() < a * .07) return go(4);
       if (ad > 2.6 && ad < 10 && Math.abs(dy) < 2 && R() < a * .12) return s !== f.fc && f.gnd ? this.out(s, 0) : go(0, R() < .4 ? 30 : 2); if (dy > 1.6 && dy < 5 && ad < 1.3 && !f.uu && R() < a * .12) return go(3); return null;
@@ -131,7 +140,7 @@ export class Bot {
     if (t && f.gnd && t.st === 'atk' && ad < 2.6 && t.mt > 14 && t.mt < 44 && R() < P.guard * .12) return R() < .5 ? this.seq([10 + R() * 8, 0, 0, B.GUARD]) : this.seq([2, -s * 3, 0, B.GUARD], [2, 0, 0]);
     if (canLast(f) && f.fl === 2 && f.fm > 0 && t && !t.pr && ad < 9 && (t.bs || f.fm < 220) && R() < .05) return this.seq([2, 0, 0, B.ULT], [2, 0, 0]);
     if (t && f.fm > 0 && !t.pr) { const m = this.arts(W, S, f, c, t, t, dx, dy, ad, s, P, w0 - Math.abs(f.x - c0)); if (m !== null) return m; }
-    if (f.gz >= 100 && !f.big && !f.fm && t && !t.pr && t.inv < 5 && ad < 7 && (t.bs || near.length > 2) && R() < .03) return f.fc === s || !f.gnd ? this.seq([2, 0, 0, B.ULT], [2, 0, 0]) : this.out(s, 0);
+    if (f.gz >= 100 && !f.big && (!f.fm || c.kiwa) && t && !t.pr && t.inv < 5 && ad < 7 && (t.bs || near.length > 2) && R() < .03) return f.fc === s || !f.gnd ? this.seq([2, 0, 0, B.ULT], [2, 0, 0]) : this.out(s, 0);
     if (t && c.key === 'kronos' && !(f.gz >= 100 && t.bs)) { const m = this.kronos(S, f, t, t, dx, dy, ad, s, P); if (m !== null) return m; }
     if (t && t.inv < 6 && R() < P.aggr * (t.st === 'stun' ? 3 : 1.5) + (t.pr ? .06 : 0)) { const v = { ...t, x: f.x + dx, y: f.y + dy, d: t.bs || t.hp < 18 ? 90 : 40 }, m = this.pick(f, v, v, dx, dy, s, c); if (m !== null && m !== undefined) return m; }
     if (t && f.gnd && ad > 2.4 && ad < 8 && Math.abs(dy) < 1.4 && R() < P.aggr * .16 && c.key !== 'ponta') return s !== f.fc ? this.out(s, 0) : this.seq([['daru', 'yuki', 'iroha', 'kanako', 'kronos'].includes(c.key) ? 40 : 2, 0, 0, B.SPC], [3, 0, 0]);
@@ -179,7 +188,7 @@ export class Bot {
     if (f.gnd && v.st === 'atk' && ad < 2.5 && Math.abs(dy) < 1.8 && v.mt < 16 && R() < P.guard * .35) return this.seq([10 + R() * 8, 0, 0, B.GUARD]);
     if (f.gnd) for (const p of S.P) if (p.tm !== f.tm && p.d > 0 && Math.abs(p.y - f.y - .8) < 1.1 && (f.x - p.x) * p.vx > 0 && Math.abs(f.x - p.x) < 1.6 && R() < P.guard * .5) return R() < .6 ? this.seq([12, 0, 0, B.GUARD]) : this.seq([5, s * 2, 0, B.JUMP], [2, s * 2, 0]);
     // 奥義
-    if (f.gz >= 100 && !f.big && (!f.fm || (c.form && c.form.keep)) && !(S.ts > 0 && S.F[S.tsBy].tm === f.tm) && t.inv < 5 && t.st !== 'respawn' && R() < .05 + sm * .06) { const k = c.key; if (k === 'hibana' ? (ad > 1.4 && ad < 7.5 && s === f.fc) : k === 'ponta' ? t.gnd : k === 'sui' ? Math.abs(dy) < 1.8 && ad < 9 : k === 'kanako' ? (f.fm > 0 ? ad < 8 && t.y < f.y + 1.6 : ad < 6.5) : k === 'souma' || k === 'iroha' ? ad < 8 : k === 'kronos' ? ad < 5 : k === 'bou' ? (f.fm > 0 ? ad < 6 : ad < 3.6 && ad > 1.6 && s === f.fc) : true) return this.seq([2, 0, 0, B.ULT], [2, 0, 0]); if (k === 'hibana' && s !== f.fc && f.gnd) return this.out(s, 0); }
+    if (f.gz >= 100 && !f.big && (!f.fm || c.kiwa || (c.form && c.form.keep)) && !(S.ts > 0 && S.F[S.tsBy].tm === f.tm) && t.inv < 5 && t.st !== 'respawn' && R() < .05 + sm * .06) { const k = c.key; if (k === 'hibana' ? (ad > 1.4 && ad < 7.5 && s === f.fc) : k === 'ponta' ? t.gnd : k === 'sui' ? Math.abs(dy) < 1.8 && ad < 9 : k === 'kanako' ? (f.fm > 0 ? ad < 8 && t.y < f.y + 1.6 : ad < 6.5) : k === 'souma' || k === 'iroha' ? ad < 8 : k === 'kronos' ? ad < 5 : k === 'bou' ? (f.fm > 0 ? ad < 6 : ad < 3.6 && ad > 1.6 && s === f.fc) : true) return this.seq([2, 0, 0, B.ULT], [2, 0, 0]); if (k === 'hibana' && s !== f.fc && f.gnd) return this.out(s, 0); }
     if (f.gz < 100 && f.gnd && enemies(S, f).every(e => Math.abs(e.x - f.x) > 6 || !['idle', 'run', 'walk', 'air', 'atk'].includes(e.st)) && R() < .006) return this.seq([2, 0, 0, B.ULT], [4, 0, 0]);
     // アイテム
     if (f.it) { if (f.itk !== 'ringo') { if (ad > 1.2 && ad < 7 && Math.abs(dy) < 1.6 && R() < .1) return this.seq([2, s * 2, 0, B.ATK], [2, 0, 0]); } else if (ad < 2 && Math.abs(dy) < 1.2 && R() < P.aggr) return R() < .35 ? this.seq([3, s, 0, B.SMASH, s > 0 ? 1 : 2], [2, 0, 0]) : this.seq([2, s, 0, B.ATK], [2, 0, 0]); }
@@ -187,7 +196,7 @@ export class Bot {
     // 攻撃：届く技から選ぶ
     if (t.inv < 8 && t.st !== 'respawn' && R() < P.aggr * (v.st === 'land' || v.st === 'dizzy' || v.st === 'frozen' || v.st === 'getup' ? 2.5 : 1)) { const m = this.pick(f, v, t, dx, dy, s, c); if (m) return m; }
     // 遠距離ワザ
-    if (ad > 2.6 && ad < 8 && Math.abs(dy) < 1.3 && R() < P.aggr * .22) { const k = c.key; if (f.gnd && s !== f.fc) return this.out(s, 0); if (['hibana', 'sui', 'kon', 'daru', 'yuki', 'iroha', 'souma', 'kanako', 'hiroshi', 'kronos', 'bou'].includes(k)) return this.seq([k === 'daru' || (['yuki', 'iroha', 'souma', 'kanako', 'kronos'].includes(k) && R() < .4) ? 50 : 2, 0, 0, B.SPC], [3, 0, 0]); }
+    if (ad > 2.6 && ad < 8 && Math.abs(dy) < 1.3 && R() < P.aggr * .22) { const k = c.key; if (f.gnd && s !== f.fc) return this.out(s, 0); if (['hibana', 'sui', 'kon', 'daru', 'yuki', 'iroha', 'souma', 'kanako', 'hiroshi', 'kronos', 'bou'].includes(k)) return this.seq([k === 'daru' || (['yuki', 'iroha', 'souma', 'kanako', 'kronos'].includes(k) && R() < .4) ? (k === 'iroha' && !f.fm && ad > 4 && R() < .5 ? 106 : 50) : 2, 0, 0, B.SPC], [3, 0, 0]); }
     if (c.key === 'iroha' && !f.fm && f.gnd && edge > 1.5 && R() < .03 * sm) { const sv = S.P.find(p => p.k === 'save' && p.s === f.s); if (!sv ? ad > 3 : f.d - sv.v > 24 && Math.abs(sv.x - v.x) > 2.5) return this.seq([2, 0, -3, B.SPC, 4], [2, 0, 0]); }
     if (c.key === 'souma' && f.gnd) { // クレーンの届く距離／トスして打つ
       if (!f.fm && ad > 1.5 && ad < 3.1 && Math.abs(dy) < .8 && R() < P.aggr * (f.u1 ? .16 : .34)) return this.seq([2, s * 3, 0, B.SPC, s > 0 ? 1 : 2], [2, 0, 0]); if (f.fm && ad < 4 && R() < P.aggr * .1) return this.seq([2, s * 3, 0, B.SPC, s > 0 ? 1 : 2], [2, 0, 0]);

@@ -18,6 +18,12 @@ const ST = {
   souma3: { ex: .49, ey: .49, ew: .132, eh: .185, iris: ['#fffbd0', '#ffb400'], lash: '#3a0410', brow: '#ffcf4a', bw: 18, cheek: '#ff3a1a', mouth: .87, rage: 1, oni: 1 },
   kanako2: { ex: .48, ey: .49, ew: .124, eh: .2, iris: ['#ffb43a', '#8a2a0a'], lash: '#3a140c', brow: '#7a3418', bw: 11, cheek: '#ff7a5a', mouth: .85, blush: 1, lashes: 1, yan: 1 },
   hiroshi2: { robo: 1 },
+  hibana2: { ex: .47, ey: .5, ew: .13, eh: .25, iris: ['#fff2a0', '#ff6a12'], lash: '#5a1a10', brow: '#ffb52e', bw: 13, cheek: '#ff7a4a', mouth: .84, blush: 1, kuma: ['#ff3a14', '#ffd24a'] },
+  ponta2: { ex: .47, ey: .46, ew: .112, eh: .2, iris: ['#ffe23a', '#e07a08'], lash: '#1c1638', brow: '#ffd83a', bw: 15, patch: '#2b2560', mouth: .93, cheek: '#ffb48a', kuma: ['#ffd83a', '#fff7c0'] },
+  sui2: { ex: .5, ey: .5, ew: .135, eh: .27, iris: ['#fff0a0', '#12a0e0'], lash: '#173a9a', brow: '#2a6ae0', bw: 6, cheek: '#ff9fb4', mouth: .83, lashes: 1, blush: 1, kuma: ['#37b6f4', '#e8fbff'] },
+  kon2: { ex: .5, ey: .47, ew: .175, eh: .12, iris: ['#6af0ff', '#2a5cff'], lash: '#2b1c46', brow: '#3ad0ff', bw: 9, fox: 1, mouth: .97, cheek: '#ff8aa0' },
+  daru2: { ex: .5, ey: .4, ew: .18, eh: .24, iris: ['#ff8a1a', '#d3152a'], lash: '#5a0c10', brow: null, bw: 0, daru: 1, mouth: .92, cheek: '#ff9a70' },
+  yuki2: { ex: .5, ey: .5, ew: .128, eh: .22, iris: ['#e8f6ff', '#6a5cf0'], lash: '#3a4a9e', brow: '#8fa8f0', bw: 6, cheek: '#c9a0ff', mouth: .83, blush: 1, lashes: 1, kuma: ['#8fdcff', '#ffffff'] },
   bou: { bou: 1 }, bou2: { bou: 2 },
   kronos: { ex: .5, ey: .5, ew: .132, eh: .185, iris: ['#ffd23a', '#e0103c'], lash: '#2a0f3e', brow: '#6d5cae', bw: 11, cheek: '#9a5ad8', mouth: .87, maou: 1 },
 };
@@ -89,6 +95,7 @@ function draw(g, s, k, S) {
   if (s.oni) { // くまどり：目じりとほおの赤と金の線
     g.lineCap = 'round'; for (const d of [-1, 1]) { const x = cx + d * sp; for (const [c, w, o] of [['#7a0614', 15, 0], ['#ffd24a', 5, 0]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x + d * ew * .7, cy + eh * 1.15); g.quadraticCurveTo(x + d * ew * 1.5, cy + eh * .7, x + d * ew * 1.75, cy - eh * .5); g.stroke(); g.beginPath(); g.moveTo(x - d * 4, cy + eh * 1.5); g.quadraticCurveTo(x + d * ew * .8, cy + eh * 2, x + d * ew * 1.7, cy + eh * 1.35); g.stroke(); } } g.fillStyle = '#ffd24a'; g.strokeStyle = '#7a0614'; g.lineWidth = 5; g.beginPath(); g.moveTo(cx, cy - 74); g.lineTo(cx + 11, cy - 54); g.lineTo(cx, cy - 32); g.lineTo(cx - 11, cy - 54); g.closePath(); g.fill(); g.stroke();
   }
+  if (s.kuma) for (const d of [-1, 1]) { const x = cx + d * sp; g.lineCap = 'round'; for (const [c, w] of [[s.kuma[0], 13], [s.kuma[1], 4]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x + d * ew * .75, cy + eh * 1.12); g.quadraticCurveTo(x + d * ew * 1.5, cy + eh * .72, x + d * ew * 1.72, cy - eh * .35); g.stroke(); } } // 極の姿の、目じりの化粧
   if (s.yan) { const x = cx + sp * 1.42, y = cy + eh + 26; g.save(); g.translate(x, y); g.rotate(-.35); g.fillStyle = '#fff3dc'; g.strokeStyle = '#d8b48a'; g.lineWidth = 3; g.beginPath(); g.roundRect(-22, -9, 44, 18, 8); g.fill(); g.stroke(); g.fillStyle = '#eac89a'; g.fillRect(-7, -9, 14, 18); g.restore(); } // ほおのばんそうこう
   if (s.glasses) { // めがね。レンズに光の線
     for (const d of [-1, 1]) { const x = cx + d * sp, w = ew * 1.75, h = eh * 1.22; g.fillStyle = 'rgba(190,250,255,.16)'; g.strokeStyle = '#26304c'; g.lineWidth = 8; g.beginPath(); g.roundRect(x - w, cy - h, w * 2, h * 2, 16); g.fill(); g.stroke(); g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 6; g.beginPath(); g.moveTo(x + w * .45, cy - h * .72); g.lineTo(x + w * .72, cy - h * .3); g.stroke(); g.strokeStyle = '#26304c'; g.lineWidth = 8; g.beginPath(); g.moveTo(x + d * w, cy - h * .3); g.lineTo(x + d * (w + 34), cy - h * .5); g.stroke(); }

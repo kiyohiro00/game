@@ -1,6 +1,6 @@
 // 計算のたしかめ：同じ入力なら必ず同じ結果になること／途中から巻き戻しても一致すること／でたらめな入力でも壊れないこと
 // 使い方: node test/sim.mjs
-import { createWorld, step, clone, ranking } from '../js/sim.js'; import { hash, packInput } from '../js/math.js'; import { Bot } from '../js/ai.js'; import { CHARS } from '../js/chars.js';
+import { createWorld, step, clone, ranking } from '../js/sim.js'; import { hash, packInput, B } from '../js/math.js'; import { Bot } from '../js/ai.js'; import { CHARS } from '../js/chars.js';
 let ng = 0; const ok = (n, c) => { if (!c) { ng++; console.log('NG', n); } };
 const cfgOf = i => ({ stage: i === 12 ? 4 : i % 5, gimmick: true, items: true, rule: i % 3 === 2 ? 'time' : 'stock', stocks: 2, time: i % 3 === 2 ? 40 : 0, teams: i % 5 === 4 ? 'kohaku' : false, ghost: true, seed: 1000 + i * 77, slots: [0, 1, 2, 3].slice(0, 2 + i % 3).map(k => ({ char: i === 12 ? [8, 7, 9, 10][k] : i === 13 ? [7, 9][k % 2] : (i + k * (1 + i % 2)) % CHARS.length, team: k % 2, lv: 3 })) });
 let frames = 0; for (let i = 0; i < 14; i++) { // CPU同士の試合を記録して、最初から・途中から・やり直しつきで再生
@@ -9,4 +9,8 @@ let frames = 0; for (let i = 0; i < 14; i++) { // CPU同士の試合を記録し
   const C = createWorld(cfg); for (let f = 0; f < log.length; f++) { if (f % 9 === 0) { const s = clone(C.S); for (let k = 0; k < 7; k++) step(C, log[f].map(v => v ^ (k * 73 & 4032))); C.S = s; } step(C, log[f]); } ok('巻き戻し ' + i, hash(C.S) === h); ok('順位 ' + i, new Set(ranking(W.S, cfg)).size === cfg.slots.length);
 }
 let r = 12345; const R = n => (r = (r * 16807) % 2147483647) % n; for (let i = 0; i < 24; i++) { const cfg = cfgOf(i), W = createWorld(cfg); let u = cfg.slots.map(() => 27); for (let f = 0; f < 3000; f++) { u = u.map(v => R(6) ? v : packInput(R(7) - 3, R(7) - 3, R(64) << 6, R(5))); step(W, u); } const J = JSON.stringify(W.S); ok('数値 ' + i, !/null|NaN/.test(J.replace(/"[^"]*":null/g, 'null'))); }
+// 極の姿と時の巻き戻し：100°から、1ライフに1度だけ。時間がたつと元の姿にもどる
+for (const [c, ch] of CHARS.entries()) { if (!ch.kiwa && ch.last !== '逆行') continue; const n = ch.key, N = packInput(0, 0, 0, 0), U = packInput(0, 0, B.ULT, 0), ev = []; const W = createWorld({ ...cfgOf(0), stage: 0, gimmick: false, items: false, slots: [c, 0].map((char, team) => ({ char, team, lv: 3 })) }, t => ev.push(t)), F = () => W.S.F[0], go = (k, u = N) => { for (let i = 0; i < k; i++) step(W, [u, N]); }, press = () => { go(1, U); go(240); }; go(400);
+  const did = () => ev.filter(t => t === (ch.kiwa ? 'kiwa' : 'modosu')).length; F().d = 99; go(2); press(); ok(n + ' 99°では出ない', did() === 0); F().d = 110; go(2); press(); ok(n + ' 110°で出る', did() === 1 && F().d < 110 && (!ch.kiwa || F().fl === 1 && F().fm > 0)); go(900); ok(n + ' 元の姿にもどる', !F().fm); F().d = 120; go(2); press(); ok(n + ' 2度は出ない', did() === 1);
+  W.S.P = []; F().x = 99; go(400); ok(n + ' 落ちたあと', F().st !== 'dead'); F().d = 110; go(2); press(); ok(n + ' 次のライフでまた出る', did() === 2); }
 console.log(ng ? `計算テスト: ${ng}件失敗` : `計算テスト: すべて成功（${frames}コマの試合を3通りで再生）`); process.exit(ng ? 1 : 0);
