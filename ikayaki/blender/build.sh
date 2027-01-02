@@ -8,6 +8,7 @@ set -eu; cd "$(dirname "$0")"; PY=${PY:-python3}; mkdir -p work ppl; export IKA_
 people() { for p in woman cook old guest1 guest2 guest3 guest4 guest5 guest6; do $PY people.py "$PWD/ppl" $p; done; }
 base() { $PY base.py work/base.blend; }
 web() {
+  $PY prints.py                                                               # 袋の印と, 簡略なお札の絵
   $PY bake.py prep; for g in food_vc stall_vc env_vc; do $PY bake.py bake $g 0 0 64; done
   $PY bake.py bake ground 1024 563 48; $PY bake.py bake env_lm 1024 1024 48; $PY bake.py bake stall_lm 2048 2048 40; $PY bake.py bake food_lm 1024 1024 96; $PY bake.py env inside 96; $PY bake.py env street 96
   $PY denoise.py work/bake_ground.npy work/bake_env_lm.npy work/bake_stall_lm.npy work/bake_food_lm.npy; $PY export.py; cd ..; node pack.mjs blender/work/raw "$PWD/node_modules"; bun build.js; cd blender

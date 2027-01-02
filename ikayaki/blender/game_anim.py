@@ -16,6 +16,9 @@ def w_idle(h, t): lk = keys(t, [(0, A(.35, .05)), (1.8, A(.30, .03)), (2.6, A(.7
 take = lambda: hand((.315, .560, 1.095), (.55, -.80, .10), (-.35, -.1, -.9), FIST, (.7, .5), (.75, .5, -.5)); give = lambda: hand((.345, .215, 1.135), (.28, -1, .20), (-.9, .25, -.35), FIST, (.7, .5), (.8, .5, -.4))
 def w_take(h, t): return wpose(h, 0, 8., lean=.35, yaw=.22, look=(.35, .30), L=take(), wob=False)
 def w_give(h, t): return wpose(h, 0, 8., lean=.95, yaw=.16, look=(.28, .06), L=give(), wob=False)
+def w_bag(h, t): return wpose(h, 0, 8., lean=.62, yaw=.20, look=(.30, .22), L=hand((.335, .375, 1.300), (.45, -.85, .05), (-.75, -.1, -.5), FIST, (.7, .5), (.8, .5, -.4)), R=hand((.215, .445, 1.195), (.75, -.55, -.25), (.25, -.15, -1), PINCH, (.6, .4), (-.6, .6, -.5)), wob=False)      # 袋の口を広げて持つ
+def w_bagout(h, t): return wpose(h, 0, 8., lean=.95, yaw=.16, look=(.28, .06), L=hand((.335, .270, 1.285), (.28, -1, .10), (-.9, .25, -.35), FIST, (.7, .5), (.8, .5, -.4)), wob=False)
+def w_recv(h, t): return wpose(h, 0, 8., lean=.95, yaw=.16, look=(.28, .12), L=hand((.345, .215, 1.110), (.28, -1, .10), (-.15, .15, 1), (.25, .22, .25, .3), (.3, .2), (.8, .4, -.6)), wob=False)      # 手のひらを上に: お代を受け取る, お釣りをわたす
 def w_bow(h, t): b = bump(t, .15, 1.35, .55); f = lambda sg: hand((WX+sg*.055, .735+.03*b, .955-.02*b), (-sg*.25, -.45, -.85), (0, .9, -.4), (.2, .22, .25, .3), (.2, .2), (sg*.9, .6, 0)); k = ss(t/.4)*(1-ss((t-1.7)/.4)); m = lambda a, c: {q: a[q]*(1-k)+c[q]*k for q in a}; return wpose(h, 0, 8., bow=1.05*b, look=(.35*(1-k)+.30*k, .05), L=m(wbase('l'), f(1)), R=m(wbase('r'), f(-1)), wob=False)
 def w_nod(h, t): return wpose(h, 0, 8., bow=.34*bump(t, .1, .55, .4), look=(.35, .05), wob=False)
 def w_wave(h, t):
@@ -42,16 +45,18 @@ def g_walk(h, t): P = N.walker(h, GO, 5*STEP+t, 0, A(0, .06)); y = GO.at(5*STEP+
 def g_imp(h, t):                                                    # 待ちくたびれて腕の時計を見る
     a = bump(t, .4, 2.4, .8); z = h.h('pelvis')[2]; P = N.walker(h, STAND, t, 2, A(.22*a-.25*bump(t, 3.0, 3.6, .3), .08+.42*a), dict(l=(a, hand((.045, -.26, z+.335), (-1, -.12, .05), (.1, -.25, -1), .55, (.5, .4), (.8, .2, -.7))))); f = P['foot_r']; k = max(0, np.sin(2*PI*t*2.5)); P['foot_r'] = {**f, 'pitch': -.30*k*(1-a*.3)}; P['spine'] = (P['spine'][0], .08*np.sin(2*PI*t/4), .05*np.sin(2*PI*t/4)); return P
 def g_reach(h, t): return N.walker(h, STAND, 0, 0, A(-.05, .22), dict(r=(1., hand((-.06, -.52, 1.13), (.15, -1, .10), (.95, -.1, .1), FIST, (.75, .55), (-.5, .5, -.8)))), .9)
+def g_pay(h, t): return N.walker(h, STAND, 0, 0, A(.05, .24), dict(l=(1., hand((.04, -.52, 1.13), (-.15, -1, .06), (-.25, .1, -1), (.55, .6, .7, .8), (.6, .5), (.5, .5, -.8)))), .9)      # お金を出す, お釣りを受け取る
+def g_bagh(h, t): S = h.h('upperarm_r'); L = h.r['armr']['lu']+h.r['armr']['ll']; return N.walker(h, STAND, 0, 0, A(0, .08), dict(r=(1., hand((S[0]-.085, -.085, S[2]-.955*L-.012), (.05, -.30, -1), (1, -.10, 0), FIST, (.75, .55), (-.5, .9, .1)))))      # 袋をさげる
 def g_hold(h, t): return N.walker(h, STAND, 0, 0, A(0, .08), hold=('r', 1., 0.))
 def g_eat(h, t): return N.walker(h, STAND, 0, 0, A(0, .02), hold=('r', 1., .10))
 def g_happy(h, t):                                                  # ひと口食べて, うなずいて, 空いた手を上げる
     e = .12*bump(t, .0, .55, .45); j = bump(t, .85, 1.6, .6); P = N.walker(h, STAND, 0, 0, A(0, .10+.16*abs(np.sin(2*PI*t*1.3))*bump(t, .9, 1.9, .3)), dict(l=(j, hand((.24, -.20, 1.34), (.1, -.35, 1), (-.2, -1, -.2), .22, (.1, .1), (.8, .4, -.5)))), hold=('r', 1., e)); P['pelvis'] = P['pelvis']+A(0, 0, -.018+.018*np.cos(2*PI*t*1.3*2))*j; return P
 def g_angry(h, t):                                                  # 身を乗り出して, 手をふりながら文句を言う
     k = ss(t/.6)*(1-ss((t-1.9)/.6)); s = np.sin(2*PI*t*2.2); P = N.walker(h, STAND, 0, 0, A(.22*np.sin(2*PI*t*1.3)*k, .02), dict(l=(k, hand((.17, -.40+.03*s, 1.20+.055*s), (-.15, -1, .25), (-.2, -.1, -1), (.05, .95, .98, 1), (.6, .5), (.8, .4, -.5)))), .55*k, hold=('r', 1., -.35*k)); P['pelvis'] = P['pelvis']+A(.012*np.sin(2*PI*t*2.6), 0, 0)*k; return P
-CLIPS = dict(woman=dict(idle=(w_idle, 8., 1), take=(w_take, 0, 0), give=(w_give, 0, 0), bow=(w_bow, 2.1, 0), nod=(w_nod, 1.1, 0), wave=(w_wave, 2.1, 0)),
+CLIPS = dict(woman=dict(idle=(w_idle, 8., 1), take=(w_take, 0, 0), give=(w_give, 0, 0), bag=(w_bag, 0, 0), bagout=(w_bagout, 0, 0), recv=(w_recv, 0, 0), bow=(w_bow, 2.1, 0), nod=(w_nod, 1.1, 0), wave=(w_wave, 2.1, 0)),
     cook=dict(idle=(c_idle, 8., 1), nod=(c_nod, 1.3, 0), no=(c_no, 1.7, 0)), me=dict(rest=(m_rest, 4., 1), **{f'press{k}': (mpress(k), 0, 0) for k in range(6)}, **{f'lift{k}': (mlift(k), 0, 0) for k in range(6)}),
-    **{f'guest{i}': dict(idle=(g_idle(i), 8., 1), walk=(g_walk, STEP, 1), imp=(g_imp, 4., 1), reach=(g_reach, 0, 0), hold=(g_hold, 0, 0), eat=(g_eat, 0, 0), happy=(g_happy, 2.2, 0), angry=(g_angry, 2.5, 0)) for i in range(1, 7)})
-GRIP = dict(tongs=('cook', 'r', -.060, 0., True), bundle=('cook', 'l', -.02, .1, False), give=('woman', 'l', 0., .35, False), eat=('guest1', 'r', 0., .30, False))
+    **{f'guest{i}': dict(idle=(g_idle(i), 8., 1), walk=(g_walk, STEP, 1), imp=(g_imp, 4., 1), reach=(g_reach, 0, 0), pay=(g_pay, 0, 0), bagh=(g_bagh, 0, 0), hold=(g_hold, 0, 0), eat=(g_eat, 0, 0), happy=(g_happy, 2.2, 0), angry=(g_angry, 2.5, 0)) for i in range(1, 7)})
+GRIP = dict(tongs=('cook', 'r', -.060, 0., True), bundle=('cook', 'l', -.02, .1, False), give=('woman', 'l', 0., .35, False), eat=('guest1', 'r', 0., .30, False), wl=('woman', 'l', 0., 0., False), gr=('guest1', 'r', 0., 0., False), gl=('guest1', 'l', 0., 0., False), wm=('woman', 'l', 0., 0., True), gm=('guest1', 'l', 0., 0., True))      # wl・gr・gl: 握った手の中, wm・gm: 指先(お金)
 def local(h, n, sd, dy, tilt, pinch):
     """握った物の, 手の骨から見た位置と向き"""
     RX = h.pose(CLIPS[n]['idle'][0](h, 0.)); p, R = ingrip(h, RX, sd, dy, tilt, pinch); i = H.BI['hand_'+sd]; Rb, X = RX[0][i], RX[1][i]; return [*(Rb.T@(p-X)).tolist(), *H.quat(Rb.T@R).tolist()]

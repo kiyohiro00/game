@@ -102,6 +102,15 @@ def build():
         n = o.name; k = next((i for i in range(6) if n in (f'plate{i}', f'plateb{i}', f'sauce{i}', f'food{i}', f'food{i}_st')), None)
         if k is not None: q = np.array([0, PLATES[k][1]-(.066 if PLATES[k][3] == 'red' else .084), Z0]); V = verts(o)-q; V[:, 2] = V[:, 2]*1.35 if n.startswith('plate') else V[:, 2]+.0036; setv(o, V@A.T+q)
     sheet('oil', np.stack([*np.meshgrid(np.linspace(.30, 1.04, 30), np.linspace(.41, .78, 16)), np.full((16, 30), .9256)], -1), mat('oil', '#120604', rough=.10, coat=1, alpha=.55), c='food')
+def bag():
+    """持ち帰りの手さげ袋(レジ袋)。原点=持ち手を握る所。口から串が出る"""
+    M, N = 15, 17; lv = np.linspace(0, 1, M); V, F, U, b = [], [], [], 0; w = np.interp(lv, [0, .08, .3, .7, 1], [.070, .088, .100, .098, .092]); dp = np.interp(lv, [0, .08, .3, .7, 1], [.030, .046, .052, .044, .030]); z = -.315+.200*lv
+    for sg in (-1, 1):                                            # 前と後ろの2枚(脇でつながる)
+        a = np.linspace(-np.pi/2, np.pi/2, N); x = np.sin(a)*np.abs(np.sin(a))**-.25; x = np.where(np.isfinite(x), x, 0); y = sg*np.cos(a)**.55; L, A_ = np.meshgrid(np.arange(M), np.arange(N), indexing='ij'); P = np.stack([x[A_]*w[L], y[A_]*dp[L], z[L]], -1); q = nz(P, 26, 3, 5+sg)*.016+nz(P, 70, 2, 9)*.005; P[..., 1] += sg*q*np.cos(a)[A_]; P[..., 2] += nz(P, 30, 2, 17)*.006*(L > 0); u = (P[..., 0]+.10)/.20; V.append(P.reshape(-1, 3)); U.append(np.stack([u if sg < 0 else 1-u, lv[L]*.96+.02], -1).reshape(-1, 2)); f = [tuple(int(i)+b for i in t) for t in gridf(N, M)]; F += f if sg < 0 else [t[::-1] for t in f]; b += M*N
+    bt = np.r_[V[0][:N], V[1][:N][::-1]]; V.append(np.r_[bt, bt.mean(0)[None]]); U.append(np.full((2*N+1, 2), .02)); F += [(b+i, b+(i+1) % (2*N), b+2*N) for i in range(2*N)]; b += 2*N+1
+    for sg in (-1, 1):                                            # 持ち手: 前と後ろに1本ずつ
+        p = spline([[-.070, sg*.027, -.122], [-.062, sg*.024, -.075], [-.030, sg*.008, -.018], [0, sg*.003, 0], [.030, sg*.008, -.018], [.062, sg*.024, -.075], [.070, sg*.027, -.122]], 25); t = nrm(np.gradient(p, axis=0)); sd = nrm(np.cross(t, [0, 1., 0])); hw = np.interp(np.linspace(-1, 1, 25), [-1, -.55, 0, .55, 1], [.017, .014, .009, .014, .017])[:, None]; c = np.array([-1, -.35, .35, 1]); G = p[:, None]+sd[:, None]*c[None, :, None]*hw[:, None]+np.array([0, sg*.003, 0])*np.cos(c*3)[None, :, None]; V.append(G.reshape(-1, 3)); U.append(np.full((100, 2), .02)); F += [tuple(int(i)+b for i in q) for q in gridf(4, 25)]; b += 100
+    return (obj('prop_shopbag', np.concatenate(V), F, mat('shopbag', tex='bagprint.png', rough=.42, spec=.5, transl=.15), np.concatenate(U), c='food'),)
 def props():
     """手に持つ物: 名前→(物の一覧)。原点が握る所, +Zが持ち手の先"""
     out = {}
@@ -116,7 +125,9 @@ def props():
     w = mat('wood', tex='wood.png', rough=.65); V, F, U = tubeg([[0, -.11, 0], [0, .06, 0], [0, .07, 0]], [.006, .007, .009], 10); a = obj('prop_brush', V, F, w, U, c='food'); V, F, U = boxg(-.018, .065, -.005, .018, .115, .005, .002); out['brush'] = (a, obj('prop_brush2', V, F, mat('bristle', '#5a2a10', rough=.4, coat=.6), U, smooth=False, c='food'))
     # 持ち帰りの透明パック, 千円札, 小銭
     pk = mat('clearplastic', '#ffffff', rough=.06, alpha=.16); u, v = np.meshgrid(np.linspace(-1, 1, 21), np.linspace(-1, 1, 13)); h = -.028*np.clip((1-np.maximum(np.abs(u), np.abs(v)))*6, 0, 1); out['pack'] = (sheet('prop_pack', np.stack([u*.05, v*.105, h+.014], -1), pk, c='food'),)
-    out['bill'] = (sheet('prop_bill', np.stack([*np.meshgrid(np.linspace(-.075, .075, 9), np.linspace(-.038, .038, 5)), .004*np.sin(np.meshgrid(np.linspace(0, 3, 9), np.zeros(5))[0])], -1), mat('bill', '#a9b4c4', rough=.7), c='food'),)
+    for n, k in ((1000, 'bill'), (5000, 'bill5')): u, v = np.meshgrid(np.linspace(0, 1, 9), np.linspace(0, 1, 5)); G = np.stack([(u-.5)*.150, (v-.5)*.076, .004*np.sin(u*3)], -1); out[k] = (obj('prop_'+k, G.reshape(-1, 3), gridf(9, 5), mat(f'note{n}', tex=f'note{n}.png', rough=.72), np.stack([u, v], -1).reshape(-1, 2), c='food'),)
+    for k, r_, col in (('coin5', .0133, '#c9a24a'), ('coin1', .0113, '#b9bcc0')): out[k] = (lathe('prop_'+k, [[0, .0009], [r_*.88, .0009], [r_*.90, .0012], [r_, .0011], [r_, -.0011], [r_*.90, -.0012], [0, -.0009]], mat(k, col, rough=.28, metal=1.), 28, (0, 0, 0), c='food'),)
+    out['shopbag'] = bag()
     # 鉄板の上: 焼いている途中のゲソ串と姿焼き(ゲームでは片づける)
     b, st = Bag(), []
     for j in [j for j in range(13) if j not in (2, 5, 8, 11)]: geso(b, st, np.array([.345+.0265*j, .455+.004*(j % 2), .9275]), np.array([.02, 1.]), seed=130+j, n=9, L=.15, sticklen=.13, raw=.34+.08*(j % 3))
