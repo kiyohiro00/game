@@ -40,7 +40,7 @@ export class TouchPad {
     let x = q3(this.x), y = q3(this.y), b = 0, dir = 0; const has = n => this.btn[n] > 0 || this.q.includes(n); if (has('JUMP')) b |= B.JUMP; if (has('ATK')) b |= B.ATK; if (has('GUARD')) b |= B.GUARD; if (has('ULT')) b |= B.ULT; if (has('SMASH')) { b |= B.SMASH; b &= ~B.ATK; dir = this.dir.smash; } if (this.gap) { this.gap = 0; return packInput(x, y, b, dir); } if (has('SPC')) { b |= B.SPC; dir = this.dir.spc || dir; }
     if (this.flick) { b |= B.GUARD; const f = this.flick; if (f.n < 4) { x = f.d === 1 ? 3 : f.d === 2 ? -3 : 0; y = f.d === 4 ? -3 : 0; } if (--f.n <= 0) this.flick = null; } this.q.length = 0; return packInput(x, y, b, dir);
   }
-  gauge(v, full, last) { const u = this.b.ult, k = last ? 102 : full ? 101 : v | 0; if (this.gv === k) return; this.gv = k; if (last) v = 100; u.style.setProperty('--g', v + '%'); u.classList.toggle('full', full || !!last); u.classList.toggle('last', !!last); u.firstChild.textContent = last ? '一撃' : full ? '奥義' : 'みえ'; }
+  gauge(v, full, last) { const u = this.b.ult, k = last ? 102 : full ? 101 : v | 0; if (this.gv === k) return; this.gv = k; if (last) v = 100; u.style.setProperty('--g', v + '%'); u.classList.toggle('full', full || !!last); u.classList.toggle('last', !!last); u.firstChild.textContent = last ? typeof last === 'string' ? last : '一撃' : full ? '奥義' : 'みえ'; }
 }
 
 // ── キーボード ──
