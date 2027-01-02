@@ -26,6 +26,9 @@ const ST = {
   yuki2: { ex: .5, ey: .5, ew: .128, eh: .22, iris: ['#e8f6ff', '#6a5cf0'], lash: '#3a4a9e', brow: '#8fa8f0', bw: 6, cheek: '#c9a0ff', mouth: .83, blush: 1, lashes: 1, kuma: ['#8fdcff', '#ffffff'] },
   bou: { bou: 1 }, bou2: { bou: 2 },
   baron: { ex: .48, ey: .49, ew: .112, eh: .2, iris: ['#ff8a5c', '#a30f2c'], lash: '#2a1a3e', brow: '#8288ae', bw: 9, cheek: '#ffab94', mouth: .93, smile: 1, brov: 1 },
+  pacha: { ex: .5, ey: .5, ew: .135, eh: .25, iris: ['#ff9fd0', '#b0247a'], lash: '#0b4656', brow: '#0f8799', bw: 6, cheek: '#ff8fb8', mouth: .84, blush: 1, smile: 1 }, pacha2: { ex: .5, ey: .5, ew: .14, eh: .25, iris: ['#fff07a', '#ff3f9a'], lash: '#3a2a8a', brow: '#7a5cff', bw: 7, cheek: '#ff7fc0', mouth: .84, blush: 1, lashes: 1, smile: 1 },
+  gara: { ex: .48, ey: .48, ew: .115, eh: .21, iris: ['#ffc83a', '#a8460f'], lash: '#4a2412', brow: '#a8321f', bw: 12, cheek: '#ff9a6a', mouth: .86, blush: 1, smile: 1 },
+  hayate: { ex: .48, ey: .49, ew: .122, eh: .21, iris: ['#9fe0ff', '#1f56d0'], lash: '#16225a', brow: '#1e307a', bw: 9, cheek: '#ffa090', mouth: .86, kuma: ['#e23a3a', '#ff9a8a'] },
   kronos: { ex: .5, ey: .5, ew: .132, eh: .185, iris: ['#ffd23a', '#e0103c'], lash: '#2a0f3e', brow: '#6d5cae', bw: 11, cheek: '#9a5ad8', mouth: .87, maou: 1 },
 };
 export function faceTexture(key) {

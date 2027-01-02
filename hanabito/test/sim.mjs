@@ -33,5 +33,5 @@ for (const [c, ch] of CHARS.entries()) { if (!ch.form || ch.form.keep) continue;
   for (let c = 0; c < 5; c++) { const h = [6, 16, 27, 44, 51][c]; t = mk('gara', 3); t.go(13 + h, SP); t.go(60); ok('玉の色 ' + c, t.ev.some(e => e[0] === 'kuji' && e[1].n === c)); }
   t = mk('gara', 6); t.go(2, SD); t.go(90); ok('箱は置いただけでは鳴らない', t.W.S.P.some(p => p.k === 'hako')); t.b().x = t.W.S.P.find(p => p.k === 'hako').x; t.go(6); ok('近づくと飛び出す', t.b().d > 30 && !t.W.S.P.some(p => p.k === 'hako'));
   t = mk('hayate', 8); t.go(170, SD); ok('風だめは3段まで', t.a().kz === 3); t.go(200); ok('しばらくは続く', t.a().kz === 3); t.go(2000); ok('時間でなくなる', t.a().kz === 0);
-  t = mk('hayate', 8); t.go(3, SU); t.go(40, P(3, 0, B.SPC, 0)); const x = t.a().x, y = t.a().y; t.go(12, P(-3, 0, 0, 0)); ok('空中で向きを変えて飛べる', t.a().y > y - .6 && !t.a().gnd && t.a().vx < 0); }
+  t = mk('hayate', 8); t.go(3, SU); t.go(28, P(3, 0, B.SPC, 0)); const y = t.a().y; t.go(20, P(-3, 0, 0, 0)); ok('空中で向きを変えて飛べる', t.a().y > y - .6 && !t.a().gnd && t.a().vx < 0); }
 console.log(ng ? `計算テスト: ${ng}件失敗` : `計算テスト: すべて成功（${frames}コマの試合を3通りで再生）`); process.exit(ng ? 1 : 0);
