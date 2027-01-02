@@ -13,7 +13,7 @@ export const LEVELS = [
 ];
 const R = Math.random, sg = v => v > 0 ? 1 : v < 0 ? -1 : 0;
 // 技ごとの「届く場所」を、当たり判定のデータから作る
-const reach = mv => { const o = {}; for (const k in mv) { const h = mv[k].hb; if (h && h.length) o[k] = h.map(b => ({ t: b.t[0], x: b.q ? (b.p[0] + b.q[0]) / 2 : b.p[0], y: b.q ? (b.p[1] + b.q[1]) / 2 : b.p[1], r: b.r + (b.q ? .3 : 0), d: b.d, k: b.k })); } return o; }, REACH = CHARS.map(c => reach(c.mv)), REACH2 = CHARS.map(c => c.mv2 && reach(c.mv2)), REACH3 = CHARS.map(c => c.mv3 && reach({ ...c.mv2, ...c.mv3 }));
+const reach = (mv, nb) => { const o = {}; for (const k in mv) { const h = mv[k].hb; if (h && h.length) o[k] = nb && h[0].q ? h.flatMap(b => [.1, .5, .9].map(u => ({ t: b.t[0], x: b.q ? b.p[0] + (b.q[0] - b.p[0]) * u : b.p[0], y: b.q ? b.p[1] + (b.q[1] - b.p[1]) * u : b.p[1], r: b.r, d: b.d, k: b.k }))) : h.map(b => ({ t: b.t[0], x: b.q ? (b.p[0] + b.q[0]) / 2 : b.p[0], y: b.q ? (b.p[1] + b.q[1]) / 2 : b.p[1], r: b.r + (b.q ? .3 : 0), d: b.d, k: b.k })); } return o; }, REACH = CHARS.map(c => reach(c.mv, c.key === 'pacha')), REACH2 = CHARS.map(c => c.mv2 && reach(c.mv2, c.key === 'pacha')), REACH3 = CHARS.map(c => c.mv3 && reach({ ...c.mv2, ...c.mv3 }));
 const GROUND = ['jab1', 'ftilt', 'utilt', 'dtilt', 'fsmash', 'usmash', 'dsmash'], AIR = ['nair', 'fair', 'bair', 'uair', 'dair'];
 
 export class Bot {
@@ -61,6 +61,7 @@ export class Bot {
   }
   // AIロボ：ミサイル・レーザー・噴射は、ボタンを押しつづける
   keep(S, f, c) {
+    if (c.wind && f.mv === 'spU' && f.mt > 18) { const t = this.target(S, f), W1 = S.q ? 99 : 6.4; if (Math.abs(f.x) > W1) return this.out(-sg(f.x) * 3, f.y < 1.6 ? 3 : 0); if (!t || f.y < .6) return this.out(0, 0, B.GUARD); const dx = t.x - f.x, dy = t.y - f.y; if (Math.abs(dx) < 1.3 && dy < .4 && dy > -2.2) return this.out(sg(dx), 0, B.ATK); return this.out(sg(dx) * 3, dy > .5 ? 3 : dy < -1.5 ? -2 : 0); }
     if (c.key !== 'hiroshi' || !f.fm) return null; const t = this.target(S, f);
     if (f.mv === 'spN') return !t || f.a1 > 3 + this.lv * 2 || Math.abs(t.x - f.x) < 1.6 ? 27 : this.out(0, 0, B.SPC);
     if (f.mv === 'spS') { if (f.mt < 15) return this.out(0, 0, B.SPC); const p = S.P.find(q => q.k === 'rlaser' && q.s === f.s); if (!t || !p || (t.x - f.x) * f.fc < 0) return 27; const ad = Math.max(1, Math.abs(t.x - f.x)), w = Math.atan2(t.y + .8 - p.y, ad) * 57.3 - p.a; return this.out(0, Math.abs(w) < 2 || this.lv < 1 ? 0 : sg(w) * (Math.abs(w) > 9 ? 3 : 1), B.SPC); }
@@ -141,6 +142,7 @@ export class Bot {
     if (canLast(f) && f.fl === 2 && f.fm > 0 && t && !t.pr && ad < 9 && (t.bs || f.fm < 220) && R() < .05) return this.seq([2, 0, 0, B.ULT], [2, 0, 0]);
     if (t && f.fm > 0 && !t.pr) { const m = this.arts(W, S, f, c, t, t, dx, dy, ad, s, P, w0 - Math.abs(f.x - c0)); if (m !== null) return m; }
     if (f.gz >= 100 && !f.big && (!f.fm || c.kiwa) && t && !t.pr && t.inv < 5 && ad < 7 && (t.bs || near.length > 2) && R() < .03) return f.fc === s || !f.gnd ? this.seq([2, 0, 0, B.ULT], [2, 0, 0]) : this.out(s, 0);
+    if (t && !t.pr && (c.key === 'pacha' || c.key === 'gara' || c.wind)) { const m = this.trio(S, f, t, t, dx, dy, ad, s, P, w0 - Math.abs(f.x - c0), c); if (m !== null) return m; }
     if (t && c.key === 'baron' && f.kk <= 0 && !t.pr && f.gnd && f.d - t.d > 45 && ad > 2.4 && ad < 11 && R() < .04) return this.seq([2, 0, -3, B.SPC, 4], [2, 0, 0]);
     if (t && c.key === 'kronos' && !(f.gz >= 100 && t.bs)) { const m = this.kronos(S, f, t, t, dx, dy, ad, s, P); if (m !== null) return m; }
     if (t && t.inv < 6 && R() < P.aggr * (t.st === 'stun' ? 3 : 1.5) + (t.pr ? .06 : 0)) { const v = { ...t, x: f.x + dx, y: f.y + dy, d: t.bs || t.hp < 18 ? 90 : 40 }, m = this.pick(f, v, v, dx, dy, s, c); if (m !== null && m !== undefined) return m; }
@@ -159,10 +161,11 @@ export class Bot {
   }
   recover(f, W0, c, sm, S) {
     const s = -sg(f.x), far = Math.abs(f.x) - W0, below = f.y; if (R() > sm + .5) return this.out(s * 3, 0);
-    if (f.st === 'atk' && f.mv === 'spU') return this.out(s * 3, c.key === 'kon' ? 3 : 0, c.key === 'iroha' && f.mt > 14 && f.mt < 24 ? B.SPC : 0);
+    if (f.st === 'atk' && f.mv === 'spU') return this.out(s * 3, c.key === 'kon' || (c.wind && f.y < 1.4) ? 3 : 0, c.key === 'iroha' && f.mt > 14 && f.mt < 24 ? B.SPC : 0);
     if (f.vy > .03 || f.inv > 12) return this.out(s * 3, 0);
     if (far < .7 && below < -.3 && below > -1.5) return this.out(s * 3, 0); // 崖をつかめる
     if (c.key === 'iroha' && !f.fm && f.jl <= 0 && far > .6 && S && S.P.some(p => p.k === 'save' && p.s === f.s && p.life - p.t > 14) && R() < .12) return this.seq([2, 0, -3, B.SPC, 4], [6, 0, 0]);
+    if (c.key === 'pacha' && !f.fm && !f.us && f.vy < .02 && far > .8 && far < 3.6 && below < .2 && below > -3 && R() < .3) return this.seq([2, s * 3, 0, B.SPC, s > 0 ? 1 : 2], [1, s * 3, 0]); // 腕をのばして崖をつかむ
     if (far > 4.5 && below > 0 && !f.us && R() < .06 && c.key !== 'daru') return this.seq([2, s * 3, 0, B.SPC, s > 0 ? 1 : 2], [1, s * 3, 0]);
     const lim = -.4 - Math.max(0, 2 - far) * .55; if (f.jl > 0 && below < lim + 1) return this.seq([9, s * 3, 0, B.JUMP], [3, s * 3, 0]);
     if (f.jl <= 0 && !f.uu && (below < -1.1 || far > 3.4)) { if (c.key === 'kon') { const y = Math.min(3, Math.max(0, Math.round((-below + 1.2) / 1.4))), x = Math.min(3, Math.max(1, Math.round(far / 1.2))); return this.seq([12, s * x, y, B.SPC, 3], [10, s * x, y]); } return this.seq([3, s * 3, 0, B.SPC, 3], [4, s * 3, 0]); }
@@ -198,6 +201,7 @@ export class Bot {
     if (t.inv < 8 && t.st !== 'respawn' && R() < P.aggr * (v.st === 'land' || v.st === 'dizzy' || v.st === 'frozen' || v.st === 'getup' ? 2.5 : 1)) { const m = this.pick(f, v, t, dx, dy, s, c); if (m) return m; }
     // 遠距離ワザ
     if (ad > 2.6 && ad < 8 && Math.abs(dy) < 1.3 && R() < P.aggr * .22) { const k = c.key; if (f.gnd && s !== f.fc) return this.out(s, 0); if (['hibana', 'sui', 'kon', 'daru', 'yuki', 'iroha', 'souma', 'kanako', 'hiroshi', 'kronos', 'bou'].includes(k)) return this.seq([k === 'daru' || (['yuki', 'iroha', 'souma', 'kanako', 'kronos'].includes(k) && R() < .4) ? (k === 'iroha' && !f.fm && ad > 4 && R() < .5 ? 106 : 50) : 2, 0, 0, B.SPC], [3, 0, 0]); }
+    if (c.key === 'pacha' || c.key === 'gara' || c.wind) { const m = this.trio(S, f, t, v, dx, dy, ad, s, P, edge, c); if (m !== null) return m; }
     if (c.key === 'baron') { const m = this.baron(S, f, t, v, dx, dy, ad, s, P, sm, edge); if (m !== null) return m; }
     if (c.key === 'iroha' && !f.fm && f.gnd && edge > 1.5 && R() < .03 * sm) { const sv = S.P.find(p => p.k === 'save' && p.s === f.s); if (!sv ? ad > 3 : f.d - sv.v > 24 && Math.abs(sv.x - v.x) > 2.5) return this.seq([2, 0, -3, B.SPC, 4], [2, 0, 0]); }
     if (c.key === 'souma' && f.gnd) { // クレーンの届く距離／トスして打つ
@@ -206,6 +210,22 @@ export class Bot {
     }
     if (R() < P.aggr * .05) { const k = c.key; if (k === 'hibana' || k === 'kon') return this.seq([2, 0, -3, B.SPC, 4], [2, 0, 0]); if (ad > 2 && ad < 4.5 && Math.abs(dy) < 1 && edge > 3) return this.seq([k === 'daru' ? 30 : 2, s * 3, 0, B.SPC, s > 0 ? 1 : 2], [2, 0, 0]); }
     return this.moveTo(f, t, v, dx, dy, ad, s, W0, G, P, sm, edge, c);
+  }
+  // パチャ・ガラポン・ハヤテ：きょりに合わせて、ひっさつを選ぶ
+  trio(S, f, t, v, dx, dy, ad, s, P, edge, c) {
+    const lv = this.lv, go = (n, ix, iy, d) => this.seq([n, ix, iy, B.SPC, d], [3, 0, 0]), side = s > 0 ? 1 : 2, turn = () => this.out(s, 0), my = Math.abs(dy), q = R(), A = P.aggr;
+    if (c.key === 'pacha') {
+      if (f.gnd && v.st === 'atk' && ad < 2 && !f.fm && q < P.guard * .05) return go(2, 0, -3, 4);
+      if (f.fm > 0) { if (ad < 2.6 && my < 2 && f.gnd && q < A * .07) return go(2, 0, -3, 4); if (f.gnd && ad > 2.2 && ad < 6 && my < 1.2 && edge > 2 && q < A * .09) return go(2, s * 3, 0, side); if (ad > 2.6 && ad < 7 && q < A * .2) return s !== f.fc && f.gnd ? turn() : go(2, 0, 0); return null; }
+      if (f.gnd && ad > 1.7 && ad < 3.9 && my < .7 && q < A * .11) return go(2, s * 3, 0, side); if (f.gnd && ad > 2.4 && ad < 6.2 && my < 1 && q < A * .22 && !S.P.some(p => p.k === 'yoyo' && p.s === f.s)) return s !== f.fc ? turn() : go(ad > 3.6 ? 40 : 3, 0, 0); return null;
+    }
+    if (c.key === 'gara') {
+      const n = S.P.filter(p => p.k === 'hako' && p.s === f.s).length; if (f.gnd && n < 2 && ad > 3 && q < A * .05) return go(2, 0, -3, 4);
+      if (f.gnd && ad > 2 && ad < 8 && my < 1.6 && q < A * .2) return s !== f.fc ? turn() : go(ad > 5 && R() < .25 + lv * .15 ? 64 : ad > 3 ? (R() < .5 ? 40 : 3) : R() < .4 ? 29 : 3, 0, 0);
+      if (f.gnd && ad > 2 && ad < 4.6 && my < 1 && edge > 3 && q < A * .24) return go(2, s * 3, 0, side); return null;
+    }
+    if (f.gnd && f.kz < 3 && (ad > 4.6 || ['stun', 'dizzy', 'frozen', 'down', 'respawn'].includes(v.st)) && q < .03 + lv * .025) return go(62, 0, -3, 4);
+    if (f.gnd && ad > 2.2 && ad < 7 && my < 1.1 && q < A * .17) return s !== f.fc ? turn() : go(ad > 3.8 && R() < .6 ? 56 : 3, 0, 0); if (ad > 1.8 && ad < 4.4 && my < .8 && edge > 2.5 && q < A * .22) return go(2, s * 3, 0, side); return null;
   }
   // トランプ男爵：自分のほうが熱いときに革命。はなれていればチェンジをねばる
   baron(S, f, t, v, dx, dy, ad, s, P, sm, edge) {
