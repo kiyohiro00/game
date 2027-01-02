@@ -25,6 +25,7 @@ const ST = {
   daru2: { ex: .5, ey: .4, ew: .18, eh: .24, iris: ['#ff8a1a', '#d3152a'], lash: '#5a0c10', brow: null, bw: 0, daru: 1, mouth: .92, cheek: '#ff9a70' },
   yuki2: { ex: .5, ey: .5, ew: .128, eh: .22, iris: ['#e8f6ff', '#6a5cf0'], lash: '#3a4a9e', brow: '#8fa8f0', bw: 6, cheek: '#c9a0ff', mouth: .83, blush: 1, lashes: 1, kuma: ['#8fdcff', '#ffffff'] },
   bou: { bou: 1 }, bou2: { bou: 2 },
+  baron: { ex: .48, ey: .49, ew: .112, eh: .2, iris: ['#ff8a5c', '#a30f2c'], lash: '#2a1a3e', brow: '#8288ae', bw: 9, cheek: '#ffab94', mouth: .93, smile: 1, brov: 1 },
   kronos: { ex: .5, ey: .5, ew: .132, eh: .185, iris: ['#ffd23a', '#e0103c'], lash: '#2a0f3e', brow: '#6d5cae', bw: 11, cheek: '#9a5ad8', mouth: .87, maou: 1 },
 };
 export function faceTexture(key) {

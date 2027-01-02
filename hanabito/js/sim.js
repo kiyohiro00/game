@@ -39,7 +39,7 @@ function newFighter(sl, i, x, cfg) {
     uu: 0, us: 0, ad: 0, ff: 0, jt: 99, sh: 50, ss: 0, gz: cfg.practice ? 100 : 0, lives: cfg.rule === 'stock' ? cfg.stocks : 99, score: 0, kos: 0, falls: 0,
     lh: -1, lht: 0, bA: 0, bS: 0, bB: 0, bJ: 0, bU: 0, bG: 0, bd: 0, pi: 27, lg: 0, lcd: 0, lx: 0, gb: -1, it: 0, itk: '', itu: 0,
     frI: 0, bbI: 0, big: 0, flt: c.float || 0, hz: 0, sl: 0, a1: 0, a2: 0, a3: 0, aer: 0, bw: 0, dealt: 0, taken: 0, ex: 0, tt: 0,
-    fm: 0, fk: 0, fl: 0, cn: COINS, fd: 0, fb: -1, ab: 0, md: MED, u1: 0, rh: [],
+    fm: 0, fk: 0, fl: 0, cn: COINS, fd: 0, fb: -1, ab: 0, md: MED, u1: 0, rh: [], kk: 0,
   };
 }
 export const enemies = (S, f) => S.F.filter(o => o.tm !== f.tm && alive(o) && !o.pr);
@@ -116,7 +116,7 @@ function stepFighter(W, f, inp, fast) {
   if (c.absorb && f.md < MED && f.mv !== 'spD') f.md = Math.min(MED, f.md + .02);
   if (f.lht > 0 && --f.lht === 0) f.lh = -1; if (f.jt < 99) f.jt++; if (f.ex > 0) f.ex--;
   if (f.big > 0 && --f.big === 0) W.emit('shrink', { s: f.s, x: f.x, y: f.y });
-  if (f.fd > 0) f.fd--; if (keeps(f)) rouse(W, f, c); else if (f.fm > 0 && (f.fm > 1 || f.st !== 'atk') && --f.fm === 0) unform(W, f);
+  if (f.kk > 0 && --f.kk === 0) W.emit('kakuok', { s: f.s, x: f.x, y: f.y }); if (f.fd > 0) f.fd--; if (keeps(f)) rouse(W, f, c); else if (f.fm > 0 && (f.fm > 1 || f.st !== 'atk') && --f.fm === 0) unform(W, f);
   if (c.god && f.cn <= 0 && !f.fm && !f.u1 && RISE[f.st] && !mine(S, f, 'claw').length && !(f.st === 'atk' && f.mv === 'ult')) { goKishin(W, f); return; }
   if (c.absorb && f.tt % 60 === 0) { f.rh.push([Math.round(f.d * 10) / 10, f.gnd ? f.x : 99, f.y]); if (f.rh.length > 6) f.rh.shift(); }
   if (c.last && !f.u1 && f.d >= c.lastAt && !f.en && alive(f)) { f.u1 = 1; W.emit(c.kiwa || c.absorb ? 'kiwaok' : 'ichiok', { s: f.s, x: f.x, y: f.y }); }
@@ -297,7 +297,7 @@ function act(W, f, ix, iy, inp) {
 function stepMove(W, f, c, inp, ix, iy, spd) {
   const m = mvOf(f), S = W.S, g = f.gnd, key = f.mv;
   const heldBtn = key.startsWith('sp') ? has(inp, B.SPC) : has(inp, B.SMASH);
-  if (m.charge && f.mt === m.charge && heldBtn && f.ch < (m.cmax || 60)) { f.ch++; if (f.ch === 1) W.emit('charge', { s: f.s }); f.vx = approach(f.vx, 0, c.fric); if (!g) physAir(f, c, ix, iy, spd); move(W, f); return; }
+  if (m.charge && f.mt === m.charge && heldBtn && f.ch < (m.cmax || 60)) { f.ch++; if (f.ch === 1) W.emit('charge', { s: f.s }); if (c.kaku && key === 'spN' && f.ch % 18 === 0) deal(W, f, 1); f.vx = approach(f.vx, 0, c.fric); if (!g) physAir(f, c, ix, iy, spd); move(W, f); return; }
   // スマホの「はじき」：押した瞬間に通常攻撃を出し、はじいたと分かったらその方向の技へ差しかえる（待ち時間なし）
   if (f.mt <= 8 && f.hm === 0) {
     if (f.bS && f.bd && !f.it && SWAP[key]) { act(W, f, ix, iy, inp); if (f.mv !== key) { move(W, f); return; } }
@@ -316,7 +316,7 @@ function stepMove(W, f, c, inp, ix, iy, spd) {
     else if (m.stall && f.mt < 30) { if (f.mt < 10) { f.vy = .02; f.vx *= .9; } else { f.vx = f.fc * .2; f.vy = -.2; } }
     else { physAir(f, c, ix, iy, spd); if (iy <= -2 && f.vy < .02 && !m.fn && key !== 'dair') f.ff = 1; if (f.ff && f.vy < 0) f.vy = -c.ff; }
   }
-  if (m.next && f.mt >= m.nt && f.bA) { startMove(W, f, m.next); return; }
+  if (m.next && f.mt >= m.nt && f.bA && (f.fm !== 1 || keeps(f))) { startMove(W, f, m.next); return; } // 変身の時間が切れたら、連打をつながずに元へもどす
   // 当てたあとの小ジャンプ攻撃など、終わり際はジャンプで中断できる
   if (f.mt >= m.len) { const n = g ? 'idle' : 'air'; setSt(f, n); if (key === 'swing' || key === 'swingS') { if (f.itu <= 0) dropItem(W, f, 1); } }
   move(W, f);
@@ -661,6 +661,36 @@ const SP = {
     addP(S, { k: 'meteo', s: f.s, tm: f.tm, fc: s, tg: o.s, x: tx + vx / vy * 11, y: y0, vx, vy, g: big ? 1 : 0, v: 0, life: 90, r: big ? 1.25 : .5, d: big ? 24 : 7, a: big ? 62 : 82, b: big ? 62 : 30, kg: big ? .8 : .12, el: 'fire' }); return false;
   },
   'kronos.ult': (W, f, t) => { f.vx = f.vy = 0; if (t === 12) { W.S.ts = 200; W.S.tsBy = f.s; W.emit('tstop', { s: f.s, x: f.x, y: f.y + 1 }); } return false; },
+  // ── トランプ男爵 ──
+  'baron.spN': (W, f, t) => {
+    if (!f.gnd) f.vy = Math.max(f.vy, -.045); const S = W.S, h = f.a1 - 1, d = f.fc; if (t === 8) deal(W, f, 0); if (t === 20) W.emit('yaku', { s: f.s, x: f.x, y: f.y, h });
+    const c = (i, o) => addP(S, shot(f, 'card', { g: (f.a2 + i * 3) % 4, v: i, hm: 0, fl: 0, x: f.x + d * .8, y: f.y + 1, vx: d * .27, life: 46, r: .32, a: 46, el: 'card', ...o })), go = () => W.emit('deal', { s: f.s, x: f.x + d * .8, y: f.y + 1 });
+    if (h === 4) { const i = (t - 21) / 4; if (i >= 0 && i < 5 && i === Math.floor(i)) { c(i, { y: f.y + .55 + i * .18, vx: d * .36, life: 34, d: i < 4 ? 4 : 11, b: i < 4 ? 10 : 46, kg: i < 4 ? .08 : .74 }); go(); } return; }
+    if (t !== 22) return; go();
+    if (h === 0) c(0, { vx: d * .13, vy: .05, fl: 1, d: 3, b: 14, kg: .2 });
+    else if (h === 1) for (const i of [0, 1]) c(i, { y: f.y + .7 + i * .6, d: 5.5, b: 26, kg: .4 });
+    else if (h === 2) for (const i of [0, 1, 2, 3]) c(i, { vy: (i - 1.5) * .03, d: 4, b: 28, kg: .46 });
+    else if (h === 3) for (const i of [0, 1, 2]) c(i, { vx: d * (.1 + i * .03), vy: .1 - i * .07, hm: 1, life: 100, r: .36, d: 7, b: 36, kg: .55 });
+    else if (h === 5) for (const i of [0, 1, 2, 3, 4]) c(i, { g: f.a2 % 4, vx: d * (.3 - Math.abs(i - 2) * .015), vy: (i - 2) * .062, r: .5, d: 5.5, b: 46, kg: .7, fl: 2 });
+    else if (h === 6) { const o = foeNear(S, f, 8), [c0, w0] = floorOf(W, f.x), x = o ? o.x + o.vx * 8 : f.x + d * 3; addP(S, shot(f, 'ie', { x: clamp(x, c0 - w0 + .3, c0 + w0 - .3), y: Math.max(0, o ? o.y : f.y) + 7.5, vy: -.1, life: 130, r: 1.15, gy: Math.max(0, o ? o.y : f.y), d: 28, a: 55, b: 60, kg: .8, el: 'card' })); }
+    else if (h === 7) for (const i of [0, 1, 2, 3]) { const x = f.x + d * (1.5 + i * 1.7); if (i && !onF(W, x)) break; addP(S, shot(f, 'suit', { x, y: f.gnd ? f.y : Math.max(0, f.y - 1), g: i, t: -i * 5, life: 26, r: .9, d: 17, a: 78, b: 62, kg: .84, el: 'card' })); }
+    else addP(S, shot(f, 'royal', { x: f.x - d * 1, y: f.y + 1.5, vx: d * .32, v: 1, life: 44, r: 1.7, d: 3.5, a: 42, b: 66, kg: .95, el: 'card' }));
+  },
+  'baron.spS': (W, f, t) => { if (t < 8) { f.vx *= .8; if (!f.gnd) f.vy = Math.max(f.vy, -.02); return false; } if (t === 8) W.emit('surf', { s: f.s, x: f.x, y: f.y }); if (t < 28) { f.vx = f.fc * .22; if (!f.gnd) f.vy = t < 11 ? .05 : f.vy - .005; if (t > 15 && f.bJ && (f.gnd || f.jl > 0)) { setSt(f, f.gnd ? 'idle' : 'air'); f.vx *= .75; } return false; } if (t === 28) f.vx *= .4; },
+  'baron.spU': (W, f, t, ix) => {
+    if (t < 7) { f.vx *= .7; f.vy = 0; return false; } const k = (t - 7) / 8; if (t < 31) { if (k === Math.floor(k)) { f.gnd = 0; f.pl = -1; f.vy = .33 + k * .015; W.emit('kaidan', { s: f.s, x: f.x + f.fc * .2, y: f.y, n: k }); } else f.vy -= .019; f.vx = ix * .03 + f.fc * .035; return false; }
+  },
+  // 革命：シャッフルのあと、ねらった相手と自分の「熱さ」を、まるごと入れかえる。つぎに使えるまで20秒
+  'baron.spD': (W, f, t) => {
+    const S = W.S; f.vx = approach(f.vx, 0, .012); if (!f.gnd) f.vy = Math.max(f.vy - .004, -.045);
+    if (t === 1) { const o = f.kk > 0 || f.en ? null : foeNear(S, f, 14); f.a2 = o ? o.s + 1 : 0; if (!o) f.mt = 24; W.emit('kiru', { s: f.s, x: f.x, y: f.y, o: o ? o.s : -1 }); }
+    if (f.mt === 46) { W.emit('chirasu', { s: f.s, x: f.x, y: f.y }); blast(W, { x: f.x, y: f.y + .85, r: 1.55, d: 7, a: 60, b: 46, k: .45, el: 'card', s: f.s, tm: f.tm }); if (f.a2) kakumei(W, f, S.F[f.a2 - 1]); }
+    return false;
+  },
+  'baron.ult': (W, f, t) => {
+    f.vx = f.vy = 0; const S = W.S, i = (t - 12) / 11; if (i < 0 || i > 4 || i !== Math.floor(i)) return false; const E = enemies(S, f).filter(o => o.st !== 'respawn' && Math.abs(o.x - f.x) < 14), o = E.length ? E[i % E.length] : null, j = i === 4, x = o ? o.x + clamp(o.vx + o.kx, -.12, .12) * 9 : f.x + f.fc * (1.5 + i);
+    addP(S, { k: 'ace', s: f.s, tm: f.tm, fc: f.fc, tg: o ? o.s : f.s, x, y: Math.max(0, o ? o.y : f.y) + 10, vy: j ? -.32 : -.42, g: j ? 1 : 0, v: 0, n: i, life: 90, r: j ? 1.1 : .65, d: j ? 14 : 4, a: j ? 58 : 84, b: j ? 50 : 20, kg: j ? .6 : .08, el: 'card' }); W.emit('ace', { s: f.s, x, y: f.y, n: i }); return false;
+  },
   // ── bou ──
   'bou.spN': (W, f, t, ix, iy) => { if (!f.gnd) f.vy = Math.max(f.vy, -.05); if (t === 12) { if (mine(W.S, f, 'empitsu').length < 2) { addP(W.S, shot(f, 'empitsu', { y: f.y + 1.1, vx: f.fc * .2, vy: iy >= 2 ? .16 : .085, life: 80, r: .26, d: 5, a: 58, b: 22, kg: .28, el: 'ink' })); W.emit('throw', { s: f.s, x: f.x + f.fc * .7, y: f.y + 1.1 }); } else W.emit('fizz', { x: f.x + f.fc * .8, y: f.y + .9 }); } },
   'bou.spS': (W, f, t) => {
@@ -777,6 +807,16 @@ function goKiwa(W, f) {
   const S = W.S; if (f.it) dropItem(W, f); f.u1 = 2; f.fl = 1; f.fm = f.fk = chr(f).form.len; f.kx = f.ky = f.vx = f.vy = 0; f.uu = f.us = 0; f.jl = Math.max(f.jl, 1); f.d = Math.max(0, f.d - 20); S.P = S.P.filter(p => !(p.s === f.s && p.k === 'orb'));
   startMove(W, f, 'kiwa'); S.frz = 84; S.frzBy = f.s; W.emit('kiwa', { s: f.s, x: f.x, y: f.y });
 }
+// ポーカーの手札：0ブタ 1ワンペア 2ツーペア 3スリーカード 4ストレート 5フラッシュ 6フルハウス 7フォーカード 8ロイヤルストレートフラッシュ。チェンジは、前より良い役だけ残る
+const YAKU = [.3, .6, .75, .85, .91, .955, .98, .995, 1];
+function deal(W, f, ch) { const r = rnd(W.S), h = YAKU.findIndex(v => r < v), b = f.a1 - 1; f.a1 = Math.max(h, b) + 1; f.a2 = Math.floor(rnd(W.S) * 9973); W.emit('teo', { s: f.s, x: f.x, y: f.y, h: f.a1 - 1, up: ch ? (h > b ? 2 : 1) : 0 }); }
+function foeNear(S, f, R) { let b = null, bd = R; for (const o of enemies(S, f)) { if (o.st === 'respawn' || o.pr) continue; const d = len(o.x - f.x, o.y - f.y); if (d < bd) { bd = d; b = o; } } return b; }
+function kakumei(W, f, o) {
+  const S = W.S; if (!o || !alive(o) || o.st === 'respawn') { W.emit('fizz', { x: f.x, y: f.y + 1 }); return; } f.kk = chr(f).kaku;
+  if (o.st === 'shield' && o.sf <= 8) { o.gz = Math.min(100, o.gz + 12); setSt(f, 'dizzy'); f.hs = 50; W.emit('kgaeshi', { s: o.s, by: f.s, x: o.x, y: o.y }); return; } // ぴったりのガードで「革命返し」
+  const a = f.d, b = o.d; if (o.en) { const k = Math.min(40, Math.max(0, a - b)); f.d = a - k; W.emit('kakumei', { s: f.s, o: o.s, x: f.x, y: f.y, x1: o.x, y1: o.y, a, b }); if (k > 0) hitFighter(W, o, { s: f.s, d: Math.max(6, k * .8), a: 70, b: 40, k: .3, el: 'card', fc: o.x >= f.x ? 1 : -1, x: o.x, y: o.y + .8, big: 1 }); return; } // 敵には、自分の熱さをうつす
+  f.d = b; o.d = a; if (a > b) { f.dealt += a - b; o.taken += a - b; } o.lh = f.s; o.lht = 480; S.frz = 58; S.frzBy = f.s; W.emit('kakumei', { s: f.s, o: o.s, x: f.x, y: f.y, x1: o.x, y1: o.y, a, b });
+}
 // 時の巻き戻し：6秒前の熱さと場所へもどり、飛んでいる弾も消す
 function rewind(W, f) {
   const S = W.S, x0 = f.x, y0 = f.y, h = f.rh[0] || [f.d, 99, 0]; for (const o of enemies(S, f)) if (foil(o) && !['respawn', 'held', 'crane', 'cage'].includes(o.st)) { f.inv = 0; f.a1 = 9; behind(W, o, f); slip(W, o, f); W.emit('kaki', { s: o.s, x: f.x, y: f.y + 1, k: 'tokei' }); return; }
@@ -808,7 +848,7 @@ function clawStep(W, p, o) {
   }
 }
 function clawEnd(W, p, o) { if (o.cn <= 0 && !o.fm && o.u1 && alive(o) && o.st !== 'respawn') goRage(W, o, 330, 0); }
-const REFL = { kitsu: 1, msl: 1, pbolt: 1, kushi: 1, fist: 1, empitsu: 1, fude: 1, rocket: 1, bubble: 1, pin: 1, orb: 1, shard: 1, snow: 1, gbomb: 1, spell: 1, mega: 1, wave: 1, serve: 1, spike: 1, note: 1, drone: 1 };
+const REFL = { card: 1, kitsu: 1, msl: 1, pbolt: 1, kushi: 1, fist: 1, empitsu: 1, fude: 1, rocket: 1, bubble: 1, pin: 1, orb: 1, shard: 1, snow: 1, gbomb: 1, spell: 1, mega: 1, wave: 1, serve: 1, spike: 1, note: 1, drone: 1 };
 function reflect(W, p, f) { p.s = f.s; p.tm = f.tm; p.vx = Math.max(-1.1, Math.min(1.1, -p.vx * 1.35)) || f.fc * .25; p.vy = -p.vy; p.fc = -p.fc; p.d = Math.max(p.d, Math.min(40, p.d * 1.35)); p.t = 0; p.m = 0; if (p.k === 'pin') p.k = 'shard'; if (p.k === 'orb') p.g = 1; W.emit('reflect', { x: p.x, y: p.y }); }
 
 // ───────── 移動と足場 ─────────
@@ -970,8 +1010,11 @@ function stepProjectiles(W) {
       case 'orb': if (p.g === 0) { if (!alive(o)) end = true; p.v += 4.5; p.x = o.x + dcos(p.v) * 1.12; p.y = o.y + .8 + dsin(p.v) * .42; if (p.t % 45 === 0) p.m = 0; } else { p.x += p.vx; p.y += p.vy; p.vy *= .97; } break;
       case 'foxfire': case 'hibi': if (end) { p.v = 9; } break;
       case 'jiwa': p.x += p.vx; if (!on(p.x) && p.y < 1) end = true; break;
-      case 'taki': case 'tsura': if (p.t === 0 && p.k === 'tsura') W.emit('tsura', { x: p.x, y: p.y }); break;
-      case 'ryu': p.x += p.vx; p.y += dsin(p.t * 7) * .02; if (p.t % 7 === 0) p.m = 0; if (!p.g && (p.v === 1 ? p.t > 44 : (p.x - G.cx) * p.fc > (S.q ? 6 : STAGES[W.cfg.stage].W - 1.5))) { p.g = 1; p.m = 0; } break;
+      case 'taki': case 'tsura': case 'suit': if (p.t === 0 && p.k !== 'taki') W.emit(p.k, { x: p.x, y: p.y, g: p.g }); break;
+      case 'card': if (p.hm && p.t > 9) { let b = null, bd = 9; for (const e of S.F) if (e.tm !== p.tm && alive(e) && !e.pr && e.st !== 'respawn') { const d = len(e.x - p.x, e.y + .8 - p.y); if (d < bd) { bd = d; b = e; } } if (b) { const l = Math.max(.1, bd); p.vx = approach(p.vx, (b.x - p.x) / l * .2, .012); p.vy = approach(p.vy, (b.y + .8 - p.y) / l * .2, .012); } } if (p.fl === 1) p.vy = Math.max(p.vy - .003, -.05); p.x += p.vx; p.y += p.vy; if (p.vx) p.fc = sgn(p.vx); if (p.fl !== 1 && !p.hm && floorAt(p.x, y0, p.y) !== null) p.vy = 0, p.y = y0; break;
+      case 'ie': p.vy = Math.max(p.vy - .012, -.42); p.y += p.vy; { const fy = floorAt(p.x, y0 - .9, p.y - .9); if (fy !== null && fy <= p.gy + .4) { end = true; p.y = fy + .9; } } if (end) p.v = 9; break;
+      case 'ace': { const e = S.F[p.tg]; if (alive(e) && e.s !== p.s && p.y > e.y + 2) p.x = approach(p.x, e.x, p.g ? .03 : .025); p.y += p.vy; if (p.y - p.r * .5 <= .02 && y0 - p.r * .5 > -.6 && on(p.x)) end = true; if (end) p.v = 9; break; }
+      case 'royal': case 'ryu': p.x += p.vx; if (p.k === 'ryu') p.y += dsin(p.t * 7) * .02; if (p.t % 7 === 0) p.m = 0; if (!p.g && (p.v === 1 ? p.t > (p.k === 'royal' ? 27 : 44) : (p.x - G.cx) * p.fc > (S.q ? 6 : STAGES[W.cfg.stage].W - 1.5))) { p.g = 1; p.m = 0; } break;
       case 'beam': p.x = o.x + p.fc * .4; p.y = o.y + 1 * scaleOf(o); break;
       case 'shard': p.vy -= .0011; p.x += p.vx; p.y += p.vy; if (p.y < .1 && y0 >= .1 && on(p.x)) end = true; break;
       case 'snow': p.vy -= .0045; p.x += p.vx; p.y += p.vy; { const fy = floorAt(p.x, y0 - .5, p.y - .5); if (fy !== null) { p.y = fy + .5; p.vy = .02; } } break;
@@ -1015,13 +1058,13 @@ function stepProjectiles(W) {
   for (const p of dead) { if (p.v === 9) explode(W, p); else if (!QUIET[p.k]) W.emit('pend', { k: p.k, x: p.x, y: p.y }); }
   if (dead.length) S.P = S.P.filter(p => !dead.includes(p));
 }
-const QUIET = { ryu: 1, jiwa: 1, taki: 1, tsura: 1, kitsu: 1, rlaser: 1, funka: 1, ika: 1, kushi: 1, pbolt: 1, yusha: 1, hashigo: 1, raku: 1, shoku: 1, yagura: 1, sumi: 1, tent: 1, sweep: 1, fwave: 1, fire: 1, ebolt: 1, ubolt: 1, laser: 1, sumip: 1, puddle: 1, pillar: 1, beam: 1, claw: 1, sat: 1, wave: 1 };
+const QUIET = { card: 1, royal: 1, suit: 1, ryu: 1, jiwa: 1, taki: 1, tsura: 1, kitsu: 1, rlaser: 1, funka: 1, ika: 1, kushi: 1, pbolt: 1, yusha: 1, hashigo: 1, raku: 1, shoku: 1, yagura: 1, sumi: 1, tent: 1, sweep: 1, fwave: 1, fire: 1, ebolt: 1, ubolt: 1, laser: 1, sumip: 1, puddle: 1, pillar: 1, beam: 1, claw: 1, sat: 1, wave: 1 };
 function explode(W, p) {
-  const T = { kami: [5.2, 1], onidama: [1.9, 1], msl: [.85, 0], fist: [1.15, 1], yatai: [2, 1], hibi: [p.r, 0], raku: p.g === 3 ? [2.9, 1] : p.g ? [1.3, 0] : [2.1, 1], mega: [1.35, 1], meteo: p.g ? [2.6, 1] : [1.15, 0], rocket: [1, 0], senko: [1.05 + p.d * .045, 0], foxfire: [.95, 0], gbomb: [1.05, 0], shaku: [4.1, 1] }[p.k] || [1, 0]; W.emit('boom', { k: p.k === 'meteo' && p.g ? 'meteob' : p.k, x: p.x, y: p.y, r: T[0], s: p.s });
+  const T = { ie: [2.4, 1], ace: p.g ? [2.1, 1] : [1, 0], kami: [5.2, 1], onidama: [1.9, 1], msl: [.85, 0], fist: [1.15, 1], yatai: [2, 1], hibi: [p.r, 0], raku: p.g === 3 ? [2.9, 1] : p.g ? [1.3, 0] : [2.1, 1], mega: [1.35, 1], meteo: p.g ? [2.6, 1] : [1.15, 0], rocket: [1, 0], senko: [1.05 + p.d * .045, 0], foxfire: [.95, 0], gbomb: [1.05, 0], shaku: [4.1, 1] }[p.k] || [1, 0]; W.emit('boom', { k: p.k === 'meteo' && p.g ? 'meteob' : p.k, x: p.x, y: p.y, r: T[0], s: p.s });
   blast(W, { x: p.x, y: p.y, r: T[0], d: p.d, a: p.a, b: p.b, k: p.kg, el: p.el, s: p.s, tm: p.tm, big: T[1] });
 }
-const COL = { funka: 1, taki: 1, tsura: 1 }; // その場に立つ柱
-const FWD = { ryu: 1, jiwa: 1, kitsu: 1, pbolt: 1, kushi: 1, onidama: 1, empitsu: 1, fude: 1, spell: 1, wave: 1, serve: 1, spike: 1, note: 1, drone: 1 };
+const COL = { funka: 1, taki: 1, tsura: 1, suit: 1 }; // その場に立つ柱
+const FWD = { card: 1, royal: 1, ryu: 1, jiwa: 1, kitsu: 1, pbolt: 1, kushi: 1, onidama: 1, empitsu: 1, fude: 1, spell: 1, wave: 1, serve: 1, spike: 1, note: 1, drone: 1 };
 function projHits(W, p, Q) {
   const S = W.S; if (p.k === 'sumip') { for (const o of S.F) if (o.tm !== p.tm && o.gnd && alive(o) && Math.abs(o.x - p.x) < p.r && Math.abs(o.y - p.y) < .2) o.sl = 12; return; } if (S.ts > 0 && p.tm !== S.F[S.tsBy].tm && !godly(S.F[p.s]) && !(foil(S.F[p.s]) && !foil(S.F[S.tsBy]))) return; if (p.k === 'yusha') { yushaHit(W, p); return; } if (p.k === 'hashigo' || p.k === 'ika' || (p.k === 'yatai' && !p.g) || (COL[p.k] && (p.t < 0 || p.t > 15)) || p.k === 'hibi' || (p.k === 'raku' && p.g === 2) || p.k === 'yagura' || p.k === 'pillar' || p.k === 'save' || p.k === 'toss' || p.k === 'claw' || p.k === 'shaku' || (p.k === 'sat' && (p.t < 52 || p.t > 60)) || p.k === 'foxfire' || (p.k === 'senko' && p.t < 30)) return;
   for (const o of S.F) {
@@ -1035,13 +1078,13 @@ function projHits(W, p, Q) {
     if (p.k === 'beam') { const x1 = p.x + p.fc * p.v, a = Math.min(p.x, x1), b = Math.max(p.x, x1); hit = p.t < 9 && circleHit(clamp(o.x, a, b), p.y, p.r, o); } else if (p.k === 'sat') hit = Math.abs(o.x - p.x) < p.r + ww(o) / 2 && o.y > -4; else if (COL[p.k]) hit = Math.abs(o.x - p.x) < p.r + ww(o) / 2 && o.y < p.y + 3.4 && o.y > p.y - .6; else if (p.k === 'yatai') hit = o.gnd && Math.abs(o.x - p.x) < p.r && Math.abs(o.y - p.y) < .3; else if (p.k === 'rlaser') { hit = false; const cx = dcos(p.a) * p.fc, cy = dsin(p.a); for (let q = 0; q <= 22 && !hit; q++) hit = circleHit(p.x + cx * q * .5, p.y + cy * q * .5, p.r, o); } else hit = circleHit(p.x, p.y, p.r, o);
     if (!hit) continue; if (o.inv || o.st === 'respawn' || o.st === 'held') continue; p.m |= 1 << o.s;
     if (p.k === 'rlaser') { const e = p.v >= 9 && p.v % 9 === 0; Q.push([o, { s: p.s, d: e ? 4 : p.d, a: e ? 42 : 20, b: e ? 44 : 0, k: e ? .54 : 0, el: 'digi', fc: p.fc, x: o.x, y: o.y + .8, ...(e ? { big: 1 } : { set: [p.fc * .05, .016, 9] }) }]); continue; }
-    if (p.k === 'kami' || p.k === 'msl' || p.k === 'fist' || p.k === 'rocket' || p.k === 'senko' || p.k === 'gbomb' || p.k === 'mega' || p.k === 'meteo' || p.k === 'raku') { p.v = 9; p.life = 0; p.t = 0; if (o.st === 'shield' && o.sf <= 6 && REFL[p.k] && !chr(o).absorb) { reflect(W, p, o); p.v = 0; p.life = 60; hitFighter(W, o, { s: p.s, d: 0, a: 0, b: 0, k: 0, fc: 1, x: p.x, y: p.y }); } continue; }
+    if (p.k === 'ie' || p.k === 'ace' || p.k === 'kami' || p.k === 'msl' || p.k === 'fist' || p.k === 'rocket' || p.k === 'senko' || p.k === 'gbomb' || p.k === 'mega' || p.k === 'meteo' || p.k === 'raku') { p.v = 9; p.life = 0; p.t = 0; if (o.st === 'shield' && o.sf <= 6 && REFL[p.k] && !chr(o).absorb) { reflect(W, p, o); p.v = 0; p.life = 60; hitFighter(W, o, { s: p.s, d: 0, a: 0, b: 0, k: 0, fc: 1, x: p.x, y: p.y }); } continue; }
     if (o.st === 'shield' && o.sf <= 6 && REFL[p.k] && !chr(o).absorb) { o.gz = Math.min(100, o.gz + 9); reflect(W, p, o); W.emit('just', { s: o.s, x: p.x, y: p.y }); continue; }
     if (p.k === 'bubble') { p.life = 0; p.t = 1; if (o.st === 'shield') { Q.push([o, { s: p.s, d: 4, a: 0, b: 0, k: 0, el: 'water', fc: p.fc, x: p.x, y: p.y }]); continue; } if (o.bbI || o.big > 0 || o.bs || o.pr || o.st === 'bubble' || o.st === 'frozen') { Q.push([o, { s: p.s, d: 3, a: 60, b: 22, k: .1, el: 'water', fc: p.fc, x: p.x, y: p.y }]); continue; }
       if (o.gb >= 0) { const t = S.F[o.gb]; if (t && t.st === 'held') { setSt(t, 'air'); t.gb = -1; } o.gb = -1; } setSt(o, 'bubble'); o.d += 3; o.hs = 52 + Math.min(48, Math.floor(o.d * .35)); o.vx = p.vx * .3; o.kx = o.ky = 0; o.gnd = 0; o.pl = -1; o.lh = p.s; o.lht = 480; W.emit('trap', { s: o.s, x: o.x, y: o.y + .8 }); continue; }
-    if (p.k === 'school' || p.k === 'ryu') { if (p.g) { Q.push([o, { s: p.s, d: p.k === 'ryu' ? 15 : 12, a: 42, b: p.b, k: p.kg, el: p.el, fc: p.fc, x: o.x, y: o.y + .8, big: 1 }]); p.m |= 1 << o.s; p.t = 1; } else Q.push([o, { s: p.s, d: p.d, a: 0, b: 0, k: 0, el: p.el, fc: p.fc, x: o.x, y: o.y + .8, set: [p.vx, (p.y - o.y - .6) * .12 + .01, 10] }]); continue; }
+    if (p.k === 'school' || p.k === 'ryu' || p.k === 'royal') { if (p.g) { Q.push([o, { s: p.s, d: p.k === 'royal' ? 30 : p.k === 'ryu' ? 15 : 12, a: 42, b: p.b, k: p.kg, el: p.el, fc: p.fc, x: o.x, y: o.y + .8, big: 1 }]); p.m |= 1 << o.s; p.t = 1; } else Q.push([o, { s: p.s, d: p.d, a: 0, b: 0, k: 0, el: p.el, fc: p.fc, x: o.x, y: o.y + .8, set: [p.k !== 'school' ? clamp((p.x + p.vx * 7 - o.x) / 3.4, -.8, .8) : p.vx, (p.y - o.y - .6) * .12 + .01, 10] }]); continue; }
     if (p.k === 'orb') { if (p.g) { p.life = 0; } }
-    if (p.k === 'kitsu' || p.k === 'kushi' || p.k === 'pbolt' || p.k === 'empitsu' || p.k === 'fude' || p.k === 'shard' || p.k === 'snow' || p.k === 'nadare' || p.k === 'spell' || p.k === 'note' || p.k === 'drone') { p.life = 0; p.t = 1; }
+    if (p.k === 'card' || p.k === 'kitsu' || p.k === 'kushi' || p.k === 'pbolt' || p.k === 'empitsu' || p.k === 'fude' || p.k === 'shard' || p.k === 'snow' || p.k === 'nadare' || p.k === 'spell' || p.k === 'note' || p.k === 'drone') { p.life = 0; p.t = 1; }
     const dr = sgn(p.vx) || p.fc, dm = p.d; if (p.k === 'serve' || p.k === 'spike') { p.vx *= -.3; p.vy = .16; p.d *= .5; if (++p.g > 2) p.life = 0; }
     if (p.k === 'pin' && !p.g) p.vx *= .8;
     Q.push([o, { s: p.s, d: dm, a: p.a, b: p.b, k: p.kg, el: p.el, fc: p.k === 'sat' ? (o.x >= p.x ? 1 : -1) : FWD[p.k] ? dr : p.k === 'pin' || p.k === 'beam' || p.k === 'shard' || p.k === 'snow' || p.g ? sgn(p.vx) || p.fc : (o.x >= S.F[p.s].x ? 1 : -1), x: p.k === 'beam' ? o.x : p.x, y: p.k === 'sat' ? o.y + .9 : p.y, big: p.k === 'sat' || p.k === 'spike', freeze: (p.k === 'snow' || p.k === 'nadare') ? p.v : 0 }]);
@@ -1119,7 +1162,7 @@ function checkEnd(W) {
     const tms = [...new Set(S.F.map(f => f.tm))], val = tm => S.F.filter(f => f.tm === tm).reduce((n, f) => n + (cfg.rule === 'time' ? f.score : Math.max(0, f.lives)), 0), best = Math.max(...tms.map(val)), top = tms.filter(t => val(t) === best);
     if (top.length === 1) { finish(top[0]); return; }
     S.sd = 1; W.emit('sudden', {}); S.P = []; S.I = []; S.order = S.F.filter(f => !top.includes(f.tm)).map(f => f.s); let i = 0; // 同点なら延長戦
-    for (const f of S.F) { if (!top.includes(f.tm)) { f.st = 'out'; f.lives = 0; continue; } const x = STAGES[cfg.stage].spawn[i++ % 4]; Object.assign(f, { x, y: 0, vx: 0, vy: 0, kx: 0, ky: 0, d: 150, lives: 1, st: 'idle', sf: 0, mv: '', gnd: 1, pl: -1, hl: 0, hs: 0, tb: 0, big: 0, fm: 0, fl: 0, fd: 0, cn: COINS, ab: 0, md: MED, it: 0, itk: '', gb: -1, inv: 60, fc: x < 0 ? 1 : -1 }); }
+    for (const f of S.F) { if (!top.includes(f.tm)) { f.st = 'out'; f.lives = 0; continue; } const x = STAGES[cfg.stage].spawn[i++ % 4]; Object.assign(f, { x, y: 0, vx: 0, vy: 0, kx: 0, ky: 0, d: 150, lives: 1, st: 'idle', sf: 0, mv: '', gnd: 1, pl: -1, hl: 0, hs: 0, tb: 0, big: 0, fm: 0, fl: 0, fd: 0, cn: COINS, ab: 0, md: MED, kk: 0, it: 0, itk: '', gb: -1, inv: 60, fc: x < 0 ? 1 : -1 }); }
   }
 }
 export { clone };

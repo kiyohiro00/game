@@ -141,9 +141,10 @@ export class Bot {
     if (canLast(f) && f.fl === 2 && f.fm > 0 && t && !t.pr && ad < 9 && (t.bs || f.fm < 220) && R() < .05) return this.seq([2, 0, 0, B.ULT], [2, 0, 0]);
     if (t && f.fm > 0 && !t.pr) { const m = this.arts(W, S, f, c, t, t, dx, dy, ad, s, P, w0 - Math.abs(f.x - c0)); if (m !== null) return m; }
     if (f.gz >= 100 && !f.big && (!f.fm || c.kiwa) && t && !t.pr && t.inv < 5 && ad < 7 && (t.bs || near.length > 2) && R() < .03) return f.fc === s || !f.gnd ? this.seq([2, 0, 0, B.ULT], [2, 0, 0]) : this.out(s, 0);
+    if (t && c.key === 'baron' && f.kk <= 0 && !t.pr && f.gnd && f.d - t.d > 45 && ad > 2.4 && ad < 11 && R() < .04) return this.seq([2, 0, -3, B.SPC, 4], [2, 0, 0]);
     if (t && c.key === 'kronos' && !(f.gz >= 100 && t.bs)) { const m = this.kronos(S, f, t, t, dx, dy, ad, s, P); if (m !== null) return m; }
     if (t && t.inv < 6 && R() < P.aggr * (t.st === 'stun' ? 3 : 1.5) + (t.pr ? .06 : 0)) { const v = { ...t, x: f.x + dx, y: f.y + dy, d: t.bs || t.hp < 18 ? 90 : 40 }, m = this.pick(f, v, v, dx, dy, s, c); if (m !== null && m !== undefined) return m; }
-    if (t && f.gnd && ad > 2.4 && ad < 8 && Math.abs(dy) < 1.4 && R() < P.aggr * .16 && c.key !== 'ponta') return s !== f.fc ? this.out(s, 0) : this.seq([['daru', 'yuki', 'iroha', 'kanako', 'kronos'].includes(c.key) ? 40 : 2, 0, 0, B.SPC], [3, 0, 0]);
+    if (t && f.gnd && ad > 2.4 && ad < 8 && Math.abs(dy) < 1.4 && R() < P.aggr * .16 && c.key !== 'ponta') return s !== f.fc ? this.out(s, 0) : this.seq([['daru', 'yuki', 'iroha', 'kanako', 'kronos', 'baron'].includes(c.key) ? 40 : 2, 0, 0, B.SPC], [3, 0, 0]);
     if (q.L < -50 && f.gnd && !(t && t.x < f.x - .5) && (t || !lead || lead.x > f.x + 1)) { const s0 = spot(f.pl); if (f.x + 1.1 > s0[1] && (f.pl < 0 || Math.abs(s0[1] - c0) > w0)) { const k = hopTo(s0[1]); if (k >= 0) { this.hop = { i: k, n: 100 }; return this.out(3, 0, B.JUMP); } if (k === -1 && !(t && t.x < s0[1] + 1)) return 27; } }
     // 移動
     let go = t ? (ad > .95 ? s : ad < .3 && !t.bs ? -s : 0) : lead ? (ad > 1.2 ? s : 0) : 1; if (this.mv0 > 0) { this.mv0--; if (t) go = -s; } else if (t && ad < 1.5 && R() < .006) this.mv0 = 26;
@@ -197,6 +198,7 @@ export class Bot {
     if (t.inv < 8 && t.st !== 'respawn' && R() < P.aggr * (v.st === 'land' || v.st === 'dizzy' || v.st === 'frozen' || v.st === 'getup' ? 2.5 : 1)) { const m = this.pick(f, v, t, dx, dy, s, c); if (m) return m; }
     // 遠距離ワザ
     if (ad > 2.6 && ad < 8 && Math.abs(dy) < 1.3 && R() < P.aggr * .22) { const k = c.key; if (f.gnd && s !== f.fc) return this.out(s, 0); if (['hibana', 'sui', 'kon', 'daru', 'yuki', 'iroha', 'souma', 'kanako', 'hiroshi', 'kronos', 'bou'].includes(k)) return this.seq([k === 'daru' || (['yuki', 'iroha', 'souma', 'kanako', 'kronos'].includes(k) && R() < .4) ? (k === 'iroha' && !f.fm && ad > 4 && R() < .5 ? 106 : 50) : 2, 0, 0, B.SPC], [3, 0, 0]); }
+    if (c.key === 'baron') { const m = this.baron(S, f, t, v, dx, dy, ad, s, P, sm, edge); if (m !== null) return m; }
     if (c.key === 'iroha' && !f.fm && f.gnd && edge > 1.5 && R() < .03 * sm) { const sv = S.P.find(p => p.k === 'save' && p.s === f.s); if (!sv ? ad > 3 : f.d - sv.v > 24 && Math.abs(sv.x - v.x) > 2.5) return this.seq([2, 0, -3, B.SPC, 4], [2, 0, 0]); }
     if (c.key === 'souma' && f.gnd) { // クレーンの届く距離／トスして打つ
       if (!f.fm && ad > 1.5 && ad < 3.1 && Math.abs(dy) < .8 && R() < P.aggr * (f.u1 ? .16 : .34)) return this.seq([2, s * 3, 0, B.SPC, s > 0 ? 1 : 2], [2, 0, 0]); if (f.fm && ad < 4 && R() < P.aggr * .1) return this.seq([2, s * 3, 0, B.SPC, s > 0 ? 1 : 2], [2, 0, 0]);
@@ -204,6 +206,12 @@ export class Bot {
     }
     if (R() < P.aggr * .05) { const k = c.key; if (k === 'hibana' || k === 'kon') return this.seq([2, 0, -3, B.SPC, 4], [2, 0, 0]); if (ad > 2 && ad < 4.5 && Math.abs(dy) < 1 && edge > 3) return this.seq([k === 'daru' ? 30 : 2, s * 3, 0, B.SPC, s > 0 ? 1 : 2], [2, 0, 0]); }
     return this.moveTo(f, t, v, dx, dy, ad, s, W0, G, P, sm, edge, c);
+  }
+  // トランプ男爵：自分のほうが熱いときに革命。はなれていればチェンジをねばる
+  baron(S, f, t, v, dx, dy, ad, s, P, sm, edge) {
+    if (f.kk <= 0 && !f.en) { let b = null, bd = 13; for (const e of enemies(S, f)) { if (e.st === 'respawn' || e.pr) continue; const d = Math.hypot(e.x - f.x, e.y - f.y); if (d < bd) { bd = d; b = e; } } if (b && f.d - b.d > (b.en ? 30 : 42) - sm * 8 && (bd > 3 || ['stun', 'dizzy', 'frozen', 'down', 'getup'].includes(b.st)) && R() < [.01, .03, .06, .1][this.lv]) return this.seq([2, 0, -3, B.SPC, 4], [2, 0, 0]); }
+    if (f.gnd && ad > 2.2 && ad < 8 && Math.abs(dy) < 1.5 && R() < P.aggr * .2) return s !== f.fc ? this.out(s, 0) : this.seq([ad > 5 ? 52 : ad > 3.6 ? 34 : 3, 0, 0, B.SPC], [3, 0, 0]);
+    return null;
   }
   pick(f, v, t, dx, dy, s, c) {
     const L = f.fm > 0 && (f.fl === 2 && REACH3[f.c] || REACH2[f.c]) || REACH[f.c], C = [], add = (k, w, fn) => C.push([k, w, fn]); const kill = t.d > 75, test = (k, face) => { for (const h of L[k] || []) { const tt = Math.min(h.t, 16), ex = dx + (v.vx - f.vx * .7) * tt, ey = dy + (t.gnd ? 0 : v.vy * tt * .6) - (f.gnd ? 0 : f.vy * tt * .5); const X = ex * face - h.x, Y = ey + .75 - h.y; if (X * X + Y * Y * .7 < (h.r + .42) * (h.r + .42)) return h; } return null; };
