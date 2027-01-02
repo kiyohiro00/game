@@ -35,6 +35,8 @@ export async function loadModel(key) {
     return { key, g, f, tex: faceTexture(key), bind: h.bind, faceBone: BONES.indexOf(h.faceBone) };
   })();
 }
+// 「極の姿」は、もとのキャラと同じ動きかたをする
+export const baseKey = k => /^(hibana|ponta|sui|kon|daru|yuki)2$/.test(k) ? k.slice(0, -1) : k;
 // ポーズの並び
 export const PO = { hy: 0, hz: 1, hx: 2, h: 3, c: 6, n: 9, R: 12, L: 15, FR: 18, FL: 21, rs: 24, ls: 25, frs: 26, fls: 27, fr: 28, fl: 29, sp: 30, sq: 33, w: 34, ty: 37, tp: 38, hs: 39, N: 40 };
 export const poseArr = o => { const a = new Float32Array(PO.N); a[24] = a[25] = a[26] = a[27] = a[33] = a[39] = 1; return setPose(a, o); };
@@ -68,7 +70,7 @@ export class Rig {
     const fq = (k, pit) => eq(new T.Quaternion(), pit, p[4] * .5 + (k === 'R' ? -14 : 14), 0), fy = b.footL.y;
     limb('legR', hj('legR'), new T.Vector3(-p[20], fy + p[19], p[18]), v4.set(-.15, .1, 1).normalize(), p[26], null, fq('R', p[28])); limb('legL', hj('legL'), new T.Vector3(p[23], fy + p[22], p[21]), v4.set(.15, .1, 1).normalize(), p[27], null, fq('L', p[29]));
     const s = sway || this.sway, cape = this.m.key === 'kronos' || this.m.key === 'bou2', tq = cape && this.m.key !== 'bou2' ? qc : qh, cl0 = v => cape ? Math.max(-5, v) : v; const tl = b.tail1.clone().sub(cape ? b.chest : b.hips).applyQuaternion(tq).add(cape ? ch : hip); eq(q1, cl0(p[38] + s.y * 34), p[37] + s.x * (cape ? 9 : 26), 0).premultiply(tq); this.put('tail1', tl, q1); const t2 = b.tail2.clone().sub(b.tail1).applyQuaternion(q1).add(tl); eq(q2, cl0(p[38] * .6 + s.y * 46), p[37] * .8 + s.x * (cape ? 12 : 40), 0).premultiply(q1); this.put('tail2', t2, q2);
-    const key = this.m.key, par = key === 'kon' ? [qc, b.chest, ch] : key === 'daru' ? [qc, b.chest, ch] : [qn, b.head, hd]; const a1 = b.acc1.clone().sub(par[1]).applyQuaternion(par[0]).add(par[2]); eq(q1, s.z * -26 + s.y * (key === 'kon' ? 38 : 14), 0, key === 'sui' ? s.y * -30 : s.x * 14).premultiply(par[0]); this.put('acc1', a1, q1);
+    const key = baseKey(this.m.key), par = key === 'kon' ? [qc, b.chest, ch] : key === 'daru' ? [qc, b.chest, ch] : [qn, b.head, hd]; const a1 = b.acc1.clone().sub(par[1]).applyQuaternion(par[0]).add(par[2]); eq(q1, s.z * -26 + s.y * (key === 'kon' ? 38 : 14), 0, key === 'sui' ? s.y * -30 : s.x * 14).premultiply(par[0]); this.put('acc1', a1, q1);
     if (key === 'kon') { const a2 = b.acc2.clone().sub(b.acc1).applyQuaternion(q1).add(a1); eq(q2, s.y * 40, s.x * 30, 0).premultiply(q1); this.put('acc2', a2, q2); } else { const a2 = b.acc2.clone().sub(par[1]).applyQuaternion(par[0]).add(par[2]); eq(q2, cape ? Math.max(-3, s.y * 26) : s.z * -26 + s.y * 14, 0, key === 'sui' ? s.y * 30 : 0).premultiply(par[0]); this.put('acc2', a2, q2); }
     eq(q1, p[34], p[35], p[36]); this.put('wpn', handR, q1); this.tipv = (this.tipv || new T.Vector3()).set(0, 0, 1.15).applyQuaternion(q1).add(handR).applyMatrix4(root);
   }

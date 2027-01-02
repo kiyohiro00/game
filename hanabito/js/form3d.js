@@ -79,7 +79,7 @@ export function formProps(v, S, f, o, x, y, t, use, n, hand) {
   if (k === 'spD' && m < 14) for (let i = n(90); i--;) { const a = R() * TAU, r = 2; fx.add({ t: TY.glow, x: x + cos(a) * r, y: y + 1 + sin(a) * r, z: .5, vx: -cos(a) * 8, vy: -sin(a) * 8, l: .24, s: .18, s1: .03, c: CY }); }
 }
 // 変身の場面：途中で姿が変わる
-export const formHold = (S, f) => f.mv === 'kishin' && S.frzBy === f.s && S.frz > 52;
+export const formHold = (S, f) => S.frzBy === f.s && (f.mv === 'kishin' && S.frz > 52 || f.mv === 'kiwa' && S.frz > 46);
 export function formWake(v, f, o) {
   const fx = v.fx, x = f.x, y = f.y; if (o.key === 'souma3') {
     v.dimColor('#3a0008'); fx.boom(x, y + .9, 3.4, RED, GOLD, false); for (let i = 0; i < 5; i++) fx.add({ key: 1, t: TY.ring, x, y: y + .9, z: .5, s: .4, s1: 5 + i * 3, l: .55, dl: i * .05, c: i % 2 ? GOLD : RED }); fx.burst(x, y + .8, 60, { key: 1, t: TY.flame, dir: Math.PI / 2, arc: 3, v0: 5, v1: 19, l: .9, s: .9, s1: .08, d: .93, c: GOLD, c1: RED }); for (let i = 0; i < 6; i++) fx.add({ key: 1, t: TY.spark, x: x + (i - 2.5) * .5, y: y + 4, z: -.2, vy: .01, r: Math.PI / 2, s: 5, s1: 6, l: .35 + i * .04, c: '#ffffff', c1: RED }); v.shake = 1.1; v.words.show('鬼神、降臨！！', x, y + 3, 1.7, '#ff2a12', 1.2);
