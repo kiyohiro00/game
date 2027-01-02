@@ -15,7 +15,7 @@ writeFileSync(here + '/index.html', `<!doctype html>
 <meta property="og:title" content="いか焼きの屋台 ― 焼いて手わたす屋台ゲーム">
 <meta property="og:image" content="https://kiyohiro00.github.io/game/ikayaki/thumb.jpg">
 <meta name="theme-color" content="#0b0a0d">
-<meta name="description" content="夜の縁日のいか焼き屋台で遊ぶ3Dゲーム。生焼けでも焼きすぎてもクレーム。6本まで同時に焼き、行列があふれる前に、ちょうどいい焼き色で手わたします。">
+<meta name="description" content="夜の縁日のいか焼き屋台で遊ぶ3Dゲーム。注文に合わせて姿焼、ゲソ、てり焼を焼き、袋づめ、お会計、お釣りまで。行列があふれる前にさばきます。">
 <link rel="icon" href="${icon}">
 ${page.slice(0, cut).trim()}
 </head>

@@ -15,17 +15,27 @@ def skin_tex(name, skin, tint, hairline, Vuv):
         M = cv2.GaussianBlur(M, (0, 0), 3.0)*(.35+.65*k); M *= np.clip(.99+.10*d, .82, 1); c = np.array(lin(col))[::-1]; c = np.where(c <= .0031308, c*12.92, 1.055*c**(1/2.4)-.055); im = im*(1-M[..., None])+c*M[..., None]
     os.makedirs(PT, exist_ok=True); cv2.imwrite(f, (np.clip(im, 0, 1)*255).astype(np.uint8)); return f
 def glob_(p): import glob; return sorted(glob.glob(p))[0]
-PM = dict(hairtie=dict(color='#120e0c', rough=.75, spec=.2), knit_navy=dict(color='#23283a', rough=.88, sheen=.35, nor='knit_n.png', ns=.28), rib_navy=dict(color='#1f2434', rough=.9, sheen=.35, nor='rib_n.png', ns=.5), gingham=dict(tex='gingham.png', rough=.8, sheen=.2, nor='weave_n.png', ns=.35), badge=dict(tex='badge.png', rough=.8, atex=True), samue=dict(color='#7f5446', rough=.86, sheen=.3, nor='weave_n.png', ns=.28), samue_band=dict(color='#734b3e', rough=.86, sheen=.3, nor='weave_n.png', ns=.28),
+PM = dict(knit_navy=dict(color='#23283a', rough=.88, sheen=.35, nor='knit_n.png', ns=.28), rib_navy=dict(color='#1f2434', rough=.9, sheen=.35, nor='rib_n.png', ns=.5), gingham=dict(tex='gingham.png', rough=.8, sheen=.2, nor='weave_n.png', ns=.35), badge=dict(tex='badge.png', rough=.8, atex=True), samue=dict(color='#7f5446', rough=.86, sheen=.3, nor='weave_n.png', ns=.28), samue_band=dict(color='#734b3e', rough=.86, sheen=.3, nor='weave_n.png', ns=.28),
     shirt_gray=dict(color='#c9c7c6', rough=.85, nor='weave_n.png', ns=.4), armcover=dict(color='#15161b', rough=.75, sheen=.3, nor='knit_n.png', ns=.15), glove=dict(color='#ece9e2', rough=.9, sheen=.3, nor='knit_n.png', ns=.35), mask=dict(color='#f1efec', rough=.85, transl=.12), jacket_brown=dict(color='#69483a', rough=.8, sheen=.25, nor='weave_n.png', ns=.5), pants_gray=dict(color='#3a3a3e', rough=.85, nor='weave_n.png', ns=.5), pants_black=dict(color='#1b1b1f', rough=.85, sheen=.2, nor='weave_n.png', ns=.5), pants_charcoal=dict(color='#34353a', rough=.88, sheen=.2, nor='weave_n.png', ns=.5), pants_navy=dict(color='#232a3e', rough=.86, nor='weave_n.png', ns=.5),
     knit_black=dict(color='#1c1c20', rough=.92, sheen=.4, nor='knit_n.png', ns=.4), sweat_gray=dict(color='#a9a8a8', rough=.9, sheen=.3, nor='knit_n.png', ns=.35), jersey_black=dict(color='#2a2e3a', rough=.85, sheen=.15, nor='weave_n.png', ns=.35), parka_olive=dict(color='#565a41', rough=.86, sheen=.2, nor='weave_n.png', ns=.55), knit_red=dict(color='#8e2a26', rough=.92, sheen=.4, nor='knit_n.png', ns=.4), coat_beige=dict(color='#a98d6c', rough=.88, sheen=.3, nor='weave_n.png', ns=.6), white_tape=dict(color='#e8e6e2', rough=.7), frame_black=dict(color='#17120f', rough=.25, coat=.6), lens=dict(color='#ffffff', rough=.02, alpha=.10, spec=.9))
+def strands(g, al, fine):
+    """髪の絵から毛の流れる向きを読み, その向きに引きのばした細かいむら(毛筋)を作る。平均0, ばらつき1"""
+    q = np.where(al, g, g[al].mean()).astype(np.float32); q = (q-cv2.GaussianBlur(q, (0, 0), 12))/(np.sqrt(cv2.GaussianBlur((q-cv2.GaussianBlur(q, (0, 0), 12))**2, (0, 0), 12))+2); X, Y = cv2.Sobel(q, cv2.CV_32F, 1, 0), cv2.Sobel(q, cv2.CV_32F, 0, 1); w = al.astype(np.float32); B = lambda a: cv2.GaussianBlur(a*w, (0, 0), 9)
+    th = .5*np.arctan2(2*B(X*Y), B(X*X)-B(Y*Y))+np.pi/2; c, s = np.cos(th).astype(np.float32), np.sin(th).astype(np.float32); N = g.shape[0]; yy, xx = np.mgrid[:N, :N].astype(np.float32); rng = np.random.default_rng(3); no = sum(k*cv2.resize(rng.normal(size=(N//r, N//r)).astype(np.float32), (N, N), interpolation=cv2.INTER_CUBIC) for r, k in (((1, 1.5), (2, .8)) if fine else ((2, 1.), (4, .9)))); o = no.copy()
+    for sg in (1, -1):
+        x, y, dx, dy = xx.copy(), yy.copy(), c*sg, s*sg
+        for i in range(34):
+            x += dx*1.5; y += dy*1.5; o += cv2.remap(no, x, y, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)*(1-i/34); cx, cy = (cv2.remap(a, x, y, cv2.INTER_NEAREST, borderMode=cv2.BORDER_REFLECT) for a in (c, s)); f = np.where(cx*dx+cy*dy < 0, -1, 1).astype(np.float32); dx, dy = cx*f, cy*f
+    o -= cv2.GaussianBlur(o, (0, 0), 14); return np.clip(o/o[al].std(), -2.2, 2.2).astype(np.float32)
 def pmat(p, m, h=None, F=None):
     if 'skin' in m: f = skin_tex(p['name'], m['skin'], m['tint'], m['hairline'], (h, h.sk_ids, h.sk_uv, F)); return mat('skin_'+p['name'], tex=f, rough=.48, spec=.45, sss=.22, nor='pore_n.png', nrep=7, ns=.10)
-    if m.get('hair') == 2: return mat('hair_long', '#ffffff', rough=.36, spec=.55, vcol='Col')
-    if 'hair' in m: return mat('hair', '#ffffff', rough=.46, spec=.28, vcol='Col')
     if 'hairmesh' in m:
-        nm = m.get('name', m['tex']); f = f'{PT}/{nm}.png'
-        if not os.path.exists(f): im = cv2.imread(glob_(f"{H.MH}/proxies/hair/{m['tex']}/textures/*"), -1).astype(np.float32); g = im[..., :3].mean(2, keepdims=True); im[..., :3] = np.clip(g/max(g[im[..., 3] > 128].mean(), 1)*np.array(m['tint'][::-1])*110, 0, 255); os.makedirs(PT, exist_ok=True); cv2.imwrite(f, im.astype(np.uint8))
-        return mat('hm_'+nm, tex=f, atex=True, rough=.40, spec=.5)
+        nm = m.get('name', m['tex']); f, fn = f'{PT}/{nm}.png', f"{PT}/strand_{m['tex']}_n.png"
+        if not os.path.exists(f) or not os.path.exists(fn):
+            im = cv2.imread(glob_(f"{H.MH}/proxies/hair/{m['tex']}/textures/*"), -1).astype(np.float32); im = np.clip(cv2.resize(im, (1024, 1024), interpolation=cv2.INTER_CUBIC), 0, 255); g = im[..., :3].mean(2); al = im[..., 3] > 128; lg = m['tex'][:4] in ('long', 'bob0'); d = strands(g, al, lg); g = g*np.exp((.20 if lg else .25)*d)
+            im[..., :3] = np.clip((g/max(g[al].mean(), 1))[..., None]*np.array(m['tint'][::-1])*110, 0, 255); os.makedirs(PT, exist_ok=True); cv2.imwrite(f, im.astype(np.uint8))
+            hh = cv2.GaussianBlur(d, (0, 0), .5 if lg else .9); n = np.stack([-cv2.Sobel(hh, cv2.CV_32F, 1, 0)/8, cv2.Sobel(hh, cv2.CV_32F, 0, 1)/8, np.full_like(hh, .55)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True); cv2.imwrite(fn, cv2.resize(((n*.5+.5)*255)[..., ::-1], (512, 512), interpolation=cv2.INTER_AREA).astype(np.uint8))
+        return mat('hm_'+nm, tex=f, atex=True, rough=.52, spec=.36, nor=fn, ns=.16 if m['tex'][:4] in ('long', 'bob0') else .6)
     if 'tex' in m:
         t = m['tex']; pre = H.MH+'/proxies/'
         if t == 'brown_eye':

@@ -119,7 +119,7 @@ function mkActor(n) {
 }
 for (const n in MAN.actors) if (AN.actors[n]) actors[n] = mkActor(n);
 for (const m of MAN.meshes) {
-  if (m.kind === 'squid') { const k = m.name === 'game_squid' ? 'geo' : 'stick'; squid[k] = geometry(m.d); if (k === 'stick') squid.stickMat = material(m.mat, 'prop:stick'); continue; }
+  if (m.kind === 'squid') { const k = /^game_squid(\d)$/.exec(m.name); if (k) (squid.geo ||= [])[+k[1]] = geometry(m.d); else { squid.stick = geometry(m.d); squid.stickMat = material(m.mat, 'prop:stick'); } continue; }
   const g = geometry(m.d), mat = material(m.mat, m.kind === 'static' ? (m.lm || m.name.split('_').slice(0, 2).join('_')) : m.kind, m.lm);
   if (m.lod) { if (!mat.userData.st) { mat.userData.st = 1; mat.envMap = ENV.street; } (lods[m.actor] ||= []).push({ geo: g, mat, name: m.mat }); continue; }
   if (m.kind === 'skin') {
@@ -183,7 +183,7 @@ function limit() { const p = cam.position, c = oc.target; c.set(clamp(c.x, -3.2,
 const snd = makeSound(); let playing = true, T = +(q.get('t') ?? 0), last = 0, scale = 1, slow = 0, fast = 0;
 const base = () => +q.get('px') || Math.min(devicePixelRatio || 1, coarse ? 1.75 : 2);              // ?px=.3 は動作確認用(描く細かさを下げる)
 let mode = 'title', game = null;
-function size() { const w = innerWidth, h = innerHeight; R.setPixelRatio(base() * scale); R.setSize(w, h, false); cam.aspect = w / h; if (mode === 'game') stand(tw ? Math.max(1, tw.ms - tw.t) : 0); else { if (mode === 'title' && cur) go('title', 0); if (cur) cam.fov = fovOf(cur); } cam.updateProjectionMatrix(); }
+function size() { const w = innerWidth, h = innerHeight; R.setPixelRatio(base() * scale); R.setSize(w, h, false); cam.aspect = w / h; if (mode === 'game') stand(); else { if (mode === 'title' && cur) go('title', 0); if (cur) cam.fov = fovOf(cur); } cam.updateProjectionMatrix(); }
 addEventListener('resize', size); size();
 for (const v of VIEWS) { const b = document.createElement('button'); b.textContent = v.name; b.dataset.v = v.id; b.setAttribute('aria-pressed', 'false'); b.onclick = () => { if (tour) setTour(false); go(v.id); }; $('views').append(b); }
 $('tour').onclick = () => setTour(!tour);
@@ -200,10 +200,10 @@ function draw() { if (coarse) R.shadowMap.needsUpdate = tickN++ % 2 === 0; R.cle
 let rt = 0;
 // ---- 入口・ビューアー・ゲームの切り替え -----------------------------
 const LIFT = Object.keys(named).filter(n => /ban_front|back_front|fringe|braid/.test(n)).map(n => named[n]);          // ゲーム中は, お客さんの顔が見えるようにのれんを少し上げる
-function stand(ms) { const c = gameCam(cam.aspect), e = B(...c.eye), a = B(...c.at); if (!ms || calm) { cam.position.copy(e); oc.target.copy(a); cam.fov = c.fov; cam.lookAt(a); cam.updateProjectionMatrix(); tw = null; } else tw = { t: 0, ms, e0: cam.position.clone(), a0: oc.target.clone(), f0: cam.fov, e, a, f: c.fov }; }
+function stand() { const c = gameCam(cam.aspect), w = innerWidth, h = innerHeight; cam.clearViewOffset(); cam.position.copy(B(...c.eye)); oc.target.copy(B(...c.at)); cam.fov = c.fov; cam.lookAt(oc.target); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); tw = null; const [x, y] = game.fit(cam); cam.setViewOffset(w, h, -x, y, w, h); }      // 手もとの台のぶん, 画面をずらす
 function setMode(m, ms = 1600) {
   const was = mode; mode = m; document.body.classList.remove('title', 'view', 'game', 'bare'); document.body.classList.add(m); oc.enabled = m === 'view'; if (tour) setTour(false); for (const o of LIFT) { o.position.z = m === 'game' ? .14 : 0; o.updateMatrix(); } steam.uniforms.k.value = 1; $('title').hidden = m !== 'title'; if (m !== 'view') cap.classList.remove('on'), capI = -1;
-  if (m === 'game') { stand(ms); game.enter(); } else { if (was === 'game') game.leave(); setPlay(true); cur = null; go(m === 'title' ? 'title' : q.get('view') || 'photo', ms); if (m === 'title') { let b = 0; try { b = +localStorage.getItem('ikayaki.best') || 0; } catch { } $('best').textContent = b ? `最高記録　¥${b.toLocaleString('ja-JP')}` : ''; } }
+  if (m === 'game') { game.enter(); stand(); } else { if (was === 'game') game.leave(); cam.clearViewOffset(); setPlay(true); cur = null; go(m === 'title' ? 'title' : q.get('view') || 'photo', ms); if (m === 'title') { let b = 0; try { b = +localStorage.getItem('ikayaki.best') || 0; } catch { } $('best').textContent = b ? `最高記録　¥${b.toLocaleString('ja-JP')}` : ''; } }
 }
 let dark = 0; const fade = m => { if (dark) return; dark = 1; $('fade').classList.add('on'); setTimeout(() => { setMode(m, 0); requestAnimationFrame(() => requestAnimationFrame(() => { $('fade').classList.remove('on'); dark = 0; })); }, calm ? 0 : 280); };      // 暗くしてから切り替える
 $('start').onclick = () => { let v = true; try { v = localStorage.getItem('ikayaki.sound') !== '0'; } catch { } setSnd(v); fade('game'); }; $('look').onclick = () => setMode('view'); $('home').onclick = () => setMode('title'); $('quit').onclick = $('leave').onclick = () => fade('title'); document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'game') game.pause(true); snd.hush(document.hidden); });
@@ -221,7 +221,7 @@ function frame(now) {
   }
   draw(); if (dt > .034) slow++; else if (dt < .019) fast++; if (slow + fast > 90) { if (slow > 60 && scale > .55 && !q.has('px')) { scale = Math.max(.55, scale - .15); size(); } slow = fast = 0; }
 }
-const direct = q.has('shot') || q.has('view') || q.has('t'); setMode(direct ? 'view' : 'title', 0); pose(T, 0); { const s = new THREE.Mesh(squid.geo, squid.mat({ uD: { value: new THREE.Vector2() }, uK: { value: 0 } })); s.scale.setScalar(1e-4); roots[1].add(s); }
+const direct = q.has('shot') || q.has('view') || q.has('t'); setMode(direct ? 'view' : 'title', 0); pose(T, 0); { const s = new THREE.Mesh(squid.geo[0], squid.mat({ uD: { value: new THREE.Vector2() }, uK: { value: 0 } })); s.scale.setScalar(1e-4); roots[1].add(s); }
 for (const n in actors) actors[n].g.visible = true; for (const n in props) props[n].visible = true;
 await Promise.all([S0, S1, S2].map(s => R.compileAsync(s, cam))); draw();
 if (q.has('shot')) { // 確認用: 1コマずつ描く
